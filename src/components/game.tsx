@@ -1,0 +1,168 @@
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { AppButton, AppText, Card } from './ui';
+import { radii, spacing, useAppTheme } from '../styles/theme';
+import type { RankingRow } from '../games/engine/scoreboard';
+
+/**
+ * Shared game pieces (pass the phone, round badge, result bars, scoreboard, podium).
+ * Built only on theme tokens so they work in every theme. Use them in new games
+ * instead of rebuilding these screens.
+ */
+
+/** "Hand the phone to X" screen used whenever a game needs a private moment. */
+export function PassPhoneCard({ playerName, instruction, actionLabel = 'Sou eu, mostrar', onReady }: { playerName: string; instruction?: string; actionLabel?: string; onReady: () => void }) {
+  const { colors } = useAppTheme();
+  return (
+    <Card style={styles.pass}>
+      <View style={[styles.passIcon, { backgroundColor: colors.accentSoft }]}>
+        <Ionicons name="phone-portrait-outline" size={30} color={colors.accentText} />
+      </View>
+      <AppText variant="eyebrow" align="center">
+        Passe o celular para
+      </AppText>
+      <AppText variant="display" align="center">
+        {playerName}
+      </AppText>
+      {instruction ? (
+        <AppText align="center" variant="caption">
+          {instruction}
+        </AppText>
+      ) : null}
+      <AppButton label={actionLabel} icon="eye-outline" onPress={onReady} style={styles.fullWidth} />
+    </Card>
+  );
+}
+
+/** Small "Rodada 2 de 10" label with a progress bar. */
+export function RoundBadge({ round, total, label }: { round: number; total: number; label?: string }) {
+  const { colors } = useAppTheme();
+  const progress = total > 0 ? Math.min(1, round / total) : 0;
+  return (
+    <View style={styles.roundBadge}>
+      <View style={styles.rowBetween}>
+        <AppText variant="eyebrow">{`Rodada ${round} de ${total}`}</AppText>
+        {label ? <AppText variant="caption">{label}</AppText> : null}
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]}>
+        <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: colors.accent }]} />
+      </View>
+    </View>
+  );
+}
+
+type BarRow = { id: string; label: string; value: number; highlight?: boolean; note?: string };
+
+/** Horizontal bars that grow when shown, e.g. votes per player. */
+export function ResultBars({ rows, unit = 'voto', unitPlural = 'votos' }: { rows: BarRow[]; unit?: string; unitPlural?: string }) {
+  const max = Math.max(1, ...rows.map((row) => row.value));
+  return (
+    <View style={styles.bars}>
+      {rows.map((row, index) => (
+        <ResultBar key={row.id} row={row} ratio={row.value / max} delay={index * 70} unit={row.value === 1 ? unit : unitPlural} />
+      ))}
+    </View>
+  );
+}
+
+function ResultBar({ row, ratio, delay, unit }: { row: BarRow; ratio: number; delay: number; unit: string }) {
+  const { colors } = useAppTheme();
+  const grow = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    grow.setValue(0);
+    Animated.timing(grow, { toValue: ratio, duration: 450, delay, useNativeDriver: false }).start();
+  }, [delay, grow, ratio]);
+
+  const width = grow.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  return (
+    <View style={styles.barRow} accessible accessibilityLabel={`${row.label}: ${row.value} ${unit}`}>
+      <View style={styles.rowBetween}>
+        <AppText variant="subtitle" style={styles.flex}>
+          {row.label}
+        </AppText>
+        <AppText variant="caption" tone={row.highlight ? 'accent' : 'muted'}>{`${row.value} ${unit}`}</AppText>
+      </View>
+      <View style={[styles.track, styles.barTrack, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]}>
+        <Animated.View style={[styles.fill, { width, backgroundColor: row.highlight ? colors.accent : colors.muted }]} />
+      </View>
+      {row.note ? <AppText variant="caption">{row.note}</AppText> : null}
+    </View>
+  );
+}
+
+/** Ranking list with positions; `gained` shows "+N" next to players who scored this round. */
+export function Scoreboard({ rows, gained = {}, title = 'Placar' }: { rows: RankingRow[]; gained?: Record<string, number>; title?: string }) {
+  const { colors } = useAppTheme();
+  return (
+    <Card style={styles.section}>
+      <AppText variant="subtitle">{title}</AppText>
+      {rows.map((row) => (
+        <View key={row.playerId} style={[styles.scoreRow, { borderColor: colors.border, backgroundColor: colors.surfaceStrong }]}>
+          <View style={[styles.position, { backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft }]}>
+            <AppText variant="caption" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText, fontWeight: '900' }}>
+              {`${row.position}º`}
+            </AppText>
+          </View>
+          <AppText variant="subtitle" style={styles.flex}>
+            {row.playerId}
+          </AppText>
+          {gained[row.playerId] ? (
+            <AppText variant="caption" tone="success" style={styles.gained}>
+              {`+${gained[row.playerId]}`}
+            </AppText>
+          ) : null}
+          <AppText variant="subtitle">{String(row.points)}</AppText>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/** Top three, tallest in the middle. Ties share a step. */
+export function Podium({ rows }: { rows: RankingRow[] }) {
+  const { colors } = useAppTheme();
+  const top = rows.filter((row) => row.position <= 3).slice(0, 3);
+  const order = [top[1], top[0], top[2]].filter((row): row is RankingRow => Boolean(row));
+  const heights: Record<number, number> = { 1: 120, 2: 88, 3: 64 };
+  return (
+    <View style={styles.podium} accessibilityLabel={top.map((row) => `${row.position}º ${row.playerId}, ${row.points} pontos`).join('. ')}>
+      {order.map((row) => (
+        <View key={row.playerId} style={styles.podiumColumn}>
+          <AppText variant="subtitle" align="center" style={styles.podiumName}>
+            {row.playerId}
+          </AppText>
+          <AppText variant="caption" align="center">{`${row.points} pts`}</AppText>
+          <View style={[styles.podiumStep, { height: heights[row.position] ?? 64, backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft, borderColor: colors.border }]}>
+            <AppText variant="title" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText }}>
+              {String(row.position)}
+            </AppText>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  fullWidth: { alignSelf: 'stretch' },
+  section: { gap: spacing.sm },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  pass: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
+  passIcon: { width: 64, height: 64, borderRadius: radii.lg, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
+  roundBadge: { gap: 6 },
+  track: { height: 8, borderRadius: radii.pill, borderWidth: 1, overflow: 'hidden' },
+  barTrack: { height: 14 },
+  fill: { height: '100%', borderRadius: radii.pill },
+  bars: { gap: spacing.sm },
+  barRow: { gap: 6 },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radii.md, padding: spacing.sm },
+  position: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  gained: { fontWeight: '900' },
+  podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.sm, paddingTop: spacing.md },
+  podiumColumn: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 120 },
+  podiumName: { minHeight: 24 },
+  podiumStep: { alignSelf: 'stretch', borderTopLeftRadius: radii.md, borderTopRightRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }
+});

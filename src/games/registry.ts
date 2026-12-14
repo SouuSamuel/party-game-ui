@@ -152,6 +152,35 @@ export const gameRegistry: GameDefinition[] = [
       players: true,
       duration: true
     }
+  },
+  {
+    id: 'mais-provavel',
+    name: 'Quem é Mais Provável?',
+    shortName: 'Mais Provável',
+    description: 'Uma pergunta, todos votam em quem combina mais com ela. Ponto para quem pensar igual ao grupo.',
+    icon: 'hand-left-outline',
+    emoji: '',
+    color: '#E11D48',
+    gradient: ['#E11D48', '#F59E0B'],
+    minPlayers: 3,
+    maxPlayers: 16,
+    setupRoute: '/setup',
+    playRoute: '/mais-provavel',
+    status: 'beta',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app mostra uma pergunta: "quem é mais provável de...".',
+      'Na votação secreta, o celular passa de mão em mão e cada um vota em alguém (não vale votar em si mesmo).',
+      'Na revelação aparece quem o grupo escolheu. Quem votou com a maioria ganha 1 ponto.',
+      'No modo Aponta no 3, todos apontam ao mesmo tempo e não há placar.',
+      'Escolha categorias e número de rodadas antes de começar.'
+    ],
+    config: {
+      players: true,
+      categories: true,
+      rounds: true
+    }
   }
 ];
 

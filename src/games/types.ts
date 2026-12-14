@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 export type GameStatus = 'ready' | 'beta' | 'planned';
 // To add a game: put its id here, add an entry in registry.ts and a screen in src/app/.
-export const gameIds = ['mimica', 'contato', 'nota', 'impostor', 'frase'] as const;
+export const gameIds = ['mimica', 'contato', 'nota', 'impostor', 'frase', 'mais-provavel'] as const;
 export type GameId = (typeof gameIds)[number];
 // Expo Router path of a screen in src/app (e.g. '/contato' for src/app/contato.tsx).
 export type GameRoute = `/${string}`;
