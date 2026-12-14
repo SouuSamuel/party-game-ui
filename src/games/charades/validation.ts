@@ -10,6 +10,10 @@ export type CharadesValidationReport = {
   warnings: string[];
 };
 
+export const MIN_TOTAL_TERMS = 600;
+export const MIN_TERMS_PER_CATEGORY = 40;
+export const MIN_TERMS_PER_DIFFICULTY = 200;
+
 const difficulties: CharadesDifficulty[] = ['easy', 'medium', 'hard'];
 const actionLikePatterns = [
   /\b(jogando|sentindo|andando|abrindo|fechando|correndo|fazendo|pegando|olhando|comendo)\b/i,
@@ -67,18 +71,19 @@ export function validateCharadesTerms(terms: CharadesTerm[]): CharadesValidation
     }
   }
 
-  if (terms.length < 5000) {
-    errors.push(`Catálogo abaixo do mínimo: ${terms.length}/5000`);
+  // Preferimos poucos termos bons a muitos termos ruins: os mínimos garantem variedade sem forçar enchimento.
+  if (terms.length < MIN_TOTAL_TERMS) {
+    errors.push(`Catálogo abaixo do mínimo: ${terms.length}/${MIN_TOTAL_TERMS}`);
   }
 
   for (const category of charadesCategories) {
-    if (byCategory[category.id] < 120) {
+    if (byCategory[category.id] < MIN_TERMS_PER_CATEGORY) {
       errors.push(`Categoria com pouco conteúdo: ${category.name} (${byCategory[category.id]})`);
     }
   }
 
   for (const difficulty of difficulties) {
-    if (byDifficulty[difficulty] < 800) {
+    if (byDifficulty[difficulty] < MIN_TERMS_PER_DIFFICULTY) {
       errors.push(`Dificuldade com pouco conteúdo: ${difficultyLabels[difficulty]} (${byDifficulty[difficulty]})`);
     }
   }

@@ -349,7 +349,7 @@ export default function OnlineGameScreen() {
               <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Adivinhador: {playerName(snapshot, state.guesserUid ?? '')}</Text>
               {isGuesser ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Aguarde as dicas dos outros jogadores.</Text> : <><Text style={[styles.caption, { color: theme.colors.muted }]}>{mine?.currentWord?.category}</Text><Text style={[styles.secret, { color: theme.colors.text }]}>{mine?.currentWord?.word}</Text></>}
             </Card>
-            {!isGuesser ? <><AppButton label="Acertou" icon="checkmark-outline" disabled={busy} onPress={() => send('CORRECT')} /><AppButton label="Finalizar" icon="stop-outline" variant="secondary" disabled={busy} onPress={() => send('FINISH')} /></> : null}
+            {!isGuesser ? <><AppButton label="Acertou" icon="checkmark-outline" disabled={busy} onPress={() => send('CORRECT')} /><AppButton label="Pular palavra" icon="play-skip-forward-outline" variant="secondary" disabled={busy} onPress={() => send('SKIP')} /><AppButton label="Finalizar" icon="stop-outline" variant="secondary" disabled={busy} onPress={() => send('FINISH')} /></> : null}
           </>
         ) : null}
         <ScorePill label="Acertos" value={state.score} />

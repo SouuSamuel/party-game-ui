@@ -4,7 +4,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { phraseCutBank } from '../data/wordBank';
-import { getRandomPhraseCutWord } from '../utils/gameUtils';
+import { createPhraseCutDeck } from '../utils/gameUtils';
+
+type PhraseWord = { category: string; word: string };
+const drawPhraseCutWord = createPhraseCutDeck(phraseCutBank) as () => PhraseWord;
 import { colors, gradients, radii, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 
@@ -31,8 +34,9 @@ export default function FraseCortadaGame() {
   const [gameStarted, setGameStarted] = useState(false);
 
   const [timeLeft, setTimeLeft] = useState(60);
-  const [currentWord, setCurrentWord] = useState(getRandomPhraseCutWord(phraseCutBank));
+  const [currentWord, setCurrentWord] = useState<PhraseWord>(() => drawPhraseCutWord());
   const [score, setScore] = useState(0);
+  const [skipped, setSkipped] = useState(0);
   const [correctWords, setCorrectWords] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
   const wordPulse = useRef(new Animated.Value(1)).current;
@@ -74,10 +78,15 @@ export default function FraseCortadaGame() {
     void playSoundEffect('start');
   }
 
+  function handleSkip() {
+    setSkipped((prev) => prev + 1);
+    setCurrentWord(drawPhraseCutWord());
+  }
+
   function handleCorrect() {
     setScore((prev) => prev + 1);
     setCorrectWords((prev) => [...prev, currentWord.word]);
-    setCurrentWord(getRandomPhraseCutWord(phraseCutBank));
+    setCurrentWord(drawPhraseCutWord());
     void playSoundEffect('correct');
   }
 
@@ -186,7 +195,11 @@ export default function FraseCortadaGame() {
         <Text style={styles.correctText}>Acertou</Text>
       </TouchableOpacity>
 
-      <Text style={styles.scoreMini}>Acertos: {score}</Text>
+      <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
+        <Text style={styles.skipText}>Pular palavra</Text>
+      </TouchableOpacity>
+
+      <Text style={styles.scoreMini}>Acertos: {score} · Pulos: {skipped}</Text>
     </LinearGradient>
   );
 }
@@ -332,6 +345,19 @@ const styles = StyleSheet.create({
     padding: 19,
     borderRadius: radii.button,
     marginTop: 8,
+  },
+  skipButton: {
+    borderWidth: 2,
+    borderColor: colors.lime,
+    padding: 14,
+    borderRadius: radii.button,
+    marginTop: 10,
+  },
+  skipText: {
+    color: colors.lime,
+    textAlign: 'center',
+    fontSize: 17,
+    fontWeight: '800',
   },
   correctText: {
     color: colors.textDark,

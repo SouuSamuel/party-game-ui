@@ -1,5 +1,4 @@
 import { phraseCutBank } from '../../data/wordBank';
-import { getRandomPhraseCutWord } from '../../utils/gameUtils';
 import type { OnlineGameAction, OnlineGameApplyResult, RoomPlayer } from '../../online/types';
 import type { OnlineGameAdapter } from '../online/types';
 import { duplicateAction, rememberAction } from '../online/types';
@@ -15,18 +14,25 @@ type PhraseCutPublicState = {
   timeLeft: number;
   score: number;
   correctWords: string[];
+  skipped?: number;
 };
 
 type PhraseCutPrivateState = { currentWord?: PhraseWord };
 
-type PhraseCutAction = OnlineGameAction<'SET_GUESSER' | 'SET_TIME' | 'START' | 'TICK' | 'CORRECT' | 'FINISH', { guesserUid?: string; timeLimit?: number }>;
+type PhraseCutAction = OnlineGameAction<'SET_GUESSER' | 'SET_TIME' | 'START' | 'TICK' | 'CORRECT' | 'SKIP' | 'FINISH', { guesserUid?: string; timeLimit?: number }>;
 
 function activePlayers(players: RoomPlayer[]) {
   return players.filter((player) => player.status !== 'left');
 }
 
-function nextWord() {
-  return getRandomPhraseCutWord(phraseCutBank) as PhraseWord;
+const allPhraseWords: PhraseWord[] = phraseCutBank.flatMap((group) => group.words.map((word) => ({ category: group.category, word })));
+
+// Sorteia uma palavra que ainda não apareceu nesta partida (acertadas e a atual ficam de fora).
+export function nextWord(exclude: string[] = []) {
+  const blocked = new Set(exclude);
+  const available = allPhraseWords.filter((entry) => !blocked.has(entry.word));
+  const pool = available.length > 0 ? available : allPhraseWords;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function privateForClueGivers(players: Array<{ uid: string }>, guesserUid: string | undefined, word: PhraseWord | undefined) {
@@ -70,7 +76,7 @@ export const onlinePhraseCutAdapter: OnlineGameAdapter<PhraseCutPublicState, Phr
     if (action.type === 'START') {
       if (!isHost || current.stage !== 'setup' || !current.guesserUid) return { ok: false, code: 'invalid-state', message: 'Escolha quem vai adivinhar antes de começar.' };
       const word = nextWord();
-      const publicState = { ...current, stage: 'playing' as const, clockOwnerUid: current.players.find((player) => player.uid !== current.guesserUid)?.uid, timeLeft: current.timeLimit, score: 0, correctWords: [] };
+      const publicState = { ...current, stage: 'playing' as const, clockOwnerUid: current.players.find((player) => player.uid !== current.guesserUid)?.uid, timeLeft: current.timeLimit, score: 0, skipped: 0, correctWords: [] };
       return { ok: true, nextState: rememberAction(state, action.id, publicState, 'playing'), privateStateByPlayer: privateForClueGivers(current.players, current.guesserUid, word) };
     }
     if (action.type === 'TICK') {
@@ -83,8 +89,15 @@ export const onlinePhraseCutAdapter: OnlineGameAdapter<PhraseCutPublicState, Phr
       const actorPrivate = context.privateStateByPlayer?.[actor.uid] as PhraseCutPrivateState | undefined;
       if (current.stage !== 'playing' || !isClueGiver || !actorPrivate?.currentWord) return { ok: false, code: 'invalid-action', message: 'Somente quem dá dicas pode marcar acerto.' };
       const word = actorPrivate.currentWord;
-      const next = nextWord();
+      const next = nextWord([...current.correctWords, word.word]);
       const publicState = { ...current, score: current.score + 1, correctWords: [...current.correctWords, word.word] };
+      return { ok: true, nextState: rememberAction(state, action.id, publicState, 'playing'), privateStateByPlayer: privateForClueGivers(current.players, current.guesserUid, next) };
+    }
+    if (action.type === 'SKIP') {
+      const actorPrivate = context.privateStateByPlayer?.[actor.uid] as PhraseCutPrivateState | undefined;
+      if (current.stage !== 'playing' || !isClueGiver || !actorPrivate?.currentWord) return { ok: false, code: 'invalid-action', message: 'Somente quem dá dicas pode pular a palavra.' };
+      const next = nextWord([...current.correctWords, actorPrivate.currentWord.word]);
+      const publicState = { ...current, skipped: (current.skipped ?? 0) + 1 };
       return { ok: true, nextState: rememberAction(state, action.id, publicState, 'playing'), privateStateByPlayer: privateForClueGivers(current.players, current.guesserUid, next) };
     }
     if (action.type === 'FINISH') {

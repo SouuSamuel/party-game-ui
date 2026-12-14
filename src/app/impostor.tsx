@@ -4,7 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { impostorWords } from '../data/wordBank';
-import { getRandomItem } from '../utils/gameUtils';
+import { createDeck } from '../utils/gameUtils';
+
+const drawImpostorWord = createDeck(impostorWords);
 import { colors, gradients, radii, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 
@@ -40,7 +42,7 @@ export default function ImpostorGame() {
   const theme = useAppTheme();
   const params = useLocalSearchParams();
   const players = useMemo(() => parsePlayers(params.players), [params.players]);
-  const secret = useMemo(() => getRandomItem(impostorWords) as ImpostorWord, []);
+  const secret = useMemo(() => drawImpostorWord() as ImpostorWord, []);
   const impostorIndex = useMemo(() => Math.floor(Math.random() * players.length), [players.length]);
 
   const [phase, setPhase] = useState<Phase>('settings');

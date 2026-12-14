@@ -4,7 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { contactWords } from '../data/wordBank';
-import { getRandomItem } from '../utils/gameUtils';
+import { createDeck } from '../utils/gameUtils';
+
+const drawContactWord = createDeck(contactWords);
 import { colors, gradients, radii, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 
@@ -25,7 +27,7 @@ function parsePlayers(value?: string | string[]) {
 
 function maskWord(word: string, revealedCount: number) {
   return Array.from(word)
-    .map((letter, index) => (index < revealedCount ? letter.toUpperCase() : '_'))
+    .map((letter, index) => (index < revealedCount || !/\p{L}/u.test(letter) ? letter.toUpperCase() : '_'))
     .join(' ');
 }
 
@@ -36,7 +38,7 @@ export default function ContatoGame() {
 
   const [phase, setPhase] = useState<Phase>('selectMaster');
   const [master, setMaster] = useState('');
-  const [secretWord, setSecretWord] = useState(() => getRandomItem(contactWords));
+  const [secretWord, setSecretWord] = useState(() => drawContactWord() as string);
   const [revealedLetters, setRevealedLetters] = useState(0);
 
   const wordComplete = revealedLetters >= secretWord.length;
@@ -58,7 +60,7 @@ export default function ContatoGame() {
   }
 
   function newWord() {
-    setSecretWord(getRandomItem(contactWords));
+    setSecretWord(drawContactWord() as string);
     setRevealedLetters(0);
     setPhase('secretWord');
     void playSoundEffect('start');

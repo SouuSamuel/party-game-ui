@@ -54,11 +54,11 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     onlineProtocolVersion: 1,
     rules: [
-      'Um jogador recebe uma palavra secreta e começa revelando letra por letra.',
-      'Os outros jogadores tentam pensar em palavras da mesma categoria que combinem com as letras reveladas.',
-      'Quando dois jogadores acham que pensaram na mesma resposta, eles gritam "Contato!".',
-      'O jogador da palavra secreta precisa tentar adivinhar antes do contato acontecer.',
-      'Esta versão digital organiza a palavra secreta e o controle das letras.'
+      'Um jogador é o mestre e recebe uma palavra secreta. Ele revela só a primeira letra.',
+      'Os outros pensam em palavras que começam com as letras reveladas e dão uma pista em voz alta (ex.: "late e abana o rabo?").',
+      'Quem achar que sabe a resposta da pista grita "Contato!" e os dois falam a palavra juntos, contando até 3.',
+      'O mestre tenta adivinhar a resposta da pista antes. Se não conseguir e os dois falarem a mesma palavra, ele revela a próxima letra.',
+      'O grupo vence quando descobre a palavra secreta. Quem descobrir vira o próximo mestre.'
     ],
     config: {
       players: true
@@ -144,6 +144,7 @@ export const gameRegistry: GameDefinition[] = [
       'Os jogadores que sabem a palavra montam frases juntos, uma palavra por vez.',
       'A frase deve ajudar sem revelar diretamente a resposta.',
       'O desafio é ser claro, engraçado e estratégico.',
+      'Se ninguém conhecer a palavra, toque em "Pular palavra" e siga para a próxima.',
       'O app controla o tempo, a palavra atual e a pontuação do turno.'
     ],
     config: {
