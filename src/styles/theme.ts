@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type ThemeName = 'dark' | 'neon' | 'calm' | 'party';
+export type ThemeName = 'light' | 'neon' | 'calm' | 'party';
 
 type ThemeColors = {
   background: string;
@@ -19,9 +19,13 @@ type ThemeColors = {
   mutedStrong: string;
   accent: string;
   accentSoft: string;
+  /** Accent color for text and icons on the screen background (readable contrast). */
+  accentText: string;
   onAccent: string;
   danger: string;
   dangerSoft: string;
+  success: string;
+  successSoft: string;
   cyan: string;
   blue: string;
   lime: string;
@@ -41,6 +45,7 @@ type ThemeGradients = {
 export type AppTheme = {
   name: ThemeName;
   label: string;
+  isDark: boolean;
   colors: ThemeColors;
   gradients: ThemeGradients;
 };
@@ -48,16 +53,17 @@ export type AppTheme = {
 const THEME_KEY = '@hangout:theme';
 
 export const themes: Record<ThemeName, AppTheme> = {
-  dark: {
-    name: 'dark',
-    label: 'Escuro',
+  light: {
+    name: 'light',
+    label: 'Claro',
+    isDark: false,
     colors: {
       background: '#070A14',
       backgroundSoft: '#101827',
       surface: 'rgba(255,255,255,0.92)',
-      surfaceStrong: 'rgba(255,255,255,0.12)',
+      surfaceStrong: 'rgba(15,23,42,0.06)',
       panel: 'rgba(255,255,255,0.92)',
-      panelStrong: 'rgba(255,255,255,0.12)',
+      panelStrong: 'rgba(15,23,42,0.06)',
       panelLight: 'rgba(255,255,255,0.92)',
       border: 'rgba(15,23,42,0.12)',
       borderStrong: 'rgba(255,255,255,0.2)',
@@ -67,15 +73,18 @@ export const themes: Record<ThemeName, AppTheme> = {
       mutedStrong: '#334155',
       accent: '#2563EB',
       accentSoft: 'rgba(37,99,235,0.12)',
+      accentText: '#1D4ED8',
       onAccent: '#FFFFFF',
       danger: '#DC2626',
       dangerSoft: 'rgba(220,38,38,0.1)',
-      cyan: '#67E8F9',
-      blue: '#38BDF8',
-      lime: '#BEF264',
-      pink: '#FB7185',
-      amber: '#FBBF24',
-      violet: '#A78BFA',
+      success: '#15803D',
+      successSoft: 'rgba(21,128,61,0.12)',
+      cyan: '#0E7490',
+      blue: '#1D4ED8',
+      lime: '#4D7C0F',
+      pink: '#BE185D',
+      amber: '#B45309',
+      violet: '#6D28D9',
     },
     gradients: {
       screen: ['#F8FAFC', '#EEF2FF', '#E0F2FE'],
@@ -88,10 +97,11 @@ export const themes: Record<ThemeName, AppTheme> = {
   neon: {
     name: 'neon',
     label: 'Neon',
+    isDark: true,
     colors: {
       background: '#05030D',
       backgroundSoft: '#120A24',
-      surface: 'rgba(255,255,255,0.92)',
+      surface: 'rgba(255,255,255,0.08)',
       surfaceStrong: 'rgba(255,255,255,0.12)',
       panel: 'rgba(255,255,255,0.08)',
       panelStrong: 'rgba(255,255,255,0.14)',
@@ -104,9 +114,12 @@ export const themes: Record<ThemeName, AppTheme> = {
       mutedStrong: 'rgba(245,208,254,0.9)',
       accent: '#7C3AED',
       accentSoft: 'rgba(124,58,237,0.16)',
+      accentText: '#C4B5FD',
       onAccent: '#FFFFFF',
       danger: '#FB7185',
       dangerSoft: 'rgba(251,113,133,0.14)',
+      success: '#4ADE80',
+      successSoft: 'rgba(74,222,128,0.16)',
       cyan: '#22D3EE',
       blue: '#60A5FA',
       lime: '#D9F99D',
@@ -125,10 +138,11 @@ export const themes: Record<ThemeName, AppTheme> = {
   calm: {
     name: 'calm',
     label: 'Calmo',
+    isDark: true,
     colors: {
       background: '#071214',
       backgroundSoft: '#0E2428',
-      surface: 'rgba(240,253,250,0.94)',
+      surface: 'rgba(236,253,245,0.075)',
       surfaceStrong: 'rgba(236,253,245,0.13)',
       panel: 'rgba(236,253,245,0.075)',
       panelStrong: 'rgba(236,253,245,0.13)',
@@ -141,9 +155,12 @@ export const themes: Record<ThemeName, AppTheme> = {
       mutedStrong: 'rgba(204,251,241,0.88)',
       accent: '#0F766E',
       accentSoft: 'rgba(15,118,110,0.16)',
+      accentText: '#5EEAD4',
       onAccent: '#FFFFFF',
       danger: '#E11D48',
       dangerSoft: 'rgba(225,29,72,0.14)',
+      success: '#5EEAD4',
+      successSoft: 'rgba(94,234,212,0.16)',
       cyan: '#99F6E4',
       blue: '#7DD3FC',
       lime: '#CCFBF1',
@@ -162,10 +179,11 @@ export const themes: Record<ThemeName, AppTheme> = {
   party: {
     name: 'party',
     label: 'Festa',
+    isDark: true,
     colors: {
       background: '#120917',
       backgroundSoft: '#24111F',
-      surface: 'rgba(255,247,237,0.94)',
+      surface: 'rgba(255,255,255,0.08)',
       surfaceStrong: 'rgba(255,255,255,0.14)',
       panel: 'rgba(255,255,255,0.08)',
       panelStrong: 'rgba(255,255,255,0.14)',
@@ -178,9 +196,12 @@ export const themes: Record<ThemeName, AppTheme> = {
       mutedStrong: 'rgba(254,215,170,0.9)',
       accent: '#C2410C',
       accentSoft: 'rgba(194,65,12,0.16)',
+      accentText: '#FDBA74',
       onAccent: '#FFFFFF',
       danger: '#E11D48',
       dangerSoft: 'rgba(225,29,72,0.14)',
+      success: '#A3E635',
+      successSoft: 'rgba(163,230,53,0.16)',
       cyan: '#FDBA74',
       blue: '#F0ABFC',
       lime: '#FDE68A',
@@ -199,8 +220,6 @@ export const themes: Record<ThemeName, AppTheme> = {
 };
 
 export const themeNames = Object.keys(themes) as ThemeName[];
-export const colors = themes.dark.colors;
-export const gradients = themes.dark.gradients;
 export const radii = {
   sm: 10,
   md: 16,
@@ -275,18 +294,20 @@ type ThemeContextValue = {
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: themes.dark,
-  themeName: 'dark',
+  theme: themes.light,
+  themeName: 'light',
   setThemeName: async () => undefined,
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [themeName, setThemeNameState] = useState<ThemeName>('dark');
+  const [themeName, setThemeNameState] = useState<ThemeName>('light');
 
   useEffect(() => {
     void AsyncStorage.getItem(THEME_KEY).then((storedTheme) => {
-      if (storedTheme && storedTheme in themes) {
-        setThemeNameState(storedTheme as ThemeName);
+      // 'dark' was the old key of the light theme.
+      const name = storedTheme === 'dark' ? 'light' : storedTheme;
+      if (name && name in themes) {
+        setThemeNameState(name as ThemeName);
       }
     });
   }, []);

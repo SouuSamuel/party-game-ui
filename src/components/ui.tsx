@@ -1,7 +1,21 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { radii, shadows, spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 
@@ -39,17 +53,17 @@ export function AppHeader({ eyebrow, title, description, onBack, icon }: HeaderP
   return (
     <View style={styles.header}>
       {onBack ? (
-        <Pressable onPress={onBack} style={({ pressed }) => [styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && styles.pressed]}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={({ pressed }) => [styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && styles.pressed]}>
           <Ionicons name="chevron-back" size={24} color={colors.text} />
         </Pressable>
       ) : null}
       {icon ? (
         <View style={[styles.headerIcon, { backgroundColor: colors.accentSoft }]}>
-          <Ionicons name={icon} size={24} color={colors.accent} />
+          <Ionicons name={icon} size={24} color={colors.accentText} />
         </View>
       ) : null}
       <View style={styles.headerText}>
-        {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accent }]}>{eyebrow}</Text> : null}
+        {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentText }]}>{eyebrow}</Text> : null}
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
         {description ? <Text style={[styles.description, { color: colors.mutedStrong }]}>{description}</Text> : null}
       </View>
@@ -122,6 +136,8 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
     return (
       <Pressable
         onPress={onPress}
+        accessibilityRole="button"
+        accessibilityState={{ selected: !!selected }}
         style={({ pressed }) => [
           styles.chip,
           { backgroundColor: selected ? colors.accent : colors.surfaceStrong, borderColor: selected ? colors.accent : colors.border },
@@ -140,7 +156,7 @@ export function EmptyState({ title, description, icon = 'information-circle-outl
   const theme = useAppTheme();
   return (
     <Card style={styles.emptyState}>
-      <Ionicons name={icon} size={28} color={theme.colors.accent} />
+      <Ionicons name={icon} size={28} color={theme.colors.accentText} />
       <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>{title}</Text>
       <Text style={[styles.emptyDescription, { color: theme.colors.mutedStrong }]}>{description}</Text>
     </Card>
@@ -170,7 +186,208 @@ export function TimerBadge({ seconds, urgent }: { seconds: number; urgent?: bool
   );
 }
 
+type GameScreenProps = {
+  children: ReactNode;
+  /** Wraps the content in a ScrollView (default true). */
+  scroll?: boolean;
+  /** Vertically centers the content, for short screens like "pass the phone". */
+  center?: boolean;
+  /** Moves content above the keyboard, for screens with text fields. */
+  keyboard?: boolean;
+  variant?: ScreenProps['variant'];
+};
+
+/** Standard page for every screen: themed background, safe area, padding and scroll. */
+export function GameScreen({ children, scroll = true, center = false, keyboard = false, variant = 'default' }: GameScreenProps) {
+  const contentStyle = [styles.gameContent, center && styles.gameCenter];
+  const body = scroll ? (
+    <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[styles.flex, contentStyle]}>{children}</View>
+  );
+
+  return (
+    <AppScreen variant={variant}>
+      <SafeAreaView style={styles.flex}>
+        {keyboard ? (
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+            {body}
+          </KeyboardAvoidingView>
+        ) : (
+          body
+        )}
+      </SafeAreaView>
+    </AppScreen>
+  );
+}
+
+type TextVariant = 'eyebrow' | 'display' | 'title' | 'subtitle' | 'body' | 'caption';
+type TextTone = 'default' | 'muted' | 'accent' | 'danger' | 'success';
+
+/** Themed text. Use this instead of <Text> with hard-coded colors. */
+export function AppText({
+  children,
+  variant = 'body',
+  tone,
+  align,
+  style
+}: {
+  children: ReactNode;
+  variant?: TextVariant;
+  tone?: TextTone;
+  align?: TextStyle['textAlign'];
+  style?: StyleProp<TextStyle>;
+}) {
+  const { colors } = useAppTheme();
+  const resolvedTone = tone ?? (variant === 'eyebrow' ? 'accent' : variant === 'body' || variant === 'caption' ? 'muted' : 'default');
+  const color = {
+    default: colors.text,
+    muted: colors.mutedStrong,
+    accent: colors.accentText,
+    danger: colors.danger,
+    success: colors.success
+  }[resolvedTone];
+
+  return (
+    <Text
+      accessibilityRole={variant === 'title' || variant === 'display' ? 'header' : undefined}
+      style={[textVariants[variant], { color }, align ? { textAlign: align } : null, style]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Themed text input. */
+export function TextField(props: TextInputProps) {
+  const { colors } = useAppTheme();
+  return (
+    <TextInput
+      placeholderTextColor={colors.muted}
+      {...props}
+      style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceStrong, borderColor: colors.border }, props.style]}
+    />
+  );
+}
+
+/** A tappable row, e.g. to pick a player. */
+export function OptionButton({
+  label,
+  description,
+  icon,
+  selected,
+  onPress,
+  disabled
+}: {
+  label: string;
+  description?: string;
+  icon?: IconName;
+  selected?: boolean;
+  onPress?: () => void;
+  disabled?: boolean;
+}) {
+  const { colors } = useAppTheme();
+  const textColor = selected ? colors.onAccent : colors.text;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={() => {
+        void playSoundEffect('click');
+        onPress?.();
+      }}
+      style={({ pressed }) => [
+        styles.option,
+        { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border },
+        disabled && styles.disabled,
+        pressed && !disabled && styles.pressed
+      ]}
+    >
+      {icon ? <Ionicons name={icon} size={20} color={selected ? colors.onAccent : colors.accentText} /> : null}
+      <View style={styles.flex}>
+        <Text style={[styles.optionLabel, { color: textColor }]}>{label}</Text>
+        {description ? <Text style={[styles.optionDescription, { color: selected ? colors.onAccent : colors.mutedStrong }]}>{description}</Text> : null}
+      </View>
+      {selected ? <Ionicons name="checkmark-circle" size={22} color={colors.onAccent} /> : null}
+    </Pressable>
+  );
+}
+
+/** Big centered card for a secret word, a score or a result. */
+export function HighlightCard({ label, value, tone = 'default', children }: { label?: string; value?: string; tone?: TextTone; children?: ReactNode }) {
+  return (
+    <Card style={styles.highlight}>
+      {label ? (
+        <AppText variant="eyebrow" align="center">
+          {label}
+        </AppText>
+      ) : null}
+      {value ? (
+        <AppText variant="display" tone={tone} align="center">
+          {value}
+        </AppText>
+      ) : null}
+      {children}
+    </Card>
+  );
+}
+
+const textVariants = StyleSheet.create({
+  eyebrow: { ...typography.eyebrow, marginBottom: 4 },
+  display: { fontSize: 36, fontWeight: '900', letterSpacing: 0, lineHeight: 44 },
+  title: { ...typography.h1 },
+  subtitle: { ...typography.h3 },
+  body: { ...typography.body },
+  caption: { ...typography.caption }
+});
+
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1
+  },
+  gameContent: {
+    flexGrow: 1,
+    padding: spacing.lg,
+    paddingBottom: spacing.xl,
+    gap: spacing.md
+  },
+  gameCenter: {
+    justifyContent: 'center'
+  },
+  input: {
+    minHeight: 56,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    fontSize: 17,
+    fontWeight: '700'
+  },
+  option: {
+    minHeight: 60,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm
+  },
+  optionLabel: {
+    ...typography.h3
+  },
+  optionDescription: {
+    ...typography.caption,
+    marginTop: 2
+  },
+  highlight: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.lg
+  },
   screen: {
     flex: 1
   },

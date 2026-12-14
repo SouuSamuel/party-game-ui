@@ -11,6 +11,7 @@ import { charadesReducer, defaultCharadesSetup, initialCharadesState } from '../
 import type { CharadesDifficulty, CharadesMode, CharadesTerm } from '../games/charades/types';
 import { spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { usePlayerRoster } from '../hooks/usePlayerRoster';
 
 const quickDurations = [45, 60, 90, 120];
 const quickRounds = [2, 4, 6, 8];
@@ -51,6 +52,13 @@ export default function MimicaScreen() {
   const [targetDraft, setTargetDraft] = useState(String(defaultCharadesSetup.targetScore));
   const [endOnTargetScore, setEndOnTargetScore] = useState(defaultCharadesSetup.endOnTargetScore);
   const [error, setError] = useState('');
+  const roster = usePlayerRoster();
+
+  // Start from the group's saved player list, if there is one.
+  useEffect(() => {
+    if (roster.loaded && roster.players.length >= 2) setPlayersDraft(roster.players);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roster.loaded]);
 
   const activeParticipant = state.participants[state.activeParticipantIndex];
   const selectedCategoryNames = useMemo(
@@ -213,7 +221,9 @@ export default function MimicaScreen() {
       if (isTeams) {
         dispatch({ type: 'SET_TEAMS', teams: list.map((name) => name.trim()).filter(Boolean) });
       } else {
-        dispatch({ type: 'SET_PLAYERS', players: list.map((name) => name.trim()).filter(Boolean) });
+        const players = list.map((name) => name.trim()).filter(Boolean);
+        roster.setPlayers(players);
+        dispatch({ type: 'SET_PLAYERS', players });
       }
       dispatch({ type: 'GO_TO_CATEGORIES' });
       setError('');

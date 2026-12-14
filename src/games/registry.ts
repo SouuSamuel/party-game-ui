@@ -1,4 +1,4 @@
-import type { GameDefinition, GameId } from './types';
+import { gameIds, type GameDefinition, type GameId } from './types';
 
 export const gameRegistry: GameDefinition[] = [
   {
@@ -92,7 +92,8 @@ export const gameRegistry: GameDefinition[] = [
     config: {
       players: true,
       rounds: true
-    }
+    },
+    validatePlayers: (players) => (players.length % 2 !== 0 ? 'Adivinhe a Nota precisa de um número par de jogadores.' : undefined)
   },
   {
     id: 'impostor',
@@ -167,8 +168,21 @@ export function getOnlineGames() {
   return gameRegistry.filter((game) => game.supportsOnline);
 }
 
+export function isGameId(id: unknown): id is GameId {
+  return typeof id === 'string' && (gameIds as readonly string[]).includes(id);
+}
+
 export function normalizeGameId(id?: string): GameId {
   if (id === 'online-note') return 'nota';
-  if (id === 'mimica' || id === 'contato' || id === 'nota' || id === 'impostor' || id === 'frase') return id;
+  if (isGameId(id)) return id;
   return 'nota';
+}
+
+/** Returns an error message if this player list can't start the game, otherwise undefined. */
+export function validateGamePlayers(game: GameDefinition, players: string[]): string | undefined {
+  if (players.length < game.minPlayers) return `${game.name} precisa de pelo menos ${game.minPlayers} jogadores.`;
+  if (game.maxPlayers && players.length > game.maxPlayers) return `${game.name} aceita no máximo ${game.maxPlayers} jogadores.`;
+  const unique = new Set(players.map((player) => player.trim().toLowerCase()));
+  if (unique.size !== players.length) return 'Use nomes diferentes para cada jogador antes de continuar.';
+  return game.validatePlayers?.(players);
 }

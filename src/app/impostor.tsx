@@ -1,33 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
+import { AppButton, AppText, Card, Chip, EmptyState, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { impostorWords } from '../data/wordBank';
+import { parsePlayersParam } from '../games/players';
+import { spacing } from '../styles/theme';
+import { playSoundEffect } from '../utils/audio';
 import { createDeck } from '../utils/gameUtils';
 
 const drawImpostorWord = createDeck(impostorWords);
-import { colors, gradients, radii, useAppTheme } from '../styles/theme';
-import { playSoundEffect } from '../utils/audio';
 
 type Phase = 'settings' | 'reveal' | 'discussion' | 'vote' | 'result';
 type ImpostorWord = {
   word: string;
   hint: string;
 };
-
-function parsePlayers(value?: string | string[]) {
-  const rawValue = Array.isArray(value) ? value[0] : value;
-
-  if (!rawValue) return [];
-
-  try {
-    const parsed = JSON.parse(rawValue);
-    return Array.isArray(parsed) ? parsed.filter((player) => typeof player === 'string') : [];
-  } catch {
-    return [];
-  }
-}
 
 function getVoteLeaders(votes: Record<string, number>) {
   const entries = Object.entries(votes);
@@ -39,9 +27,8 @@ function getVoteLeaders(votes: Record<string, number>) {
 }
 
 export default function ImpostorGame() {
-  const theme = useAppTheme();
   const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayers(params.players), [params.players]);
+  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
   const secret = useMemo(() => drawImpostorWord() as ImpostorWord, []);
   const impostorIndex = useMemo(() => Math.floor(Math.random() * players.length), [players.length]);
 
@@ -100,312 +87,158 @@ export default function ImpostorGame() {
 
   if (players.length < 4) {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.container}>
-        <Text style={styles.title}>Jogadores insuficientes</Text>
-        <Text style={styles.description}>Impostor precisa de pelo menos 4 jogadores.</Text>
-
-        <TouchableOpacity style={styles.mainButton} onPress={() => router.back()}>
-          <Text style={styles.mainButtonText}>Voltar</Text>
-        </TouchableOpacity>
-      </LinearGradient>
+      <GameScreen center>
+        <EmptyState title="Jogadores insuficientes" description="Impostor precisa de pelo menos 4 jogadores." icon="people-outline" />
+        <AppButton label="Voltar" icon="arrow-back-outline" onPress={() => router.back()} />
+      </GameScreen>
     );
   }
 
   if (phase === 'settings') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.container}>
-        <Text style={styles.eyebrow}>Impostor</Text>
-        <Text style={styles.title}>Preparar rodada</Text>
-        <Text style={styles.description}>Escolha se o impostor recebe uma dica relacionada à palavra.</Text>
-
-        <TouchableOpacity
-          style={[styles.optionCard, hintEnabled && styles.selectedOption]}
+      <GameScreen center>
+        <AppText variant="eyebrow" align="center">
+          Impostor
+        </AppText>
+        <AppText variant="title" align="center">
+          Preparar rodada
+        </AppText>
+        <AppText align="center">Escolha se o impostor recebe uma dica relacionada à palavra.</AppText>
+        <OptionButton
+          label="Dar dica ao impostor"
+          description={hintEnabled ? 'Ativado' : 'Desativado'}
+          icon="bulb-outline"
+          selected={hintEnabled}
           onPress={() => setHintEnabled((current) => !current)}
-        >
-          <Text style={styles.optionTitle}>Dar dica ao impostor</Text>
-          <Text style={styles.optionText}>{hintEnabled ? 'Ativado' : 'Desativado'}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.mainButton} onPress={startReveal}>
-          <Text style={styles.mainButtonText}>Começar</Text>
-        </TouchableOpacity>
-      </LinearGradient>
+        />
+        <AppButton label="Começar" icon="play-outline" onPress={startReveal} />
+      </GameScreen>
     );
   }
 
   if (phase === 'discussion') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.container}>
-        <Text style={styles.eyebrow}>Todos prontos</Text>
-        <Text style={styles.title}>Discussão</Text>
-        <Text style={styles.description}>Conversem na vida real, observem as pistas e decidam quem parece estar fingindo.</Text>
-
-        <TouchableOpacity style={styles.mainButton} onPress={() => setPhase('vote')}>
-          <Text style={styles.mainButtonText}>Ir para votação</Text>
-        </TouchableOpacity>
-      </LinearGradient>
+      <GameScreen center>
+        <AppText variant="eyebrow" align="center">
+          Todos prontos
+        </AppText>
+        <AppText variant="title" align="center">
+          Discussão
+        </AppText>
+        <AppText align="center">Conversem na vida real, observem as pistas e decidam quem parece estar fingindo.</AppText>
+        <AppButton label="Ir para votação" icon="hand-left-outline" onPress={() => setPhase('vote')} />
+      </GameScreen>
     );
   }
 
   if (phase === 'vote') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>Votação</Text>
-          <Text style={styles.title}>Quem é o impostor?</Text>
-          <Text style={styles.description}>Toque em um nome para somar 1 voto. Votos repetidos são permitidos nesta versão.</Text>
-
-          <View style={styles.voteList}>
-            {players.map((player) => (
-              <TouchableOpacity key={player} style={styles.voteCard} onPress={() => addVote(player)}>
-                <Text style={styles.voteName}>{player}</Text>
-                <Text style={styles.voteCount}>{votes[player] ?? 0}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <TouchableOpacity
-            style={styles.mainButton}
-            onPress={() => {
-              setPhase('result');
-              void playSoundEffect(crowdFoundImpostor ? 'correct' : 'error');
-            }}
-          >
-            <Text style={styles.mainButtonText}>Revelar impostor</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </LinearGradient>
+      <GameScreen>
+        <AppText variant="eyebrow" align="center">
+          Votação
+        </AppText>
+        <AppText variant="title" align="center">
+          Quem é o impostor?
+        </AppText>
+        <AppText align="center">Toque em um nome para somar 1 voto. Votos repetidos são permitidos nesta versão.</AppText>
+        <View style={styles.list}>
+          {players.map((player) => (
+            <OptionButton
+              key={player}
+              label={player}
+              description={`${votes[player] ?? 0} ${(votes[player] ?? 0) === 1 ? 'voto' : 'votos'}`}
+              icon="person-outline"
+              onPress={() => addVote(player)}
+            />
+          ))}
+        </View>
+        <AppButton
+          label="Revelar impostor"
+          icon="eye-outline"
+          onPress={() => {
+            setPhase('result');
+            void playSoundEffect(crowdFoundImpostor ? 'correct' : 'error');
+          }}
+        />
+      </GameScreen>
     );
   }
 
   if (phase === 'result') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>Revelação</Text>
-          <Text style={styles.title}>{crowdFoundImpostor ? 'A galera acertou' : 'O impostor escapou'}</Text>
-
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>Impostor</Text>
-            <Text style={styles.secretText}>{impostor}</Text>
+      <GameScreen center>
+        <AppText variant="eyebrow" align="center">
+          Revelação
+        </AppText>
+        <AppText variant="title" align="center" tone={crowdFoundImpostor ? 'success' : 'danger'}>
+          {crowdFoundImpostor ? 'A galera acertou' : 'O impostor escapou'}
+        </AppText>
+        <HighlightCard label="Impostor" value={impostor} />
+        <Card style={styles.resultRow}>
+          <View style={styles.resultItem}>
+            <AppText variant="eyebrow" align="center">
+              Palavra
+            </AppText>
+            <AppText variant="subtitle" align="center">
+              {secret.word}
+            </AppText>
           </View>
-
-          <View style={styles.resultGrid}>
-            <View style={styles.resultBox}>
-              <Text style={styles.resultLabel}>Palavra</Text>
-              <Text style={styles.resultText}>{secret.word}</Text>
-            </View>
-            <View style={styles.resultBox}>
-              <Text style={styles.resultLabel}>Mais votado</Text>
-              <Text style={styles.resultText}>{voteLeaders.length > 0 ? voteLeaders.join(', ') : 'Ninguém'}</Text>
-            </View>
+          <View style={styles.resultItem}>
+            <AppText variant="eyebrow" align="center">
+              Mais votado
+            </AppText>
+            <AppText variant="subtitle" align="center">
+              {voteLeaders.length > 0 ? voteLeaders.join(', ') : 'Ninguém'}
+            </AppText>
           </View>
-
-          <Text style={styles.description}>
-            {crowdFoundImpostor ? 'O grupo encontrou o impostor na votação.' : 'O jogador mais votado não era o impostor.'}
-          </Text>
-
-          <TouchableOpacity style={styles.mainButton} onPress={() => router.replace('/')}>
-            <Text style={styles.mainButtonText}>Voltar ao menu</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </LinearGradient>
+        </Card>
+        <AppText align="center">
+          {crowdFoundImpostor ? 'O grupo encontrou o impostor na votação.' : 'O jogador mais votado não era o impostor.'}
+        </AppText>
+        <AppButton label="Voltar ao menu" icon="home-outline" onPress={() => router.replace('/')} />
+      </GameScreen>
     );
   }
 
   return (
-    <LinearGradient colors={theme.gradients.screen} style={styles.container}>
-      <Text style={styles.eyebrow}>Informação secreta</Text>
-      <Text style={styles.title}>Passe o celular para {currentPlayer}</Text>
+    <GameScreen center>
+      <AppText variant="eyebrow" align="center">
+        Informação secreta
+      </AppText>
+      <AppText variant="title" align="center">
+        Passe o celular para {currentPlayer}
+      </AppText>
 
       {!showInfo ? (
         <>
-          <Text style={styles.description}>Quando estiver sozinho com a tela, revele seu papel.</Text>
-
-          <TouchableOpacity style={styles.mainButton} onPress={() => setShowInfo(true)}>
-            <Text style={styles.mainButtonText}>Ver minha informação</Text>
-          </TouchableOpacity>
+          <AppText align="center">Quando estiver sozinho com a tela, revele seu papel.</AppText>
+          <AppButton label="Ver minha informação" icon="eye-outline" onPress={() => setShowInfo(true)} />
         </>
       ) : (
         <>
-          <Animated.View style={[styles.card, { opacity: revealAnim, transform: [{ scale: revealAnim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-            <Text style={styles.cardLabel}>{isImpostor ? 'Seu papel' : 'Palavra secreta'}</Text>
-            <Text style={styles.secretText}>{isImpostor ? 'Você é o impostor' : secret.word}</Text>
-            {isImpostor && hintEnabled ? (
-              <Text style={styles.hintText}>Dica: {secret.hint}</Text>
-            ) : null}
+          <Animated.View style={{ opacity: revealAnim, transform: [{ scale: revealAnim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
+            <HighlightCard
+              label={isImpostor ? 'Seu papel' : 'Palavra secreta'}
+              value={isImpostor ? 'Você é o impostor' : secret.word}
+              tone={isImpostor ? 'danger' : 'default'}
+            >
+              {isImpostor && hintEnabled ? <AppText align="center">Dica: {secret.hint}</AppText> : null}
+            </HighlightCard>
           </Animated.View>
-
-          <TouchableOpacity style={styles.mainButton} onPress={hideAndPass}>
-            <Text style={styles.mainButtonText}>Esconder e passar</Text>
-          </TouchableOpacity>
+          <AppButton label="Esconder e passar" icon="eye-off-outline" onPress={hideAndPass} />
         </>
       )}
 
-      <Text style={styles.progress}>
-        {currentPlayerIndex + 1} de {players.length}
-      </Text>
-    </LinearGradient>
+      <View style={styles.progress}>
+        <Chip label={`${currentPlayerIndex + 1} de ${players.length}`} icon="people-outline" />
+      </View>
+    </GameScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  content: {
-    padding: 24,
-    paddingBottom: 36,
-    justifyContent: 'center',
-    flexGrow: 1,
-  },
-  eyebrow: {
-    color: colors.cyan,
-    textAlign: 'center',
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 31,
-    color: colors.text,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 14,
-    letterSpacing: 0,
-  },
-  description: {
-    color: colors.mutedStrong,
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  optionCard: {
-    backgroundColor: colors.panel,
-    borderRadius: radii.card,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 18,
-  },
-  selectedOption: {
-    backgroundColor: 'rgba(103,232,249,0.16)',
-    borderColor: colors.cyan,
-  },
-  optionTitle: {
-    color: colors.text,
-    fontSize: 18,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  optionText: {
-    color: colors.cyan,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  card: {
-    backgroundColor: colors.panel,
-    borderRadius: radii.card,
-    padding: 28,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 24,
-  },
-  cardLabel: {
-    color: colors.cyan,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-  secretText: {
-    color: colors.text,
-    textAlign: 'center',
-    fontSize: 31,
-    fontWeight: '900',
-  },
-  hintText: {
-    color: colors.mutedStrong,
-    textAlign: 'center',
-    fontSize: 16,
-    lineHeight: 23,
-    marginTop: 14,
-  },
-  voteList: {
-    gap: 10,
-    marginBottom: 18,
-  },
-  voteCard: {
-    backgroundColor: colors.panel,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  voteName: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  voteCount: {
-    minWidth: 34,
-    color: colors.textDark,
-    backgroundColor: colors.lime,
-    borderRadius: radii.chip,
-    overflow: 'hidden',
-    paddingVertical: 5,
-    textAlign: 'center',
-    fontWeight: '900',
-  },
-  resultGrid: {
-    gap: 10,
-    marginBottom: 18,
-  },
-  resultBox: {
-    backgroundColor: colors.panel,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
-  resultLabel: {
-    color: colors.cyan,
-    fontWeight: '900',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  resultText: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  mainButton: {
-    backgroundColor: colors.lime,
-    padding: 18,
-    borderRadius: radii.button,
-    marginTop: 8,
-  },
-  mainButtonText: {
-    color: colors.textDark,
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  progress: {
-    color: colors.muted,
-    textAlign: 'center',
-    marginTop: 18,
-    fontSize: 16,
-    fontWeight: '800',
-  },
+  list: { gap: spacing.sm },
+  resultRow: { flexDirection: 'row', gap: spacing.sm },
+  resultItem: { flex: 1, gap: 4 },
+  progress: { alignItems: 'center' }
 });

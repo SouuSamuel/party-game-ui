@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { shuffleArray } from '../utils/gameUtils';
-import { colors, gradients, radii, useAppTheme } from '../styles/theme';
+import { AppButton, AppText, Card, Chip, EmptyState, GameScreen, HighlightCard, OptionButton } from '../components/ui';
+import { parsePlayersParam } from '../games/players';
+import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { shuffleArray } from '../utils/gameUtils';
 
 type Pair = [string, string];
 type PairMode = 'auto' | 'manual';
@@ -22,19 +23,6 @@ type RoundResult = {
   round: number;
   pairs: PairResult[];
 };
-
-function parsePlayers(value?: string | string[]) {
-  const rawValue = Array.isArray(value) ? value[0] : value;
-
-  if (!rawValue) return [];
-
-  try {
-    const parsed = JSON.parse(rawValue);
-    return Array.isArray(parsed) ? parsed.filter((player) => typeof player === 'string') : [];
-  } catch {
-    return [];
-  }
-}
 
 function createEmptyPairs(playersCount: number): (string | null)[][] {
   return Array.from({ length: Math.floor(playersCount / 2) }, () => [null, null]);
@@ -64,9 +52,8 @@ function getRoles(pair: Pair, roundIndex: number) {
 }
 
 export default function AdivinheNotaGame() {
-  const theme = useAppTheme();
   const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayers(params.players), [params.players]);
+  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
 
   const [pairMode, setPairMode] = useState<PairMode>('auto');
   const [roundsCount, setRoundsCount] = useState(3);
@@ -78,6 +65,7 @@ export default function AdivinheNotaGame() {
   const [revealedNotes, setRevealedNotes] = useState<Record<number, boolean>>({});
   const [guesses, setGuesses] = useState<Record<number, number>>({});
   const [results, setResults] = useState<RoundResult[]>([]);
+  const [error, setError] = useState('');
 
   const selectedPlayers = manualPairs.flat().filter(Boolean) as string[];
   const allGuessesDone = pairs.length > 0 && pairs.every((_, pairIndex) => guesses[pairIndex] !== undefined);
@@ -109,14 +97,14 @@ export default function AdivinheNotaGame() {
 
   function startGame() {
     if (players.length < 4 || players.length % 2 !== 0) {
-      alert('Adivinhe a Nota precisa de pelo menos 4 jogadores e número par de participantes.');
+      setError('Adivinhe a Nota precisa de pelo menos 4 jogadores e número par de participantes.');
       return;
     }
 
     const pairCount = players.length / 2;
 
     if (pairCount > 11) {
-      alert('Este modo aceita no máximo 22 jogadores para manter notas diferentes por dupla.');
+      setError('Este modo aceita no máximo 22 jogadores para manter notas diferentes por dupla.');
       return;
     }
 
@@ -125,10 +113,11 @@ export default function AdivinheNotaGame() {
     const uniquePlayers = new Set(nextPairs.flat().filter(Boolean));
 
     if (!validPairs || uniquePlayers.size !== players.length) {
-      alert('Defina duplas completas, sem repetir jogadores.');
+      setError('Defina duplas completas, sem repetir jogadores.');
       return;
     }
 
+    setError('');
     setPairs(nextPairs as Pair[]);
     setRoundNotes(createRoundNotes(pairCount));
     setCurrentRound(0);
@@ -148,10 +137,11 @@ export default function AdivinheNotaGame() {
 
   function finishRound() {
     if (!allGuessesDone) {
-      alert('Todas as duplas precisam responder antes de terminar a rodada.');
+      setError('Todas as duplas precisam responder antes de terminar a rodada.');
       return;
     }
 
+    setError('');
     const roundResult: RoundResult = {
       round: currentRound + 1,
       pairs: pairs.map((pair, pairIndex) => {
@@ -188,189 +178,190 @@ export default function AdivinheNotaGame() {
     setPhase('reveal');
   }
 
+  const errorText = error ? (
+    <AppText tone="danger" align="center">
+      {error}
+    </AppText>
+  ) : null;
+
   if (players.length < 4 || players.length % 2 !== 0) {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.container}>
-        <Text style={styles.title}>Jogadores insuficientes</Text>
-        <Text style={styles.description}>Adivinhe a Nota precisa de pelo menos 4 jogadores e número par de participantes.</Text>
-
-        <TouchableOpacity style={styles.mainButton} onPress={() => router.back()}>
-          <Text style={styles.mainButtonText}>Voltar</Text>
-        </TouchableOpacity>
-      </LinearGradient>
+      <GameScreen center>
+        <EmptyState
+          title="Jogadores insuficientes"
+          description="Adivinhe a Nota precisa de pelo menos 4 jogadores e número par de participantes."
+          icon="people-outline"
+        />
+        <AppButton label="Voltar" icon="arrow-back-outline" onPress={() => router.back()} />
+      </GameScreen>
     );
   }
 
   if (phase === 'config') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>Adivinhe a Nota</Text>
-          <Text style={styles.title}>Configure a rodada</Text>
-          <Text style={styles.description}>Escolha como formar as duplas e quantas rodadas jogar.</Text>
+      <GameScreen>
+        <AppText variant="eyebrow" align="center">
+          Adivinhe a Nota
+        </AppText>
+        <AppText variant="title" align="center">
+          Configure a rodada
+        </AppText>
+        <AppText align="center">Escolha como formar as duplas e quantas rodadas jogar.</AppText>
 
-          <View style={styles.panel}>
-            <Text style={styles.sectionTitle}>Duplas</Text>
-            <View style={styles.segment}>
-              <TouchableOpacity style={[styles.segmentButton, pairMode === 'auto' && styles.selectedSegment]} onPress={() => setPairMode('auto')}>
-                <Text style={styles.segmentText}>Sortear automaticamente</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.segmentButton, pairMode === 'manual' && styles.selectedSegment]} onPress={() => setPairMode('manual')}>
-                <Text style={styles.segmentText}>Definir manualmente</Text>
-              </TouchableOpacity>
-            </View>
+        <Card style={styles.section}>
+          <AppText variant="subtitle">Duplas</AppText>
+          <OptionButton label="Sortear automaticamente" icon="shuffle-outline" selected={pairMode === 'auto'} onPress={() => setPairMode('auto')} />
+          <OptionButton label="Definir manualmente" icon="hand-left-outline" selected={pairMode === 'manual'} onPress={() => setPairMode('manual')} />
 
-            {pairMode === 'manual' ? (
-              manualPairs.map((pair, pairIndex) => (
-                <View key={pairIndex} style={styles.manualPair}>
-                  <Text style={styles.pairTitle}>Dupla {pairIndex + 1}</Text>
-                  {[0, 1].map((slotIndex) => (
-                    <View key={slotIndex} style={styles.slot}>
-                      <Text style={styles.slotTitle}>Jogador {slotIndex + 1}</Text>
-                      {pair[slotIndex] ? (
-                        <TouchableOpacity style={styles.selectedPlayer} onPress={() => clearManualSlot(pairIndex, slotIndex)}>
-                          <Text style={styles.selectedPlayerText}>{pair[slotIndex]}</Text>
-                        </TouchableOpacity>
-                      ) : (
-                        <View style={styles.playerGrid}>
-                          {players
-                            .filter((player) => !selectedPlayers.includes(player))
-                            .map((player) => (
-                              <TouchableOpacity key={player} style={styles.playerChoice} onPress={() => updateManualPair(pairIndex, slotIndex, player)}>
-                                <Text style={styles.playerChoiceText}>{player}</Text>
-                              </TouchableOpacity>
-                            ))}
-                        </View>
-                      )}
-                    </View>
-                  ))}
-                </View>
-              ))
-            ) : (
-              <Text style={styles.helpText}>As duplas serão sorteadas quando o jogo começar.</Text>
-            )}
+          {pairMode === 'manual' ? (
+            manualPairs.map((pair, pairIndex) => (
+              <View key={pairIndex} style={styles.section}>
+                <AppText variant="eyebrow">Dupla {pairIndex + 1}</AppText>
+                {[0, 1].map((slotIndex) => (
+                  <View key={slotIndex} style={styles.slot}>
+                    <AppText variant="caption">Jogador {slotIndex + 1}</AppText>
+                    {pair[slotIndex] ? (
+                      <Chip label={`${pair[slotIndex]}  ✕`} selected onPress={() => clearManualSlot(pairIndex, slotIndex)} />
+                    ) : (
+                      <View style={styles.row}>
+                        {players
+                          .filter((player) => !selectedPlayers.includes(player))
+                          .map((player) => (
+                            <Chip key={player} label={player} onPress={() => updateManualPair(pairIndex, slotIndex, player)} />
+                          ))}
+                      </View>
+                    )}
+                  </View>
+                ))}
+              </View>
+            ))
+          ) : (
+            <AppText variant="caption">As duplas serão sorteadas quando o jogo começar.</AppText>
+          )}
+        </Card>
+
+        <Card style={styles.section}>
+          <AppText variant="subtitle">Rodadas</AppText>
+          <View style={styles.stepper}>
+            <AppButton label="−" variant="secondary" style={styles.stepperButton} onPress={() => setRoundsCount((current) => Math.max(1, current - 1))} />
+            <AppText variant="display" align="center" style={styles.stepperValue}>
+              {roundsCount}
+            </AppText>
+            <AppButton label="+" variant="secondary" style={styles.stepperButton} onPress={() => setRoundsCount((current) => Math.min(10, current + 1))} />
           </View>
+        </Card>
 
-          <View style={styles.panel}>
-            <Text style={styles.sectionTitle}>Rodadas</Text>
-            <View style={styles.roundControls}>
-              <TouchableOpacity style={styles.smallButton} onPress={() => setRoundsCount((current) => Math.max(1, current - 1))}>
-                <Text style={styles.smallButtonText}>-</Text>
-              </TouchableOpacity>
-              <Text style={styles.roundNumber}>{roundsCount}</Text>
-              <TouchableOpacity style={styles.smallButton} onPress={() => setRoundsCount((current) => Math.min(10, current + 1))}>
-                <Text style={styles.smallButtonText}>+</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <TouchableOpacity style={styles.mainButton} onPress={startGame}>
-            <Text style={styles.mainButtonText}>Começar</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </LinearGradient>
+        {errorText}
+        <AppButton label="Começar" icon="play-outline" onPress={startGame} />
+      </GameScreen>
     );
   }
 
   if (phase === 'reveal') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>Rodada {currentRound + 1} de {roundsCount}</Text>
-          <Text style={styles.title}>Notas secretas</Text>
-          <Text style={styles.description}>Cada dono da nota deve revelar apenas o próprio cartão.</Text>
+      <GameScreen>
+        <AppText variant="eyebrow" align="center">
+          Rodada {currentRound + 1} de {roundsCount}
+        </AppText>
+        <AppText variant="title" align="center">
+          Notas secretas
+        </AppText>
+        <AppText align="center">Cada dono da nota deve revelar apenas o próprio cartão.</AppText>
 
-          {pairs.map((pair, pairIndex) => {
-            const { owner, guesser } = getRoles(pair, currentRound);
-            const isRevealed = revealedNotes[pairIndex];
+        {pairs.map((pair, pairIndex) => {
+          const { owner, guesser } = getRoles(pair, currentRound);
+          const isRevealed = revealedNotes[pairIndex];
 
-            return (
-              <View key={pairIndex} style={styles.roundCard}>
-                <Text style={styles.summaryTitle}>Dupla {pairIndex + 1}</Text>
-                <Text style={styles.summaryText}>Sabe a nota: {owner}</Text>
-                <Text style={styles.summaryText}>Vai adivinhar: {guesser}</Text>
-                <TouchableOpacity
-                  style={styles.secondaryButton}
-                  onPress={() => setRevealedNotes((current) => ({ ...current, [pairIndex]: !current[pairIndex] }))}
-                >
-                  <Text style={styles.secondaryButtonText}>{isRevealed ? `Nota: ${roundNotes[pairIndex]}` : 'Ver nota secreta'}</Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
+          return (
+            <Card key={pairIndex} style={styles.section}>
+              <AppText variant="subtitle">Dupla {pairIndex + 1}</AppText>
+              <AppText>Sabe a nota: {owner}</AppText>
+              <AppText>Vai adivinhar: {guesser}</AppText>
+              <AppButton
+                label={isRevealed ? `Nota: ${roundNotes[pairIndex]}` : 'Ver nota secreta'}
+                icon={isRevealed ? 'eye-off-outline' : 'eye-outline'}
+                variant="secondary"
+                onPress={() => setRevealedNotes((current) => ({ ...current, [pairIndex]: !current[pairIndex] }))}
+              />
+            </Card>
+          );
+        })}
 
-          <TouchableOpacity style={styles.mainButton} onPress={() => setPhase('guess')}>
-            <Text style={styles.mainButtonText}>Ir para tentativas</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </LinearGradient>
+        <AppButton label="Ir para tentativas" icon="arrow-forward-outline" onPress={() => setPhase('guess')} />
+      </GameScreen>
     );
   }
 
   if (phase === 'guess') {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>Rodada {currentRound + 1} de {roundsCount}</Text>
-          <Text style={styles.title}>Tentativas</Text>
-          <Text style={styles.description}>Todas as duplas respondem nesta tela. A rodada só termina quando todo mundo escolher.</Text>
+      <GameScreen>
+        <AppText variant="eyebrow" align="center">
+          Rodada {currentRound + 1} de {roundsCount}
+        </AppText>
+        <AppText variant="title" align="center">
+          Tentativas
+        </AppText>
+        <AppText align="center">Todas as duplas respondem nesta tela. A rodada só termina quando todo mundo escolher.</AppText>
 
-          {pairs.map((pair, pairIndex) => {
-            const { owner, guesser } = getRoles(pair, currentRound);
-            const selectedGuess = guesses[pairIndex];
+        {pairs.map((pair, pairIndex) => {
+          const { owner, guesser } = getRoles(pair, currentRound);
+          const selectedGuess = guesses[pairIndex];
 
-            return (
-              <View key={pairIndex} style={styles.roundCard}>
-                <Text style={styles.summaryTitle}>Dupla {pairIndex + 1}</Text>
-                <Text style={styles.summaryText}>{owner} dá pistas para {guesser}</Text>
-                <View style={styles.noteGrid}>
-                  {Array.from({ length: 11 }, (_, note) => (
-                    <TouchableOpacity
-                      key={note}
-                      style={[styles.noteButton, selectedGuess === note && styles.selectedNoteButton]}
-                      onPress={() => selectGuess(pairIndex, note)}
-                    >
-                      <Text style={styles.noteButtonText}>{note}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
+          return (
+            <Card key={pairIndex} style={styles.section}>
+              <AppText variant="subtitle">Dupla {pairIndex + 1}</AppText>
+              <AppText>
+                {owner} dá pistas para {guesser}
+              </AppText>
+              <View style={styles.row}>
+                {Array.from({ length: 11 }, (_, note) => (
+                  <Chip key={note} label={String(note)} selected={selectedGuess === note} onPress={() => selectGuess(pairIndex, note)} />
+                ))}
               </View>
-            );
-          })}
+            </Card>
+          );
+        })}
 
-          <TouchableOpacity style={[styles.mainButton, !allGuessesDone && styles.disabledButton]} onPress={finishRound}>
-            <Text style={styles.mainButtonText}>Ver resultado da rodada</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </LinearGradient>
+        {errorText}
+        <AppButton label="Ver resultado da rodada" icon="flag-outline" disabled={!allGuessesDone} onPress={finishRound} />
+      </GameScreen>
     );
   }
 
   if (phase === 'result' && currentRoundResult) {
     return (
-      <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>Resultado</Text>
-          <Text style={styles.title}>Rodada {currentRound + 1}</Text>
-          <Text style={styles.description}>Notas e palpites de todas as duplas.</Text>
+      <GameScreen>
+        <AppText variant="eyebrow" align="center">
+          Resultado
+        </AppText>
+        <AppText variant="title" align="center">
+          Rodada {currentRound + 1}
+        </AppText>
+        <AppText align="center">Notas e palpites de todas as duplas.</AppText>
 
-          {currentRoundResult.pairs.map((result) => (
-            <View key={result.pairIndex} style={styles.summaryItem}>
-              <Text style={styles.summaryTitle}>Dupla {result.pairIndex + 1}</Text>
-              <Text style={styles.summaryText}>{result.owner} deu pistas para {result.guesser}</Text>
-              <Text style={styles.summaryText}>Nota correta: {result.note}</Text>
-              <Text style={styles.summaryText}>Palpite: {result.guess}</Text>
-              <Text style={[styles.summaryStatus, result.correct ? styles.correct : styles.wrong]}>
+        {currentRoundResult.pairs.map((result) => (
+          <Card key={result.pairIndex} style={styles.section}>
+            <View style={styles.rowBetween}>
+              <AppText variant="subtitle">Dupla {result.pairIndex + 1}</AppText>
+              <AppText variant="subtitle" tone={result.correct ? 'success' : 'danger'}>
                 {result.correct ? 'Acertou' : 'Errou'}
-              </Text>
+              </AppText>
             </View>
-          ))}
+            <AppText>
+              {result.owner} deu pistas para {result.guesser}
+            </AppText>
+            <AppText>
+              Nota correta: {result.note} · Palpite: {result.guess}
+            </AppText>
+          </Card>
+        ))}
 
-          <TouchableOpacity style={styles.mainButton} onPress={goNextRound}>
-            <Text style={styles.mainButtonText}>{currentRound + 1 < roundsCount ? 'Próxima rodada' : 'Ver resumo final'}</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </LinearGradient>
+        <AppButton
+          label={currentRound + 1 < roundsCount ? 'Próxima rodada' : 'Ver resumo final'}
+          icon="arrow-forward-outline"
+          onPress={goNextRound}
+        />
+      </GameScreen>
     );
   }
 
@@ -378,268 +369,35 @@ export default function AdivinheNotaGame() {
   const correctCount = flatResults.filter((result) => result.correct).length;
 
   return (
-    <LinearGradient colors={theme.gradients.screen} style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.eyebrow}>Fim de jogo</Text>
-        <Text style={styles.title}>Resumo final</Text>
-        <Text style={styles.description}>
-          {correctCount} acertos em {flatResults.length} tentativas.
-        </Text>
+    <GameScreen>
+      <AppText variant="eyebrow" align="center">
+        Fim de jogo
+      </AppText>
+      <AppText variant="title" align="center">
+        Resumo final
+      </AppText>
+      <HighlightCard label="Acertos" value={`${correctCount} de ${flatResults.length}`} tone="success" />
 
-        {results.map((roundResult) => (
-          <View key={roundResult.round} style={styles.summaryItem}>
-            <Text style={styles.summaryTitle}>Rodada {roundResult.round}</Text>
-            <Text style={styles.summaryText}>
-              {roundResult.pairs.filter((result) => result.correct).length} acertos de {roundResult.pairs.length}
-            </Text>
-          </View>
-        ))}
+      {results.map((roundResult) => (
+        <Card key={roundResult.round} style={styles.rowBetween}>
+          <AppText variant="subtitle">Rodada {roundResult.round}</AppText>
+          <AppText>
+            {roundResult.pairs.filter((result) => result.correct).length} acertos de {roundResult.pairs.length}
+          </AppText>
+        </Card>
+      ))}
 
-        <TouchableOpacity style={styles.mainButton} onPress={() => router.replace('/')}>
-          <Text style={styles.mainButtonText}>Voltar ao menu</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </LinearGradient>
+      <AppButton label="Voltar ao menu" icon="home-outline" onPress={() => router.replace('/')} />
+    </GameScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  content: {
-    padding: 24,
-    paddingBottom: 36,
-    justifyContent: 'center',
-    flexGrow: 1,
-  },
-  eyebrow: {
-    color: colors.cyan,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 10,
-  },
-  title: {
-    fontSize: 31,
-    color: colors.text,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 14,
-    letterSpacing: 0,
-  },
-  description: {
-    color: colors.mutedStrong,
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  panel: {
-    backgroundColor: colors.panel,
-    borderRadius: radii.card,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontWeight: '900',
-    marginBottom: 12,
-  },
-  segment: {
-    gap: 10,
-  },
-  segmentButton: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-  },
-  selectedSegment: {
-    backgroundColor: 'rgba(103,232,249,0.18)',
-    borderColor: colors.cyan,
-  },
-  segmentText: {
-    color: colors.text,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  manualPair: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 14,
-    marginTop: 14,
-  },
-  pairTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-  slot: {
-    marginBottom: 12,
-  },
-  slotTitle: {
-    color: colors.mutedStrong,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  playerGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  playerChoice: {
-    backgroundColor: colors.panelStrong,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  playerChoiceText: {
-    color: colors.text,
-    fontWeight: '800',
-  },
-  selectedPlayer: {
-    backgroundColor: colors.lime,
-    borderRadius: 14,
-    padding: 12,
-  },
-  selectedPlayerText: {
-    color: colors.textDark,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  helpText: {
-    color: colors.mutedStrong,
-    lineHeight: 22,
-    marginTop: 12,
-  },
-  roundControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 18,
-  },
-  smallButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: 'rgba(103,232,249,0.18)',
-    borderWidth: 1,
-    borderColor: colors.cyan,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  smallButtonText: {
-    color: colors.text,
-    fontSize: 28,
-    fontWeight: '900',
-  },
-  roundNumber: {
-    color: colors.text,
-    fontSize: 34,
-    fontWeight: '900',
-    minWidth: 60,
-    textAlign: 'center',
-  },
-  roundCard: {
-    backgroundColor: colors.panel,
-    borderRadius: radii.card,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 14,
-  },
-  noteGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 12,
-  },
-  noteButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: colors.panel,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectedNoteButton: {
-    backgroundColor: 'rgba(190,242,100,0.22)',
-    borderColor: colors.lime,
-  },
-  noteButtonText: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '900',
-  },
-  mainButton: {
-    backgroundColor: colors.lime,
-    padding: 18,
-    borderRadius: radii.button,
-    marginTop: 8,
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  mainButtonText: {
-    color: colors.textDark,
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  secondaryButton: {
-    backgroundColor: colors.panelStrong,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    marginTop: 12,
-  },
-  secondaryButtonText: {
-    color: colors.text,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  summaryItem: {
-    backgroundColor: colors.panel,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  summaryTitle: {
-    color: colors.text,
-    fontWeight: '900',
-    fontSize: 16,
-    marginBottom: 6,
-  },
-  summaryText: {
-    color: colors.mutedStrong,
-    marginBottom: 4,
-  },
-  summaryStatus: {
-    fontWeight: '900',
-    marginTop: 4,
-  },
-  correct: {
-    color: colors.lime,
-  },
-  wrong: {
-    color: colors.pink,
-  },
+  section: { gap: spacing.sm },
+  slot: { gap: spacing.xs },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  stepperButton: { width: 56 },
+  stepperValue: { flex: 1 }
 });

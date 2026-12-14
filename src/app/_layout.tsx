@@ -8,7 +8,7 @@ function AppStack() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,

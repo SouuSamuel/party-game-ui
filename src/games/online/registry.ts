@@ -27,7 +27,7 @@ export type RegisteredOnlineGameAdapter = {
   isGameFinished: (state: OnlineGameEnvelope) => boolean;
 };
 
-const adapters = {
+const adapters: Partial<Record<GameId, unknown>> = {
   nota: onlineNoteAdapter,
   mimica: onlineCharadesAdapter,
   impostor: onlineImpostorAdapter,
@@ -35,10 +35,12 @@ const adapters = {
   frase: onlinePhraseCutAdapter,
 };
 
-export function getOnlineGameAdapter(gameId: GameId): RegisteredOnlineGameAdapter {
-  return adapters[gameId] as unknown as RegisteredOnlineGameAdapter;
-}
-
 export function hasOnlineGameAdapter(gameId: GameId) {
   return Boolean(adapters[gameId]);
+}
+
+export function getOnlineGameAdapter(gameId: GameId): RegisteredOnlineGameAdapter {
+  const adapter = adapters[gameId];
+  if (!adapter) throw new Error(`Jogo sem modo online: ${gameId}`);
+  return adapter as RegisteredOnlineGameAdapter;
 }
