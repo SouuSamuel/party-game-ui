@@ -1,0 +1,155 @@
+import { useEffect, useMemo, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from '../components/ui';
+import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, RoundBadge, Scoreboard, Stepper } from '../components/game';
+import { BATTLE_MIN_PLAYERS, battleModule, battleRanking, REPEATED_POINTS, tallyPoints, UNIQUE_POINTS, type BattleConfig, type BattleState, type BattleTally } from '../games/writing/battle';
+import { parsePlayersParam } from '../games/players';
+import { useCountdown } from '../hooks/useCountdown';
+import { useLocalMatch } from '../hooks/useLocalMatch';
+import { spacing } from '../styles/theme';
+import { playSoundEffect } from '../utils/audio';
+import { hapticSuccess } from '../utils/haptics';
+
+const NAME = 'Batalha de Categorias';
+
+export default function BattleScreen() {
+  const params = useLocalSearchParams();
+  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const match = useLocalMatch(battleModule, players);
+  const { state } = match;
+
+  if (players.length < BATTLE_MIN_PLAYERS) {
+    return (
+      <GameScreen center>
+        <NotEnoughPlayers gameName={NAME} minPlayers={BATTLE_MIN_PLAYERS} />
+      </GameScreen>
+    );
+  }
+  if (!state) return <Config onStart={match.start} />;
+
+  const header = <AppHeader eyebrow="Papel e caneta" title={NAME} icon="grid-outline" onBack={() => router.back()} />;
+  if (state.phase === 'final') {
+    return (
+      <GameScreen>
+        {header}
+        <FinalPanel rows={battleRanking(state)} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
+      </GameScreen>
+    );
+  }
+
+  const current = state.rounds[state.round];
+  return (
+    <GameScreen>
+      {header}
+      <RoundBadge round={state.round + 1} total={state.rounds.length} />
+      <HighlightCard label="Letra" value={current.letter} tone="accent" />
+      {state.phase === 'intro' ? (
+        <>
+          <Categories categories={current.categories} />
+          <AppText align="center">Cada um escreve no papel uma resposta por categoria, começando com a letra. Quem terminar grita "Stop!".</AppText>
+          <AppButton
+            label="Valendo!"
+            icon="play-outline"
+            onPress={() => {
+              void playSoundEffect('start');
+              match.dispatch({ type: 'START', now: Date.now() });
+            }}
+          />
+        </>
+      ) : null}
+      {state.phase === 'writing' ? <Writing state={state} onStop={() => match.dispatch({ type: 'STOP' })} /> : null}
+      {state.phase === 'scoring' ? <Scoring state={state} onScore={(tallies) => match.dispatch({ type: 'SCORE', tallies })} /> : null}
+      {state.phase === 'reveal' ? (
+        <>
+          <Scoreboard rows={battleRanking(state)} gained={state.gained} />
+          <AppButton label={state.round + 1 >= state.rounds.length ? 'Ver resultado final' : 'Próxima letra'} icon="arrow-forward-outline" onPress={() => match.dispatch({ type: 'NEXT' })} />
+        </>
+      ) : null}
+    </GameScreen>
+  );
+}
+
+function Categories({ categories }: { categories: string[] }) {
+  return (
+    <Card style={styles.section}>
+      {categories.map((category, index) => (
+        <AppText key={category} variant="subtitle">{`${index + 1}. ${category}`}</AppText>
+      ))}
+    </Card>
+  );
+}
+
+function Writing({ state, onStop }: { state: BattleState; onStop: () => void }) {
+  const left = useCountdown(state.endsAt, () => {
+    void playSoundEffect('roundEnd');
+    void hapticSuccess();
+    onStop();
+  });
+  return (
+    <>
+      {state.endsAt ? <CountdownBar secondsLeft={left} total={state.config.seconds} /> : null}
+      <Categories categories={state.rounds[state.round].categories} />
+      <AppButton
+        label="STOP!"
+        icon="hand-left-outline"
+        variant="danger"
+        onPress={() => {
+          void playSoundEffect('roundEnd');
+          onStop();
+        }}
+      />
+    </>
+  );
+}
+
+function Scoring({ state, onScore }: { state: BattleState; onScore: (tallies: Record<string, BattleTally>) => void }) {
+  const max = state.rounds[state.round].categories.length;
+  const [tallies, setTallies] = useState<Record<string, BattleTally>>(() => Object.fromEntries(state.players.map((player) => [player, { unique: 0, repeated: 0 }])));
+  useEffect(() => {
+    void hapticSuccess();
+  }, []);
+  const update = (player: string, field: keyof BattleTally, value: number) =>
+    setTallies((current) => {
+      const tally = { ...current[player], [field]: value };
+      if (tally.unique + tally.repeated > max) return current;
+      return { ...current, [player]: tally };
+    });
+  return (
+    <>
+      <AppText align="center">{`Leiam as respostas em voz alta. Resposta só sua vale ${UNIQUE_POINTS}, repetida com alguém vale ${REPEATED_POINTS}, em branco ou inválida vale 0. O grupo decide o que vale.`}</AppText>
+      {state.players.map((player) => (
+        <Card key={player} style={styles.section}>
+          <View style={styles.rowBetween}>
+            <AppText variant="subtitle">{player}</AppText>
+            <Chip label={`${tallyPoints(tallies[player])} pts`} selected />
+          </View>
+          <Stepper label="Só minhas" value={tallies[player].unique} onChange={(value) => update(player, 'unique', value)} max={max} />
+          <Stepper label="Repetidas" value={tallies[player].repeated} onChange={(value) => update(player, 'repeated', value)} max={max} />
+        </Card>
+      ))}
+      <AppButton label="Somar pontos" icon="calculator-outline" onPress={() => onScore(tallies)} />
+    </>
+  );
+}
+
+function Config({ onStart }: { onStart: (config: BattleConfig) => void }) {
+  const [rounds, setRounds] = useState(5);
+  const [categoriesPerRound, setPer] = useState(6);
+  const [seconds, setSeconds] = useState(90);
+  return (
+    <GameScreen>
+      <AppHeader eyebrow="Configurar partida" title={NAME} icon="grid-outline" onBack={() => router.back()} />
+      <AppText align="center">Cada jogador precisa de papel e caneta (ou do bloco de notas do próprio celular).</AppText>
+      <ChoiceChips label="Rodadas" options={[3, 5, 8] as const} value={rounds as 3 | 5 | 8} onChange={setRounds} />
+      <ChoiceChips label="Categorias por rodada" options={[5, 6, 8] as const} value={categoriesPerRound as 5 | 6 | 8} onChange={setPer} />
+      <ChoiceChips label="Tempo" options={[0, 60, 90, 120] as const} value={seconds as 0 | 60 | 90 | 120} onChange={setSeconds} format={(value) => (value === 0 ? 'Até alguém dar Stop' : `${value} s`)} />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, categoriesPerRound, seconds })} />
+    </GameScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { gap: spacing.sm },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }
+});

@@ -16,6 +16,7 @@ export const gameRegistry: GameDefinition[] = [
     playRoute: '/mimica',
     onlineRoute: '/online-game',
     status: 'ready',
+    section: 'festa',
     supportsLocal: true,
     supportsOnline: true,
     onlineProtocolVersion: 1,
@@ -50,6 +51,7 @@ export const gameRegistry: GameDefinition[] = [
     playRoute: '/contato',
     onlineRoute: '/online-game',
     status: 'ready',
+    section: 'festa',
     supportsLocal: true,
     supportsOnline: true,
     onlineProtocolVersion: 1,
@@ -79,6 +81,7 @@ export const gameRegistry: GameDefinition[] = [
     playRoute: '/adivinhe-nota',
     onlineRoute: '/online-game',
     status: 'ready',
+    section: 'votacao',
     supportsLocal: true,
     supportsOnline: true,
     onlineProtocolVersion: 1,
@@ -109,6 +112,7 @@ export const gameRegistry: GameDefinition[] = [
     playRoute: '/impostor',
     onlineRoute: '/online-game',
     status: 'ready',
+    section: 'festa',
     supportsLocal: true,
     supportsOnline: true,
     onlineProtocolVersion: 1,
@@ -137,6 +141,7 @@ export const gameRegistry: GameDefinition[] = [
     playRoute: '/frase-cortada',
     onlineRoute: '/online-game',
     status: 'ready',
+    section: 'festa',
     supportsLocal: true,
     supportsOnline: true,
     onlineProtocolVersion: 1,
@@ -167,6 +172,7 @@ export const gameRegistry: GameDefinition[] = [
     setupRoute: '/setup',
     playRoute: '/mais-provavel',
     status: 'beta',
+    section: 'votacao',
     supportsLocal: true,
     supportsOnline: false,
     rules: [
@@ -181,7 +187,277 @@ export const gameRegistry: GameDefinition[] = [
       categories: true,
       rounds: true
     }
+  },
+  {
+    id: 'jogo-da-nota',
+    name: 'Jogo da Nota',
+    shortName: 'Jogo da Nota',
+    description: 'Todo mundo dá nota de 0 a 10 para o mesmo tema. Acerte a média do grupo ou a nota de um amigo.',
+    icon: 'star-half-outline',
+    emoji: '',
+    color: '#CA8A04',
+    gradient: ['#CA8A04', '#F97316'],
+    minPlayers: 3,
+    maxPlayers: 16,
+    setupRoute: '/setup',
+    playRoute: '/jogo-da-nota',
+    status: 'beta',
+    section: 'votacao',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app mostra um tema, como "pizza com abacaxi".',
+      'Média do grupo: cada um dá uma nota em segredo, passando o celular. Fica perto da média (até 1 ponto) ganha 1 ponto; quem chegar mais perto ganha mais 1.',
+      'Adivinhe a nota do amigo: um jogador dá a nota e os outros tentam acertar. Exato vale 3 pontos, errar por 1 vale 1.',
+      'A vez de ser o amigo da rodada passa por todos.'
+    ],
+    config: {
+      players: true,
+      categories: true,
+      rounds: true
+    }
+  },
+  {
+    id: 'desafios',
+    name: 'Desafios',
+    shortName: 'Desafios',
+    description: 'Quiz em grupo por categoria: verdadeiro ou falso, qual não combina, frases famosas, respostas sem perguntas e quem falta.',
+    icon: 'trophy-outline',
+    emoji: '',
+    color: '#0D9488',
+    gradient: ['#0D9488', '#2563EB'],
+    minPlayers: 2,
+    maxPlayers: 20,
+    setupRoute: '/setup',
+    playRoute: '/desafios',
+    status: 'beta',
+    section: 'desafios',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'Escolha categorias, tipos de pergunta, quantidade e tempo.',
+      'O celular mostra a pergunta e todo mundo responde em voz alta (ou anota no papel).',
+      'Toque em "Revelar resposta" e marque quem acertou: cada acerto vale 1 ponto.',
+      'Em "Quem falta?", decorem a lista antes que ela suma.'
+    ],
+    config: {
+      players: true,
+      categories: true,
+      rounds: true,
+      duration: true
+    }
+  },
+  {
+    id: 'ranking',
+    name: 'Ranking Impossível',
+    shortName: 'Ranking',
+    description: 'Coloque cinco itens na ordem certa: por ano, tamanho, distância e outros critérios.',
+    icon: 'podium-outline',
+    emoji: '',
+    color: '#4F46E5',
+    gradient: ['#4F46E5', '#0EA5E9'],
+    minPlayers: 2,
+    maxPlayers: 12,
+    setupRoute: '/setup',
+    playRoute: '/ranking',
+    status: 'beta',
+    section: 'desafios',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app mostra um critério e cinco itens embaralhados.',
+      'Cada jogador, em segredo e passando o celular, toca nos itens na ordem que acha certa.',
+      'Cada item na posição certa vale 1 ponto. Acertar tudo vale mais 2.',
+      'Na revelação aparecem a ordem certa e os dados de cada item.'
+    ],
+    config: {
+      players: true,
+      categories: true,
+      rounds: true
+    }
+  },
+  {
+    id: 'mega-resenha',
+    name: 'Mega Resenha',
+    shortName: 'Resenha',
+    description: 'Times contra o relógio: um explica, o time adivinha. Modos Livre, Palavra Proibida e Descreva em 5.',
+    icon: 'chatbubbles-outline',
+    emoji: '',
+    color: '#EA580C',
+    gradient: ['#EA580C', '#DB2777'],
+    minPlayers: 4,
+    maxPlayers: 24,
+    setupRoute: '/setup',
+    playRoute: '/mega-resenha',
+    status: 'beta',
+    section: 'festa',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app sorteia os times. Em cada turno, uma pessoa do time explica as palavras e o resto do time tenta acertar.',
+      'Acertou vale 1 ponto para o time. Pular é livre ou custa 1 ponto, conforme a configuração.',
+      'Palavra Proibida: o cartão traz 4 palavras que não podem ser ditas. Quem falar perde 1 ponto.',
+      'Descreva em 5: no máximo cinco palavras de dica por cartão.',
+      'Ganha o time com mais pontos depois de todos os turnos.'
+    ],
+    config: {
+      players: true,
+      teams: true,
+      duration: true,
+      rounds: true
+    }
+  },
+  {
+    id: 'quem-sou-eu',
+    name: 'Quem Sou Eu?',
+    shortName: 'Quem Sou Eu',
+    description: 'Celular na testa: descubra quem você é fazendo perguntas de sim ou não.',
+    icon: 'help-circle-outline',
+    emoji: '',
+    color: '#9333EA',
+    gradient: ['#9333EA', '#EC4899'],
+    minPlayers: 3,
+    maxPlayers: 16,
+    setupRoute: '/setup',
+    playRoute: '/quem-sou-eu',
+    status: 'beta',
+    section: 'festa',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'Na sua vez, segure o celular na testa com a tela virada para o grupo, sem olhar.',
+      'Faça perguntas de sim ou não para descobrir quem (ou o que) você é.',
+      'O grupo responde e conta as perguntas no app.',
+      'Acertou com até 10 perguntas vale 3 pontos, até 20 vale 2, mais que isso vale 1. Tempo esgotado ou desistência vale 0.'
+    ],
+    config: {
+      players: true,
+      categories: true,
+      duration: true,
+      rounds: true
+    }
+  },
+  {
+    id: 'batalha',
+    name: 'Batalha de Categorias',
+    shortName: 'Batalha',
+    description: 'Uma letra, várias categorias: escreva antes de alguém gritar Stop!',
+    icon: 'grid-outline',
+    emoji: '',
+    color: '#16A34A',
+    gradient: ['#16A34A', '#0D9488'],
+    minPlayers: 2,
+    maxPlayers: 20,
+    setupRoute: '/setup',
+    playRoute: '/batalha',
+    status: 'beta',
+    section: 'escrita',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'Cada jogador precisa de papel e caneta (ou das notas do próprio celular).',
+      'O app sorteia uma letra e as categorias da rodada.',
+      'Escreva uma resposta por categoria começando com a letra. Quem terminar grita "Stop!".',
+      'Na correção, resposta só sua vale 10, repetida vale 5 e em branco ou inválida vale 0. O grupo decide o que vale.'
+    ],
+    config: {
+      players: true,
+      rounds: true,
+      duration: true
+    }
+  },
+  {
+    id: 'mesma-onda',
+    name: 'Mesma Onda',
+    shortName: 'Mesma Onda',
+    description: 'Uma palavra, todo mundo escreve a primeira coisa que vem à cabeça. Pense igual ao grupo!',
+    icon: 'pulse-outline',
+    emoji: '',
+    color: '#0284C7',
+    gradient: ['#0284C7', '#7C3AED'],
+    minPlayers: 3,
+    maxPlayers: 16,
+    setupRoute: '/setup',
+    playRoute: '/mesma-onda',
+    status: 'beta',
+    section: 'votacao',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app mostra uma palavra, como "praia".',
+      'Passando o celular, cada um escreve em segredo a primeira palavra que vier à cabeça.',
+      'Você ganha 1 ponto para cada pessoa que escreveu igual a você.',
+      'Acentos e maiúsculas não contam na comparação.'
+    ],
+    config: {
+      players: true,
+      rounds: true
+    }
+  },
+  {
+    id: 'duvido',
+    name: 'Desafio do Duvido',
+    shortName: 'Duvido',
+    description: 'Aposte quantos itens você consegue citar. Alguém duvida? Prove contra o relógio.',
+    icon: 'flame-outline',
+    emoji: '',
+    color: '#DC2626',
+    gradient: ['#DC2626', '#F59E0B'],
+    minPlayers: 3,
+    maxPlayers: 12,
+    setupRoute: '/setup',
+    playRoute: '/duvido',
+    status: 'beta',
+    section: 'festa',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app mostra um desafio de lista, como "países da Europa".',
+      'Na sua vez, aumente a aposta ("consigo 7") ou duvide de quem apostou por último.',
+      'Quando alguém duvida, quem apostou tem pouco tempo para citar os itens. O grupo conta.',
+      'Cumpriu: quem apostou ganha os pontos da aposta. Falhou: quem duvidou ganha.'
+    ],
+    config: {
+      players: true,
+      rounds: true,
+      duration: true
+    }
+  },
+  {
+    id: 'historia-maluca',
+    name: 'História Maluca',
+    shortName: 'História',
+    description: 'Cada um escreve uma frase vendo só a anterior. No fim, leiam a história inteira.',
+    icon: 'book-outline',
+    emoji: '',
+    color: '#B45309',
+    gradient: ['#B45309', '#DB2777'],
+    minPlayers: 3,
+    maxPlayers: 16,
+    setupRoute: '/setup',
+    playRoute: '/historia-maluca',
+    status: 'beta',
+    section: 'escrita',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'O app dá o começo da história.',
+      'Passando o celular, cada pessoa vê só a última frase e escreve a próxima.',
+      'No final, a história completa aparece para ser lida em voz alta.',
+      'Não tem placar: o objetivo é rir. Escolham juntos a melhor frase.'
+    ],
+    config: {
+      players: true,
+      rounds: true
+    }
   }
+];
+
+export const gameSections: Array<{ id: GameDefinition['section']; title: string; description: string }> = [
+  { id: 'festa', title: 'Festa', description: 'Mímica, papéis secretos, explicar e adivinhar.' },
+  { id: 'votacao', title: 'Votação e opinião', description: 'Todo mundo responde e o grupo compara.' },
+  { id: 'desafios', title: 'Desafios', description: 'Quiz e conhecimento por categoria.' },
+  { id: 'escrita', title: 'Escrita', description: 'Papel, caneta e criatividade.' }
 ];
 
 export function getGameById(id?: string | string[]) {

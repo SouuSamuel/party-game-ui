@@ -1,0 +1,133 @@
+import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
+import { drawItems, type GameModule } from '../engine/types';
+import { topicsForCategories, type RatingCategoryId, type RatingTopic } from './content';
+
+/**
+ * "Jogo da Nota" rules.
+ * media: everyone grades 0-10 in secret; within 1 point of the group average scores 1, the closest scores +1.
+ * amigo: one player (rotating) grades in secret, the others guess that grade; exact = 3 points, 1 off = 1 point.
+ */
+export type RatingMode = 'media' | 'amigo';
+export type RatingConfig = { rounds: number; mode: RatingMode; categories: RatingCategoryId[] };
+export type RatingPhase = 'intro' | 'handoff' | 'rate' | 'reveal' | 'final';
+
+export type RatingRoundResult = {
+  topic: RatingTopic;
+  grades: Record<string, number>;
+  average: number;
+  target?: string;
+  gained: Record<string, number>;
+};
+
+export type RatingState = {
+  config: RatingConfig;
+  players: string[];
+  topics: RatingTopic[];
+  round: number;
+  phase: RatingPhase;
+  /** Order of players who grade this round (target first in "amigo"). */
+  order: string[];
+  turn: number;
+  grades: Record<string, number>;
+  history: RatingRoundResult[];
+  ledger: ScoreLedger;
+};
+
+export type RatingAction = { type: 'START' } | { type: 'READY' } | { type: 'GRADE'; value: number } | { type: 'NEXT' };
+
+export const RATING_MIN_PLAYERS = 3;
+
+export function roundTarget(state: Pick<RatingState, 'config' | 'players' | 'round'>) {
+  return state.config.mode === 'amigo' ? state.players[state.round % state.players.length] : undefined;
+}
+
+function roundOrder(state: Pick<RatingState, 'config' | 'players' | 'round'>) {
+  const target = roundTarget(state);
+  return target ? [target, ...state.players.filter((player) => player !== target)] : [...state.players];
+}
+
+export function currentGrader(state: RatingState) {
+  return state.order[state.turn];
+}
+
+function scoreRound(state: RatingState): RatingRoundResult {
+  const topic = state.topics[state.round];
+  const values = Object.values(state.grades);
+  const average = values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+  const gained: Record<string, number> = {};
+  const target = roundTarget(state);
+
+  if (target) {
+    const real = state.grades[target];
+    for (const player of state.players) {
+      if (player === target) continue;
+      const distance = Math.abs((state.grades[player] ?? 0) - real);
+      const points = distance === 0 ? 3 : distance === 1 ? 1 : 0;
+      if (points) gained[player] = points;
+    }
+  } else {
+    const distances = state.players.map((player) => ({ player, distance: Math.abs((state.grades[player] ?? 0) - average) }));
+    const best = Math.min(...distances.map((item) => item.distance));
+    for (const { player, distance } of distances) {
+      let points = distance <= 1 ? 1 : 0;
+      if (distance === best) points += 1;
+      if (points) gained[player] = points;
+    }
+  }
+  return { topic, grades: { ...state.grades }, average: Math.round(average * 10) / 10, target, gained };
+}
+
+export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> = {
+  createInitialState(config, players, options = {}) {
+    const pool = topicsForCategories(config.categories);
+    const rounds = Math.max(1, Math.min(config.rounds, pool.length));
+    const base = { config: { ...config, rounds }, players: [...players], round: 0 };
+    return {
+      ...base,
+      topics: drawItems(pool, rounds, options.random, options.excludeContentIds),
+      phase: 'intro',
+      order: roundOrder(base),
+      turn: 0,
+      grades: {},
+      history: [],
+      ledger: []
+    };
+  },
+  applyAction(state, action) {
+    switch (action.type) {
+      case 'START':
+        return state.phase === 'intro' ? { ...state, phase: 'handoff', turn: 0, grades: {} } : state;
+      case 'READY':
+        return state.phase === 'handoff' ? { ...state, phase: 'rate' } : state;
+      case 'GRADE': {
+        const grader = currentGrader(state);
+        if (state.phase !== 'rate' || !grader || !Number.isInteger(action.value) || action.value < 0 || action.value > 10) return state;
+        const grades = { ...state.grades, [grader]: action.value };
+        const turn = state.turn + 1;
+        if (turn < state.order.length) return { ...state, grades, turn, phase: 'handoff' };
+        const graded = { ...state, grades };
+        const result = scoreRound(graded);
+        const ledger = addScores(
+          state.ledger,
+          Object.entries(result.gained).map(([player, points]) => ({ key: `r${state.round}:${player}`, playerId: player, points }))
+        );
+        return { ...graded, phase: 'reveal', history: [...state.history, result], ledger };
+      }
+      case 'NEXT': {
+        if (state.phase !== 'reveal') return state;
+        const round = state.round + 1;
+        if (round >= state.topics.length) return { ...state, phase: 'final' };
+        const next = { ...state, round };
+        return { ...next, phase: 'intro', order: roundOrder(next), turn: 0, grades: {} };
+      }
+      default:
+        return state;
+    }
+  },
+  isFinished: (state) => state.phase === 'final',
+  usedContentIds: (state) => state.topics.map((topic) => topic.id)
+};
+
+export function ratingRanking(state: RatingState) {
+  return ranking(state.ledger, state.players);
+}

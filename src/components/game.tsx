@@ -1,8 +1,11 @@
-import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { AppButton, AppText, Card } from './ui';
+import { AppButton, AppText, Card, Chip } from './ui';
+import { router } from 'expo-router';
 import { radii, spacing, useAppTheme } from '../styles/theme';
+import { playSoundEffect } from '../utils/audio';
+import { hapticSuccess } from '../utils/haptics';
 import type { RankingRow } from '../games/engine/scoreboard';
 
 /**
@@ -165,4 +168,115 @@ const styles = StyleSheet.create({
   podiumColumn: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 120 },
   podiumName: { minHeight: 24 },
   podiumStep: { alignSelf: 'stretch', borderTopLeftRadius: radii.md, borderTopRightRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }
+});
+
+/** Tap players to mark them (e.g. who got the answer right). */
+export function PlayerChecklist({ players, selected, onToggle, title }: { players: readonly string[]; selected: readonly string[]; onToggle: (player: string) => void; title?: string }) {
+  return (
+    <Card style={gameStyles.section}>
+      {title ? <AppText variant="subtitle">{title}</AppText> : null}
+      <View style={gameStyles.chips}>
+        {players.map((player) => (
+          <Chip key={player} label={player} icon={selected.includes(player) ? 'checkmark-circle' : 'ellipse-outline'} selected={selected.includes(player)} onPress={() => onToggle(player)} />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/** - value + buttons for small counts. */
+export function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number }) {
+  const { colors } = useAppTheme();
+  return (
+    <View style={gameStyles.stepper}>
+      <AppText variant="subtitle" style={gameStyles.flex}>
+        {label}
+      </AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Diminuir ${label}`} onPress={() => onChange(Math.max(min, value - 1))} style={[gameStyles.stepButton, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Ionicons name="remove" size={20} color={colors.text} />
+      </Pressable>
+      <AppText variant="subtitle" style={gameStyles.stepValue} align="center">
+        {String(value)}
+      </AppText>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Aumentar ${label}`} onPress={() => onChange(Math.min(max, value + 1))} style={[gameStyles.stepButton, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Ionicons name="add" size={20} color={colors.text} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Big countdown bar; turns red in the last 5 seconds. */
+export function CountdownBar({ secondsLeft, total }: { secondsLeft: number; total: number }) {
+  const { colors } = useAppTheme();
+  const urgent = secondsLeft <= 5;
+  const ratio = total > 0 ? Math.max(0, Math.min(1, secondsLeft / total)) : 0;
+  return (
+    <View style={gameStyles.countdown} accessibilityLabel={`${secondsLeft} segundos`}>
+      <AppText variant="display" align="center" tone={urgent ? 'danger' : 'default'}>
+        {String(secondsLeft)}
+      </AppText>
+      <View style={[gameStyles.countTrack, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]}>
+        <View style={[gameStyles.countFill, { width: `${ratio * 100}%`, backgroundColor: urgent ? colors.danger : colors.accent }]} />
+      </View>
+    </View>
+  );
+}
+
+/** Row of selectable chips for a config option. */
+export function ChoiceChips<T extends string | number>({ label, options, value, onChange, format }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void; format?: (value: T) => string }) {
+  return (
+    <Card style={gameStyles.section}>
+      <AppText variant="subtitle">{label}</AppText>
+      <View style={gameStyles.chips}>
+        {options.map((option) => (
+          <Chip key={String(option)} label={format ? format(option) : String(option)} selected={option === value} onPress={() => onChange(option)} />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/** End of match: podium, optional highlight, full scoreboard and the usual buttons. */
+export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subtitle }: { rows?: RankingRow[]; onPlayAgain: () => void; onChangeSettings: () => void; children?: ReactNode; subtitle?: string }) {
+  useEffect(() => {
+    void hapticSuccess();
+    void playSoundEffect('correct');
+  }, []);
+  return (
+    <>
+      <AppText variant="title" align="center">
+        Fim de jogo
+      </AppText>
+      {subtitle ? <AppText align="center">{subtitle}</AppText> : null}
+      {rows && rows.length > 0 ? <Podium rows={rows} /> : null}
+      {children}
+      {rows && rows.length > 0 ? <Scoreboard rows={rows} title="Placar final" /> : null}
+      <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
+      <AppButton label="Mudar configuração" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
+    </>
+  );
+}
+
+/** Shown when the player list is too short for the game. */
+export function NotEnoughPlayers({ gameName, minPlayers }: { gameName: string; minPlayers: number }) {
+  return (
+    <Card style={gameStyles.section}>
+      <AppText variant="subtitle">Faltam jogadores</AppText>
+      <AppText>{`${gameName} precisa de pelo menos ${minPlayers} pessoas.`}</AppText>
+      <AppButton label="Voltar" icon="arrow-back-outline" variant="secondary" onPress={() => router.back()} />
+    </Card>
+  );
+}
+
+const gameStyles = StyleSheet.create({
+  flex: { flex: 1 },
+  section: { gap: spacing.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  stepButton: { width: 44, height: 44, borderRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepValue: { minWidth: 36 },
+  countdown: { gap: spacing.xs },
+  countTrack: { height: 12, borderRadius: radii.pill, borderWidth: 1, overflow: 'hidden' },
+  countFill: { height: '100%', borderRadius: radii.pill }
 });

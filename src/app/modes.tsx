@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppHeader, AppScreen, Card, Chip } from '../components/ui';
-import { gameRegistry } from '../games/registry';
+import { gameRegistry, gameSections } from '../games/registry';
 import { spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function ModesScreen() {
@@ -14,7 +14,11 @@ export default function ModesScreen() {
       <SafeAreaView style={gameStyles.safe}>
         <AppHeader eyebrow="Escolha um jogo" title="Modos do GroupGames" onBack={() => router.back()} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={gameStyles.list}>
-          {gameRegistry.filter((game) => game.supportsLocal && game.status !== 'planned').map((game) => (
+          {gameSections.map((section) => (
+            <View key={section.id} style={gameStyles.sectionBlock}>
+              <Text style={[gameStyles.sectionTitle, { color: theme.colors.text }]}>{section.title}</Text>
+              <Text style={[gameStyles.cardDescription, { color: theme.colors.mutedStrong }]}>{section.description}</Text>
+          {gameRegistry.filter((game) => game.section === section.id && game.supportsLocal && game.status !== 'planned').map((game) => (
             <Pressable
               key={game.id}
               onPress={() => {
@@ -48,6 +52,8 @@ export default function ModesScreen() {
               </Card>
             </Pressable>
           ))}
+            </View>
+          ))}
         </ScrollView>
       </SafeAreaView>
     </AppScreen>
@@ -57,6 +63,8 @@ export default function ModesScreen() {
 const gameStyles = StyleSheet.create({
   safe: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   list: { paddingBottom: spacing.xl, gap: spacing.sm },
+  sectionBlock: { gap: spacing.sm, marginBottom: spacing.md },
+  sectionTitle: { ...typography.h2 },
   pressed: { transform: [{ scale: 0.99 }], opacity: 0.9 },
   card: { minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   iconBox: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

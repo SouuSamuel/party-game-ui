@@ -54,3 +54,14 @@ O teste `tests/game-registry.test.ts` falha se o jogo estiver sem tela, sem regr
 ## 6. Online (depois)
 
 Para ter modo online: crie `src/games/<jogo>/onlineAdapter.ts`, registre em `src/games/online/registry.ts` e mude `supportsOnline` para `true`.
+
+## 4. Jogos novos com o motor compartilhado (recomendado)
+
+Desde dezembro/2026 os jogos novos seguem o mesmo formato (exemplo simples: `src/games/most-likely/` + `src/app/mais-provavel.tsx`):
+
+1. **Regras puras** em `src/games/<jogo>/state.ts`, exportando um `GameModule` (`src/games/engine/types.ts`): `createInitialState`, `applyAction`, `isFinished` e `usedContentIds`. Sem React e sem Firebase, para testar com `node --test` e, no futuro, rodar online com o anfitrião aplicando as ações.
+2. **Pontos** sempre pelo livro de pontos (`src/games/engine/scoreboard.ts`): cada lançamento tem uma chave única, então clicar duas vezes não soma duas vezes. Use `ranking()` para o placar.
+3. **Tempo**: guarde `endsAt` no estado (a ação recebe `now`) e use `useCountdown` na tela. Nada de diminuir segundos no estado.
+4. **Tela** em `src/app/<rota>.tsx` usando `useLocalMatch(modulo, jogadores)` e as peças de `src/components/game.tsx`: `PassPhoneCard`, `RoundBadge`, `CountdownBar`, `ResultBars`, `Scoreboard`, `Podium`, `FinalPanel`, `PlayerChecklist`, `Stepper`, `ChoiceChips`, `NotEnoughPlayers`.
+5. **Registro**: informe também `section` (`festa`, `votacao`, `desafios` ou `escrita`) para o jogo aparecer no grupo certo do menu.
+6. **Testes** em `tests/`: tamanho do banco de conteúdo e o fluxo principal das regras.
