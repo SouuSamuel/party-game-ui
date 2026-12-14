@@ -1,14 +1,16 @@
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
 import { topicsForCategories, type RatingCategoryId, type RatingTopic } from './content';
+import { interleaveTeams, teamName, validTeams } from '../engine/teams';
 
 /**
  * "Jogo da Nota" rules.
  * media: everyone grades 0-10 in secret; within 1 point of the group average scores 1, the closest scores +1.
  * amigo: one player (rotating) grades in secret, the others guess that grade; exact = 3 points, 1 off = 1 point.
+ * dupla: everyone grades in secret; a pair that gave the same grade scores 3, 1 apart scores 1 (points to the pair).
  */
-export type RatingMode = 'media' | 'amigo';
-export type RatingConfig = { rounds: number; mode: RatingMode; categories: RatingCategoryId[] };
+export type RatingMode = 'media' | 'amigo' | 'dupla';
+export type RatingConfig = { rounds: number; mode: RatingMode; categories: RatingCategoryId[]; teams?: string[][] };
 export type RatingPhase = 'intro' | 'handoff' | 'rate' | 'reveal' | 'final';
 
 export type RatingRoundResult = {
@@ -37,11 +39,23 @@ export type RatingAction = { type: 'START' } | { type: 'READY' } | { type: 'GRAD
 
 export const RATING_MIN_PLAYERS = 3;
 
+/** Points for a pair from the spread of its grades (trio: highest minus lowest). */
+export function pairGradePoints(grades: readonly number[]) {
+  if (grades.length < 2) return 0;
+  const spread = Math.max(...grades) - Math.min(...grades);
+  return spread === 0 ? 3 : spread === 1 ? 1 : 0;
+}
+
+export function ratingScoreIds(state: Pick<RatingState, 'config' | 'players'>) {
+  return state.config.mode === 'dupla' && state.config.teams ? state.config.teams.map(teamName) : state.players;
+}
+
 export function roundTarget(state: Pick<RatingState, 'config' | 'players' | 'round'>) {
   return state.config.mode === 'amigo' ? state.players[state.round % state.players.length] : undefined;
 }
 
 function roundOrder(state: Pick<RatingState, 'config' | 'players' | 'round'>) {
+  if (state.config.mode === 'dupla' && state.config.teams) return interleaveTeams(state.config.teams);
   const target = roundTarget(state);
   return target ? [target, ...state.players.filter((player) => player !== target)] : [...state.players];
 }
@@ -57,7 +71,12 @@ function scoreRound(state: RatingState): RatingRoundResult {
   const gained: Record<string, number> = {};
   const target = roundTarget(state);
 
-  if (target) {
+  if (state.config.mode === 'dupla' && state.config.teams) {
+    for (const team of state.config.teams) {
+      const points = pairGradePoints(team.map((member) => state.grades[member]).filter((value) => value !== undefined));
+      if (points) gained[teamName(team)] = points;
+    }
+  } else if (target) {
     const real = state.grades[target];
     for (const player of state.players) {
       if (player === target) continue;
@@ -81,7 +100,9 @@ export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> =
   createInitialState(config, players, options = {}) {
     const pool = topicsForCategories(config.categories);
     const rounds = Math.max(1, Math.min(config.rounds, pool.length));
-    const base = { config: { ...config, rounds }, players: [...players], round: 0 };
+    const teams = config.mode === 'dupla' ? validTeams(config.teams, players) : undefined;
+    const mode: RatingMode = config.mode === 'dupla' && !teams ? 'media' : config.mode;
+    const base = { config: { ...config, mode, rounds, teams }, players: [...players], round: 0 };
     return {
       ...base,
       topics: drawItems(pool, rounds, options.random, options.excludeContentIds),
@@ -129,5 +150,5 @@ export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> =
 };
 
 export function ratingRanking(state: RatingState) {
-  return ranking(state.ledger, state.players);
+  return ranking(state.ledger, ratingScoreIds(state));
 }

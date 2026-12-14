@@ -7,6 +7,7 @@ import { radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
 import type { RankingRow } from '../games/engine/scoreboard';
+import { PAIRS_MIN_PLAYERS, teamName, type PlayMode } from '../games/engine/teams';
 
 /**
  * Shared game pieces (pass the phone, round badge, result bars, scoreboard, podium).
@@ -280,3 +281,46 @@ const gameStyles = StyleSheet.create({
   countTrack: { height: 12, borderRadius: radii.pill, borderWidth: 1, overflow: 'hidden' },
   countFill: { height: '100%', borderRadius: radii.pill }
 });
+
+/** Solo / Duplas switch with the drawn pairs and a "draw again" button (use with the usePairs hook). */
+export function PairsPicker({
+  mode,
+  onModeChange,
+  teams,
+  onShuffle,
+  canPair,
+  hint,
+  fixed
+}: {
+  mode: PlayMode;
+  onModeChange: (mode: PlayMode) => void;
+  teams: readonly (readonly string[])[];
+  onShuffle: () => void;
+  canPair: boolean;
+  hint?: string;
+  /** Pairs are already chosen elsewhere (e.g. a game mode): show only the pairs. */
+  fixed?: boolean;
+}) {
+  return (
+    <Card style={gameStyles.section}>
+      <AppText variant="subtitle">{fixed ? 'Duplas' : 'Como jogar'}</AppText>
+      {fixed ? null : canPair ? (
+        <View style={gameStyles.chips}>
+          <Chip label="Solo" icon="person-outline" selected={mode === 'solo'} onPress={() => onModeChange('solo')} />
+          <Chip label="Duplas" icon="people-outline" selected={mode === 'duplas'} onPress={() => onModeChange('duplas')} />
+        </View>
+      ) : (
+        <AppText variant="caption">{`Modo duplas a partir de ${PAIRS_MIN_PLAYERS} jogadores.`}</AppText>
+      )}
+      {mode === 'duplas' ? (
+        <>
+          {hint ? <AppText variant="caption">{hint}</AppText> : null}
+          {teams.map((team, index) => (
+            <AppText key={team.join('|')}>{`Dupla ${index + 1}: ${teamName(team)}`}</AppText>
+          ))}
+          <AppButton label="Sortear outras duplas" icon="shuffle-outline" variant="secondary" onPress={onShuffle} />
+        </>
+      ) : null}
+    </Card>
+  );
+}

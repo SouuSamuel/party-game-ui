@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from '../components/ui';
-import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, RoundBadge, Scoreboard, Stepper } from '../components/game';
+import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, RoundBadge, Scoreboard, Stepper, PairsPicker } from '../components/game';
 import { BATTLE_MIN_PLAYERS, battleModule, battleRanking, REPEATED_POINTS, tallyPoints, UNIQUE_POINTS, type BattleConfig, type BattleState, type BattleTally } from '../games/writing/battle';
 import { parsePlayersParam } from '../games/players';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { usePairs } from '../hooks/usePairs';
+import { teamName } from '../games/engine/teams';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
@@ -26,7 +28,7 @@ export default function BattleScreen() {
       </GameScreen>
     );
   }
-  if (!state) return <Config onStart={match.start} />;
+  if (!state) return <Config players={players} onStart={match.start} />;
 
   const header = <AppHeader eyebrow="Papel e caneta" title={NAME} icon="grid-outline" onBack={() => router.back()} />;
   if (state.phase === 'final') {
@@ -133,7 +135,8 @@ function Scoring({ state, onScore }: { state: BattleState; onScore: (tallies: Re
   );
 }
 
-function Config({ onStart }: { onStart: (config: BattleConfig) => void }) {
+function Config({ players, onStart }: { players: readonly string[]; onStart: (config: BattleConfig, units?: string[]) => void }) {
+  const pairs = usePairs(players);
   const [rounds, setRounds] = useState(5);
   const [categoriesPerRound, setPer] = useState(6);
   const [seconds, setSeconds] = useState(90);
@@ -144,7 +147,15 @@ function Config({ onStart }: { onStart: (config: BattleConfig) => void }) {
       <ChoiceChips label="Rodadas" options={[3, 5, 8] as const} value={rounds as 3 | 5 | 8} onChange={setRounds} />
       <ChoiceChips label="Categorias por rodada" options={[5, 6, 8] as const} value={categoriesPerRound as 5 | 6 | 8} onChange={setPer} />
       <ChoiceChips label="Tempo" options={[0, 60, 90, 120] as const} value={seconds as 0 | 60 | 90 | 120} onChange={setSeconds} format={(value) => (value === 0 ? 'Até alguém dar Stop' : `${value} s`)} />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, categoriesPerRound, seconds })} />
+      <PairsPicker
+        mode={pairs.mode}
+        onModeChange={pairs.setMode}
+        teams={pairs.teams}
+        onShuffle={pairs.shuffle}
+        canPair={pairs.canPair}
+        hint="Cada dupla escreve junto, numa folha só. Os pontos vão para a dupla."
+      />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, categoriesPerRound, seconds }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

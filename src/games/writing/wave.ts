@@ -1,17 +1,23 @@
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
+import { interleaveTeams, teamName, validTeams } from '../engine/teams';
 import { waveWords } from './content';
 
 /**
  * "Mesma Onda": the phone shows a word; each player writes, in secret, the first word that comes to mind.
  * Each player scores 1 point for every other player who wrote the same word (accents and case ignored).
+ *
+ * Pairs mode: the goal is to think like your partner. A pair that wrote the same word scores 3
+ * (in a trio, 3 for each extra member in the biggest matching group).
  */
-export type WaveConfig = { rounds: number };
+export type WaveConfig = { rounds: number; teams?: string[][] };
 export type WavePhase = 'intro' | 'handoff' | 'write' | 'reveal' | 'final';
 
 export type WaveState = {
   config: WaveConfig;
   players: string[];
+  /** Pairs mode only. */
+  teams?: string[][];
   prompts: Array<{ id: string; word: string }>;
   round: number;
   phase: WavePhase;
@@ -24,6 +30,7 @@ export type WaveState = {
 export type WaveAction = { type: 'START' } | { type: 'READY' } | { type: 'ANSWER'; text: string } | { type: 'NEXT' };
 
 export const WAVE_MIN_PLAYERS = 3;
+export const PAIR_MATCH_POINTS = 3;
 
 export function normalizeAnswer(text: string) {
   return text
@@ -53,9 +60,11 @@ const allPrompts = waveWords.map((word, index) => ({ id: `wave-${index + 1}`, wo
 export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
   createInitialState(config, players, options = {}) {
     const count = Math.max(1, Math.min(config.rounds, allPrompts.length));
+    const teams = validTeams(config.teams, players);
     return {
-      config: { rounds: count },
-      players: [...players],
+      config: { rounds: count, teams },
+      players: teams ? interleaveTeams(teams) : [...players],
+      teams,
       prompts: drawItems(allPrompts, count, options.random, options.excludeContentIds),
       round: 0,
       phase: 'intro',
@@ -77,8 +86,7 @@ export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
         const answers = { ...state.answers, [player]: action.text.trim().slice(0, 40) };
         const turn = state.turn + 1;
         if (turn < state.players.length) return { ...state, answers, turn, phase: 'handoff' };
-        const gained: Record<string, number> = {};
-        for (const group of groupAnswers(answers)) for (const name of group.players) gained[name] = group.players.length - 1;
+        const gained = scoreWave(answers, state.teams);
         const ledger = addScores(
           state.ledger,
           Object.entries(gained)
@@ -101,6 +109,25 @@ export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
   usedContentIds: (state) => state.prompts.map((prompt) => prompt.id)
 };
 
+/** Points per scoring unit: players in solo, pair names in pairs mode. */
+export function scoreWave(answers: Record<string, string>, teams?: readonly (readonly string[])[]) {
+  const gained: Record<string, number> = {};
+  if (teams) {
+    for (const team of teams) {
+      const teamAnswers = Object.fromEntries(team.filter((member) => answers[member] !== undefined).map((member) => [member, answers[member]]));
+      const biggest = groupAnswers(teamAnswers)[0]?.players.length ?? 0;
+      gained[teamName(team)] = Math.max(0, biggest - 1) * PAIR_MATCH_POINTS;
+    }
+    return gained;
+  }
+  for (const group of groupAnswers(answers)) for (const name of group.players) gained[name] = group.players.length - 1;
+  return gained;
+}
+
+export function waveScoreIds(state: Pick<WaveState, 'players' | 'teams'>) {
+  return state.teams ? state.teams.map(teamName) : state.players;
+}
+
 export function waveRanking(state: WaveState) {
-  return ranking(state.ledger, state.players);
+  return ranking(state.ledger, waveScoreIds(state));
 }

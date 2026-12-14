@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, OptionButton } from '../components/ui';
-import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, RoundBadge, Scoreboard } from '../components/game';
+import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, RoundBadge, Scoreboard, PairsPicker } from '../components/game';
 import { challengeCategories, type ChallengeCategoryId } from '../games/quiz/categories';
 import { PERFECT_BONUS, RANKING_MIN_PLAYERS, rankingModule, rankingRanking, type RankingConfig, type RankingState } from '../games/ranking/state';
 import { parsePlayersParam } from '../games/players';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { usePairs } from '../hooks/usePairs';
+import { teamName } from '../games/engine/teams';
 import { radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
@@ -26,7 +28,7 @@ export default function RankingScreen() {
       </GameScreen>
     );
   }
-  if (!state) return <Config onStart={match.start} />;
+  if (!state) return <Config players={players} onStart={match.start} />;
 
   const header = <AppHeader eyebrow="Coloque em ordem" title={NAME} icon="podium-outline" onBack={() => router.back()} />;
   if (state.phase === 'final') {
@@ -44,7 +46,7 @@ export default function RankingScreen() {
     return (
       <GameScreen center>
         <RoundBadge round={state.round + 1} total={state.rounds.length} label={`Vez ${state.turn + 1} de ${state.players.length}`} />
-        <PassPhoneCard playerName={player} instruction="Monte sua ordem em segredo." actionLabel={`Sou ${player}, mostrar`} onReady={() => match.dispatch({ type: 'READY' })} />
+        <PassPhoneCard playerName={player} instruction={player.includes(' & ') ? 'Montem a ordem juntos, em segredo.' : 'Monte sua ordem em segredo.'} actionLabel={player.includes(' & ') ? 'Somos nós, mostrar' : `Sou ${player}, mostrar`} onReady={() => match.dispatch({ type: 'READY' })} />
       </GameScreen>
     );
   }
@@ -150,7 +152,8 @@ function Reveal({ state, onNext }: { state: RankingState; onNext: () => void }) 
   );
 }
 
-function Config({ onStart }: { onStart: (config: RankingConfig) => void }) {
+function Config({ players, onStart }: { players: readonly string[]; onStart: (config: RankingConfig, units?: string[]) => void }) {
+  const pairs = usePairs(players);
   const [rounds, setRounds] = useState(6);
   const [categories, setCategories] = useState<ChallengeCategoryId[]>([]);
   const toggle = (id: ChallengeCategoryId) => setCategories((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -168,7 +171,15 @@ function Config({ onStart }: { onStart: (config: RankingConfig) => void }) {
           ))}
         </View>
       </Card>
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, categories })} />
+      <PairsPicker
+        mode={pairs.mode}
+        onModeChange={pairs.setMode}
+        teams={pairs.teams}
+        onShuffle={pairs.shuffle}
+        canPair={pairs.canPair}
+        hint="Cada dupla monta a ordem junto, em segredo das outras. Os pontos vão para a dupla."
+      />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, categories }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

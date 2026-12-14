@@ -1,16 +1,19 @@
 import { phraseCutBank } from '../../data/wordBank';
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { shuffleWith, type GameModule } from '../engine/types';
+import { findTeam, interleaveTeams, teamName, validTeams } from '../engine/teams';
 
 /**
  * "Quem Sou Eu?": the player of the turn holds the phone on the forehead (screen to the group)
  * and asks yes/no questions. The group counts questions and marks the guess.
  * Guessed with up to 10 questions = 3 points, up to 20 = 2, more = 1. Gave up or time out = 0.
+ *
+ * Pairs mode: only the partner answers the questions, and the points go to the pair.
  */
 export const whoAmICategories = ['Personagem', 'Famoso', 'Animal', 'Profissão', 'Objeto'] as const;
 export type WhoAmICategory = (typeof whoAmICategories)[number];
 
-export type WhoAmIConfig = { seconds: number; turnsPerPlayer: number; categories: WhoAmICategory[] };
+export type WhoAmIConfig = { seconds: number; turnsPerPlayer: number; categories: WhoAmICategory[]; teams?: string[][] };
 export type WhoAmIIdentity = { id: string; name: string; category: WhoAmICategory };
 export type WhoAmIPhase = 'intro' | 'playing' | 'summary' | 'final';
 export type WhoAmIOutcome = 'guessed' | 'gave-up' | 'timeout';
@@ -48,6 +51,18 @@ export function turnPlayer(state: Pick<WhoAmIState, 'players' | 'turn'>) {
   return state.players[state.turn % state.players.length];
 }
 
+/** Pairs mode: the partner(s) who answer for the player of the turn. */
+export function turnPartners(state: Pick<WhoAmIState, 'config' | 'players' | 'turn'>) {
+  const player = turnPlayer(state);
+  const team = state.config.teams ? findTeam(state.config.teams, player) : undefined;
+  return team ? team.filter((member) => member !== player) : [];
+}
+
+function scoreId(state: Pick<WhoAmIState, 'config'>, player: string) {
+  const team = state.config.teams ? findTeam(state.config.teams, player) : undefined;
+  return team ? teamName(team) : player;
+}
+
 export function currentIdentity(state: WhoAmIState) {
   return state.identities[state.turn % state.identities.length];
 }
@@ -58,10 +73,12 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
     const allowed = new Set<string>(config.categories.length > 0 ? config.categories : whoAmICategories);
     const pool = whoAmIIdentities.filter((identity) => allowed.has(identity.category));
     const used = new Set(options.excludeContentIds ?? []);
-    const totalTurns = players.length * Math.max(1, Math.min(5, config.turnsPerPlayer));
+    const teams = validTeams(config.teams, players);
+    const order = teams ? interleaveTeams(teams) : [...players];
+    const totalTurns = order.length * Math.max(1, Math.min(5, config.turnsPerPlayer));
     const fresh = shuffleWith(pool.filter((identity) => !used.has(identity.id)), random);
     const identities = fresh.length >= totalTurns ? fresh : shuffleWith(pool, random);
-    return { config, players: [...players], turn: 0, totalTurns, phase: 'intro', identities, questions: 0, ledger: [] };
+    return { config: { ...config, teams }, players: order, turn: 0, totalTurns, phase: 'intro', identities, questions: 0, ledger: [] };
   },
   applyAction(state, action) {
     switch (action.type) {
@@ -75,7 +92,7 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
         if (state.phase !== 'playing') return state;
         const ledger =
           action.outcome === 'guessed'
-            ? addScore(state.ledger, { key: `t${state.turn}`, playerId: turnPlayer(state), points: guessPoints(state.questions) })
+            ? addScore(state.ledger, { key: `t${state.turn}`, playerId: scoreId(state, turnPlayer(state)), points: guessPoints(state.questions) })
             : state.ledger;
         return { ...state, phase: 'summary', outcome: action.outcome, endsAt: undefined, ledger };
       }
@@ -94,5 +111,5 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
 };
 
 export function whoAmIRanking(state: WhoAmIState) {
-  return ranking(state.ledger, state.players);
+  return ranking(state.ledger, state.config.teams ? state.config.teams.map(teamName) : state.players);
 }

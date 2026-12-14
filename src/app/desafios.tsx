@@ -3,12 +3,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, OptionButton } from '../components/ui';
-import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PlayerChecklist, RoundBadge } from '../components/game';
+import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PlayerChecklist, RoundBadge, PairsPicker } from '../components/game';
 import { challengeCategories, type ChallengeCategoryId } from '../games/quiz/categories';
 import { answerText, currentQuestion, QUIZ_MIN_PLAYERS, quizModule, quizRanking, quizTypes, type QuizConfig, type QuizQuestion, type QuizState, type QuizType } from '../games/quiz/state';
 import { parsePlayersParam } from '../games/players';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { usePairs } from '../hooks/usePairs';
+import { teamName } from '../games/engine/teams';
 import { radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticTap } from '../utils/haptics';
@@ -29,7 +31,7 @@ export default function QuizScreen() {
       </GameScreen>
     );
   }
-  if (!state) return <Config onStart={match.start} />;
+  if (!state) return <Config players={players} onStart={match.start} />;
 
   const header = <AppHeader eyebrow="Quiz em grupo" title={NAME} icon="trophy-outline" onBack={() => router.back()} />;
   if (state.phase === 'final') {
@@ -175,7 +177,8 @@ function Answer({ state, question, onToggle, onNext }: { state: QuizState; quest
   );
 }
 
-function Config({ onStart }: { onStart: (config: QuizConfig) => void }) {
+function Config({ players, onStart }: { players: readonly string[]; onStart: (config: QuizConfig, units?: string[]) => void }) {
+  const pairs = usePairs(players);
   const params = useLocalSearchParams();
   const initialCategory = typeof params.category === 'string' ? (params.category as ChallengeCategoryId) : undefined;
   const [types, setTypes] = useState<QuizType[]>(quizTypes.map((type) => type.id));
@@ -207,7 +210,15 @@ function Config({ onStart }: { onStart: (config: QuizConfig) => void }) {
       </Card>
       <ChoiceChips label="Perguntas" options={[10, 15, 20, 30] as const} value={rounds as 10 | 15 | 20 | 30} onChange={setRounds} />
       <ChoiceChips label="Tempo por pergunta" options={[0, 10, 20, 30] as const} value={seconds as 0 | 10 | 20 | 30} onChange={setSeconds} format={(value) => (value === 0 ? 'Sem tempo' : `${value} s`)} />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ types, categories, rounds, seconds })} />
+      <PairsPicker
+        mode={pairs.mode}
+        onModeChange={pairs.setMode}
+        teams={pairs.teams}
+        onShuffle={pairs.shuffle}
+        canPair={pairs.canPair}
+        hint="Cada dupla combina a resposta antes da revelação. Acertou: +1 para a dupla."
+      />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ types, categories, rounds, seconds }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

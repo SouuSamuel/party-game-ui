@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, TextField } from '../components/ui';
-import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, RoundBadge, Scoreboard } from '../components/game';
+import { ChoiceChips, FinalPanel, NotEnoughPlayers, PairsPicker, PassPhoneCard, RoundBadge, Scoreboard } from '../components/game';
 import { groupAnswers, normalizeAnswer, WAVE_MIN_PLAYERS, waveModule, waveRanking, type WaveConfig, type WaveState } from '../games/writing/wave';
 import { parsePlayersParam } from '../games/players';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { usePairs } from '../hooks/usePairs';
+import { teamName } from '../games/engine/teams';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
@@ -25,7 +27,7 @@ export default function WaveScreen() {
       </GameScreen>
     );
   }
-  if (!state) return <Config onStart={match.start} />;
+  if (!state) return <Config players={players} onStart={match.start} />;
 
   const header = <AppHeader eyebrow="Pense igual ao grupo" title={NAME} icon="pulse-outline" onBack={() => router.back()} />;
   if (state.phase === 'final') {
@@ -54,7 +56,11 @@ export default function WaveScreen() {
       <HighlightCard label="A palavra é" value={prompt.word} tone="accent" />
       {state.phase === 'intro' ? (
         <>
-          <AppText align="center">Cada um escreve, em segredo, a primeira palavra que vier à cabeça. Você ganha 1 ponto para cada pessoa que escrever igual a você.</AppText>
+          <AppText align="center">
+            {state.teams
+              ? 'Cada um escreve, em segredo, a primeira palavra que vier à cabeça. Se você e sua dupla escreverem a mesma palavra, a dupla ganha 3 pontos.'
+              : 'Cada um escreve, em segredo, a primeira palavra que vier à cabeça. Você ganha 1 ponto para cada pessoa que escrever igual a você.'}
+          </AppText>
           <AppButton label="Começar" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
         </>
       ) : null}
@@ -85,6 +91,26 @@ function Reveal({ state, onNext }: { state: WaveState; onNext: () => void }) {
   const groups = groupAnswers(state.answers);
   return (
     <>
+      {state.teams ? (
+        <Card style={styles.section}>
+          <AppText variant="subtitle">Duplas</AppText>
+          {state.teams.map((team) => {
+            const name = teamName(team);
+            const points = state.gained[name] ?? 0;
+            return (
+              <View key={name} style={styles.group}>
+                <View style={styles.rowBetween}>
+                  <AppText variant="subtitle" tone={points > 0 ? 'success' : 'default'}>
+                    {name}
+                  </AppText>
+                  {points > 0 ? <Chip label="Mesma onda!" selected /> : null}
+                </View>
+                <AppText variant="caption">{team.map((member) => `${member}: ${state.answers[member] ?? '-'}`).join('   ')}</AppText>
+              </View>
+            );
+          })}
+        </Card>
+      ) : null}
       <Card style={styles.section}>
         <AppText variant="subtitle">Respostas</AppText>
         {groups.map((group) => (
@@ -105,13 +131,22 @@ function Reveal({ state, onNext }: { state: WaveState; onNext: () => void }) {
   );
 }
 
-function Config({ onStart }: { onStart: (config: WaveConfig) => void }) {
+function Config({ players, onStart }: { players: readonly string[]; onStart: (config: WaveConfig) => void }) {
   const [rounds, setRounds] = useState(8);
+  const pairs = usePairs(players);
   return (
     <GameScreen>
       <AppHeader eyebrow="Configurar partida" title={NAME} icon="pulse-outline" onBack={() => router.back()} />
+      <PairsPicker
+        mode={pairs.mode}
+        onModeChange={pairs.setMode}
+        teams={pairs.teams}
+        onShuffle={pairs.shuffle}
+        canPair={pairs.canPair}
+        hint="Cada um escreve sem ver a resposta do parceiro. Escreveram a mesma palavra: 3 pontos para a dupla."
+      />
       <ChoiceChips label="Rodadas" options={[5, 8, 12] as const} value={rounds as 5 | 8 | 12} onChange={setRounds} />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds })} />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, teams: pairs.activeTeams })} />
     </GameScreen>
   );
 }

@@ -65,3 +65,10 @@ Desde dezembro/2026 os jogos novos seguem o mesmo formato (exemplo simples: `src
 4. **Tela** em `src/app/<rota>.tsx` usando `useLocalMatch(modulo, jogadores)` e as peças de `src/components/game.tsx`: `PassPhoneCard`, `RoundBadge`, `CountdownBar`, `ResultBars`, `Scoreboard`, `Podium`, `FinalPanel`, `PlayerChecklist`, `Stepper`, `ChoiceChips`, `NotEnoughPlayers`.
 5. **Registro**: informe também `section` (`festa`, `votacao`, `desafios` ou `escrita`) para o jogo aparecer no grupo certo do menu.
 6. **Testes** em `tests/`: tamanho do banco de conteúdo e o fluxo principal das regras.
+
+### Modo duplas
+
+Para um jogo ter "Solo / Duplas", use `usePairs(players)` e `<PairsPicker />` na tela de configuração e passe `pairs.activeTeams` no config.
+Helpers em `src/games/engine/teams.ts` (`pairUp`, `randomPairs`, `teamName`, `validTeams`, `interleaveTeams`).
+Se o jogo só pontua por participante (quiz, ranking, batalha), basta chamar `match.start(config, teams.map(teamName))`: a dupla vira o participante.
+Se cada pessoa joga mas a dupla pontua (Mesma Onda, Jogo da Nota, Quem Sou Eu, Duvido), guarde `teams` no estado e pontue com `teamName(team)`.

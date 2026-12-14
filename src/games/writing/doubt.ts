@@ -1,18 +1,25 @@
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
+import { teamName, validTeams } from '../engine/teams';
 import { doubtChallenges } from './content';
 
 /**
  * "Desafio do Duvido": players take turns raising a bet ("I can name 6 countries in Europe")
  * until someone says "Duvido!". The last bidder must name that many items before time runs out.
  * Made it: bidder scores the bet. Failed: the doubter scores the bet.
+ *
+ * Pairs mode: each round one member of every pair is the caller and bets on the partner
+ * ("acho que o Bruno fala 5"). The partner of the last bidder must prove it. Points go to the pair.
  */
-export type DoubtConfig = { rounds: number; seconds: number };
+export type DoubtConfig = { rounds: number; seconds: number; teams?: string[][] };
 export type DoubtPhase = 'bidding' | 'proving' | 'result' | 'final';
 
 export type DoubtState = {
   config: DoubtConfig;
+  /** Who bids and scores: players in solo, pair names ("Ana & Bruno") in pairs mode. */
   players: string[];
+  /** Pairs mode only: members of each entry of `players`, same order. */
+  teams?: string[][];
   challenges: Array<{ id: string; text: string }>;
   round: number;
   phase: DoubtPhase;
@@ -36,6 +43,23 @@ export type DoubtAction =
 
 export const DOUBT_MIN_PLAYERS = 3;
 
+function membersOf(state: Pick<DoubtState, 'players' | 'teams'>, unit: string | undefined) {
+  if (!unit || !state.teams) return undefined;
+  return state.teams[state.players.indexOf(unit)];
+}
+
+/** Pairs mode: who talks for the pair this round. Solo: the player. */
+export function callerOf(state: Pick<DoubtState, 'players' | 'teams' | 'round'>, unit: string | undefined) {
+  const members = membersOf(state, unit);
+  return members ? members[state.round % members.length] : unit;
+}
+
+/** Pairs mode: who has to name the items (the caller's partner). Solo: the player. */
+export function performerOf(state: Pick<DoubtState, 'players' | 'teams' | 'round'>, unit: string | undefined) {
+  const members = membersOf(state, unit);
+  return members ? members[(state.round + 1) % members.length] : unit;
+}
+
 export function currentTurnPlayer(state: Pick<DoubtState, 'players' | 'turn'>) {
   return state.players[state.turn % state.players.length];
 }
@@ -55,9 +79,11 @@ const allChallenges = doubtChallenges.map((text, index) => ({ id: `doubt-${index
 export const doubtModule: GameModule<DoubtState, DoubtAction, DoubtConfig> = {
   createInitialState(config, players, options = {}) {
     const count = Math.max(1, Math.min(config.rounds, allChallenges.length));
+    const teams = validTeams(config.teams, players);
     return {
-      config: { ...config, rounds: count },
-      players: [...players],
+      config: { ...config, rounds: count, teams },
+      players: teams ? teams.map(teamName) : [...players],
+      teams,
       challenges: drawItems(allChallenges, count, options.random, options.excludeContentIds),
       round: 0,
       phase: 'bidding',

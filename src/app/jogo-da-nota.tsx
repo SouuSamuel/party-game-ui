@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, GameScreen, HighlightCard, OptionButton } from '../components/ui';
-import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, ResultBars, RoundBadge, Scoreboard } from '../components/game';
+import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, ResultBars, RoundBadge, Scoreboard, PairsPicker } from '../components/game';
 import { ratingCategories, type RatingCategoryId } from '../games/rating/content';
 import { currentGrader, RATING_MIN_PLAYERS, ratingModule, ratingRanking, roundTarget, type RatingConfig, type RatingMode, type RatingState } from '../games/rating/state';
 import { parsePlayersParam } from '../games/players';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { usePairs } from '../hooks/usePairs';
+import { findTeam, PAIRS_MIN_PLAYERS, teamName } from '../games/engine/teams';
 import { radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
@@ -26,10 +28,11 @@ export default function RatingScreen() {
       </GameScreen>
     );
   }
-  if (!state) return <Config onStart={match.start} />;
+  if (!state) return <Config players={players} onStart={match.start} />;
 
   const target = roundTarget(state);
-  const header = <AppHeader eyebrow={state.config.mode === 'amigo' ? 'Adivinhe a nota do amigo' : 'Média do grupo'} title={NAME} icon="star-half-outline" onBack={() => router.back()} />;
+  const pairsMode = state.config.mode === 'dupla';
+  const header = <AppHeader eyebrow={state.config.mode === 'amigo' ? 'Adivinhe a nota do amigo' : pairsMode ? 'Sintonia da dupla' : 'Média do grupo'} title={NAME} icon="star-half-outline" onBack={() => router.back()} />;
 
   if (state.phase === 'final') {
     return (
@@ -42,7 +45,7 @@ export default function RatingScreen() {
 
   if (state.phase === 'handoff') {
     const grader = currentGrader(state);
-    const instruction = target && grader !== target ? `Tente adivinhar a nota que ${target} deu.` : 'Dê sua nota em segredo.';
+    const instruction = target && grader !== target ? `Tente adivinhar a nota que ${target} deu.` : pairsMode ? 'Dê sua nota em segredo. Tente pensar igual à sua dupla.' : 'Dê sua nota em segredo.';
     return (
       <GameScreen center>
         <RoundBadge round={state.round + 1} total={state.topics.length} label={`Nota ${state.turn + 1} de ${state.order.length}`} />
@@ -60,7 +63,11 @@ export default function RatingScreen() {
       {state.phase === 'intro' ? (
         <>
           <AppText align="center">
-            {target ? `${target} dá a nota primeiro, em segredo. Depois os outros tentam adivinhar.` : 'Cada um dá uma nota de 0 a 10 em segredo. Ganha ponto quem ficar perto da média.'}
+            {target
+              ? `${target} dá a nota primeiro, em segredo. Depois os outros tentam adivinhar.`
+              : pairsMode
+                ? 'Cada um dá uma nota de 0 a 10 em segredo. Dupla que der a mesma nota ganha 3 pontos, 1 de diferença ganha 1.'
+                : 'Cada um dá uma nota de 0 a 10 em segredo. Ganha ponto quem ficar perto da média.'}
           </AppText>
           <AppButton label="Começar" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
         </>
@@ -112,7 +119,7 @@ function Reveal({ state, onNext }: { state: RatingState; onNext: () => void }) {
       id: player,
       label: player === result.target ? `${player} (nota real)` : player,
       value: result.grades[player] ?? 0,
-      highlight: player === result.target || Boolean(result.gained[player])
+      highlight: player === result.target || Boolean(result.gained[player]) || Boolean(state.config.teams && result.gained[teamName(findTeam(state.config.teams, player) ?? [])])
     }));
   return (
     <>
@@ -127,8 +134,9 @@ function Reveal({ state, onNext }: { state: RatingState; onNext: () => void }) {
   );
 }
 
-function Config({ onStart }: { onStart: (config: RatingConfig) => void }) {
+function Config({ players, onStart }: { players: readonly string[]; onStart: (config: RatingConfig) => void }) {
   const [mode, setMode] = useState<RatingMode>('media');
+  const pairs = usePairs(players, 'duplas');
   const [rounds, setRounds] = useState(8);
   const [categories, setCategories] = useState<RatingCategoryId[]>(ratingCategories.map((category) => category.id));
   const toggle = (id: RatingCategoryId) =>
@@ -141,7 +149,13 @@ function Config({ onStart }: { onStart: (config: RatingConfig) => void }) {
         <AppText variant="subtitle">Modo</AppText>
         <OptionButton label="Média do grupo" description="Todos dão nota em segredo. Ponto para quem ficar perto da média." icon="people-outline" selected={mode === 'media'} onPress={() => setMode('media')} />
         <OptionButton label="Adivinhe a nota do amigo" description="Um jogador dá a nota, os outros tentam acertar. Exato vale 3, perto vale 1." icon="person-outline" selected={mode === 'amigo'} onPress={() => setMode('amigo')} />
+        {pairs.canPair ? (
+          <OptionButton label="Sintonia da dupla" description="Todos dão nota em segredo. Dupla com a mesma nota ganha 3, com 1 de diferença ganha 1." icon="people-circle-outline" selected={mode === 'dupla'} onPress={() => setMode('dupla')} />
+        ) : (
+          <AppText variant="caption">{`Sintonia da dupla a partir de ${PAIRS_MIN_PLAYERS} jogadores.`}</AppText>
+        )}
       </Card>
+      {mode === 'dupla' && pairs.canPair ? <PairsPicker fixed mode="duplas" onModeChange={() => undefined} teams={pairs.teams} onShuffle={pairs.shuffle} canPair /> : null}
       <ChoiceChips label="Rodadas" options={[5, 8, 12, 16] as const} value={rounds as 5 | 8 | 12 | 16} onChange={setRounds} />
       <Card style={styles.section}>
         <AppText variant="subtitle">Categorias</AppText>
@@ -149,7 +163,7 @@ function Config({ onStart }: { onStart: (config: RatingConfig) => void }) {
           <OptionButton key={category.id} label={category.name} description={category.description} selected={categories.includes(category.id)} onPress={() => toggle(category.id)} />
         ))}
       </Card>
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ mode, rounds, categories })} />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ mode, rounds, categories, teams: mode === 'dupla' ? pairs.teams : undefined })} />
     </GameScreen>
   );
 }

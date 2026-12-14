@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from '../components/ui';
-import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, RoundBadge, Scoreboard } from '../components/game';
+import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard } from '../components/game';
 import {
   currentIdentity,
   guessPoints,
+  turnPartners,
   turnPlayer,
   WHO_AM_I_MIN_PLAYERS,
   whoAmICategories,
@@ -18,6 +19,7 @@ import {
 import { parsePlayersParam } from '../games/players';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { usePairs } from '../hooks/usePairs';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
@@ -37,7 +39,7 @@ export default function WhoAmIScreen() {
       </GameScreen>
     );
   }
-  if (!state) return <Config onStart={match.start} />;
+  if (!state) return <Config players={players} onStart={match.start} />;
 
   const header = <AppHeader eyebrow="Celular na testa" title={NAME} icon="help-circle-outline" onBack={() => router.back()} />;
   if (state.phase === 'final') {
@@ -63,7 +65,11 @@ export default function WhoAmIScreen() {
             <AppText align="center">{`Categoria: ${identity.category}`}</AppText>
           </HighlightCard>
           <AppText align="center">{`${player}: segure o celular na testa com a tela virada para o grupo, sem olhar. Faça perguntas de sim ou não.`}</AppText>
-          <AppText align="center" variant="caption">O grupo responde e toca em "+1 pergunta" a cada pergunta feita.</AppText>
+          <AppText align="center" variant="caption">
+            {turnPartners(state).length > 0
+              ? `Só ${turnPartners(state).join(' e ')} responde (é a dupla). O grupo toca em "+1 pergunta" a cada pergunta feita.`
+              : 'O grupo responde e toca em "+1 pergunta" a cada pergunta feita.'}
+          </AppText>
           <AppButton
             label="Celular na testa, começar"
             icon="play-outline"
@@ -141,7 +147,8 @@ function Playing({ state, dispatch }: { state: WhoAmIState; dispatch: (action: P
   );
 }
 
-function Config({ onStart }: { onStart: (config: WhoAmIConfig) => void }) {
+function Config({ players, onStart }: { players: readonly string[]; onStart: (config: WhoAmIConfig) => void }) {
+  const pairs = usePairs(players);
   const [seconds, setSeconds] = useState(120);
   const [turnsPerPlayer, setTurns] = useState(1);
   const [categories, setCategories] = useState<WhoAmICategory[]>([...whoAmICategories]);
@@ -159,7 +166,15 @@ function Config({ onStart }: { onStart: (config: WhoAmIConfig) => void }) {
           ))}
         </View>
       </Card>
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ seconds, turnsPerPlayer, categories })} />
+      <PairsPicker
+        mode={pairs.mode}
+        onModeChange={pairs.setMode}
+        teams={pairs.teams}
+        onShuffle={pairs.shuffle}
+        canPair={pairs.canPair}
+        hint="Na sua vez, só a sua dupla responde às perguntas. Acertou: os pontos vão para a dupla."
+      />
+      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ seconds, turnsPerPlayer, categories, teams: pairs.activeTeams })} />
     </GameScreen>
   );
 }
