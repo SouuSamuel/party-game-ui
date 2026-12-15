@@ -169,40 +169,6 @@ export const quoteItems: Array<[C, string, [string, string, string, string]]> = 
   ['musica', 'Eu nasci há dez mil anos atrás (título de música).', ['Raul Seixas', 'Rita Lee', 'Cazuza', 'Renato Russo']]
 ];
 
-/** [category, answer, questions (correct first)] */
-export const answerItems: Array<[C, string, [string, string, string]]> = [
-  ['historia-geo', '1500', ['Em que ano os portugueses chegaram ao Brasil?', 'Em que ano o Brasil virou república?', 'Em que ano Brasília foi inaugurada?']],
-  ['historia-geo', 'Brasília', ['Qual é a capital do Brasil?', 'Qual é a maior cidade do Brasil?', 'Em que cidade foi a final da Copa de 2014?']],
-  ['historia-geo', 'Nilo', ['Qual rio atravessa o Egito?', 'Qual rio passa por Paris?', 'Qual é o rio de Londres?']],
-  ['historia-geo', 'Everest', ['Qual é a montanha mais alta do mundo?', 'Qual é o vulcão mais famoso da Itália?', 'Qual é o ponto mais alto do Brasil?']],
-  ['historia-geo', 'Rússia', ['Qual é o maior país do mundo em área?', 'Qual é o país mais populoso do mundo?', 'Em que país fica a Torre Eiffel?']],
-  ['historia-geo', '1888', ['Em que ano foi assinada a Lei Áurea?', 'Em que ano o Brasil ficou independente?', 'Em que ano terminou a Segunda Guerra Mundial?']],
-  ['esportes', '5', ['Quantas Copas do Mundo a seleção masculina do Brasil ganhou?', 'Quantos jogadores um time de vôlei tem em quadra?', 'Quantos minutos dura cada tempo de um jogo de futebol?']],
-  ['esportes', '11', ['Quantos jogadores cada time de futebol tem em campo?', 'Quantos jogadores um time de basquete tem em quadra?', 'Quantos sets pode ter, no máximo, uma partida de vôlei?']],
-  ['esportes', 'Ayrton Senna', ['Qual brasileiro foi tricampeão mundial de Fórmula 1?', 'Quem foi o primeiro brasileiro campeão de Fórmula 1?', 'Quem é o maior artilheiro da história da seleção brasileira?']],
-  ['musica', 'Freddie Mercury', ['Quem era o vocalista do Queen?', 'Quem era o baterista dos Beatles?', 'Quem gravou o álbum "Thriller"?']],
-  ['musica', 'Seis', ['Quantas cordas tem um violão comum?', 'Quantas teclas tem um piano padrão?', 'Quantos integrantes tinham os Beatles?']],
-  ['filmes', 'Hogwarts', ['Qual é a escola de magia de Harry Potter?', 'Onde mora o Shrek?', 'Qual é a cidade do Batman?']],
-  ['filmes', 'Gotham', ['Qual é a cidade do Batman?', 'Onde mora o Superman?', 'Qual é a escola de magia de Harry Potter?']],
-  ['filmes', 'Ogro', ['O que é o Shrek?', 'O que é o Stitch?', 'O que é o Groot?']],
-  ['animes-games', 'Hokage', ['Qual título o Naruto sonha em conquistar?', 'Como se chama o navio do Luffy?', 'Qual é o golpe mais famoso do Goku?']],
-  ['animes-games', 'Elétrico', ['De que tipo é o Pikachu?', 'De que tipo é o Charmander?', 'De que tipo é o Squirtle?']],
-  ['animes-games', 'Princesa Peach', ['Quem o Mario costuma salvar?', 'Quem o Link costuma salvar?', 'Quem é o irmão do Mario?']],
-  ['cultura-pop', 'Krypton', ['De que planeta veio o Superman?', 'De que planeta veio o Groot?', 'De que planeta é o Darth Vader?']],
-  ['cultura-pop', 'Abacaxi', ['Onde mora o Bob Esponja?', 'Debaixo do que mora o Patrick Estrela?', 'Qual é a fruta preferida da Magali?']],
-  ['cultura-pop', 'Sansão', ['Como se chama o coelho da Mônica?', 'Como se chama o cachorro do Cebolinha?', 'Como se chama o gato da Magali?']],
-  ['gerais', '366', ['Quantos dias tem um ano bissexto?', 'Quantos dias tem um ano comum?', 'Quantas horas tem uma semana?']],
-  ['gerais', '168', ['Quantas horas tem uma semana?', 'Quantos minutos tem um dia?', 'Quantos dias tem um ano bissexto?']],
-  ['gerais', 'Sete', ['Quantas cores tem o arco-íris na divisão tradicional?', 'Quantos lados tem um hexágono?', 'Quantos dias tem um fim de semana?']],
-  ['ciencia-natureza', 'Mamífero', ['O que é a baleia?', 'O que é o tubarão?', 'O que é a aranha?']],
-  ['ciencia-natureza', '100 °C', ['A que temperatura a água ferve ao nível do mar?', 'A que temperatura a água congela?', 'Qual é a temperatura normal do corpo humano?']],
-  ['ciencia-natureza', 'Oito', ['Quantos braços tem um polvo?', 'Quantas patas tem um inseto?', 'Quantos lados tem um hexágono?']],
-  ['ciencia-natureza', 'Júpiter', ['Qual é o maior planeta do Sistema Solar?', 'Qual é o planeta mais próximo do Sol?', 'Qual é o planeta vermelho?']],
-  ['ciencia-natureza', 'Fotossíntese', ['Como as plantas produzem o próprio alimento usando luz?', 'Como se chama a troca de pele das cobras?', 'Como se chama a transformação da lagarta em borboleta?']],
-  ['raciocinio', '3', ['Quanto é metade de 2 mais 2?', 'Quanto é o dobro de 2 menos 2?', 'Quantos lados tem um quadrado?']],
-  ['raciocinio', 'Quarta-feira', ['Se hoje é segunda, que dia é depois de amanhã?', 'Se hoje é domingo, que dia é amanhã?', 'Que dia vem antes de terça?']]
-];
-
 /** Themes for "Quem Falta?": the game shows some items, hides one and asks which disappeared. */
 export const missingPools: Array<{ id: string; category: C; theme: string; items: string[] }> = [
   { id: 'frutas', category: 'gerais', theme: 'Frutas', items: ['Banana', 'Maçã', 'Uva', 'Laranja', 'Manga', 'Abacaxi', 'Morango', 'Melancia', 'Pera', 'Kiwi', 'Mamão', 'Limão'] },

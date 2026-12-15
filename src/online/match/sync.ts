@@ -168,6 +168,7 @@ export const ENGINE_ONLINE_GAMES: readonly GameId[] = [
   'historia-maluca',
   'imagem-misteriosa',
   'complete-a-musica',
+  'respostas-sem-perguntas',
 ];
 
 export function isEngineOnlineGame(gameId: GameId) {

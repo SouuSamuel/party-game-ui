@@ -24,6 +24,7 @@ export const gameArt: Record<GameId, ImageSourcePropType> = {
   'historia-maluca': require('../../assets/games/historia-maluca.png'),
   'imagem-misteriosa': require('../../assets/games/imagem-misteriosa.png'),
   'complete-a-musica': require('../../assets/games/complete-a-musica.png'),
+  'respostas-sem-perguntas': require('../../assets/games/respostas-sem-perguntas.png'),
 };
 
 export function getGameArt(gameId: GameId): ImageSourcePropType {

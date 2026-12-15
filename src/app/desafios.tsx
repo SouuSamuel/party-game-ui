@@ -124,11 +124,9 @@ function Question({ state, question, onReveal }: { state: QuizState; question: Q
     <>
       {endsAt ? <CountdownBar secondsLeft={left} total={seconds} endsAt={endsAt} /> : null}
       <Card style={styles.prompt}>
-        {question.type === 'answer' ? <AppText variant="eyebrow" align="center">A resposta é</AppText> : null}
         <AppText variant="title" align="center">
           {question.prompt}
         </AppText>
-        {question.type === 'answer' ? <AppText variant="caption" align="center">Qual é a pergunta?</AppText> : null}
       </Card>
       {question.type === 'missing' ? (
         <>

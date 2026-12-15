@@ -508,7 +508,37 @@ export const gameRegistry: GameDefinition[] = [
       rounds: true,
       duration: true
     }
-  }
+  },
+  {
+    id: 'respostas-sem-perguntas',
+    name: 'Respostas sem Perguntas',
+    shortName: 'Sem Perguntas',
+    description: 'Uma pergunta escondida palavra por palavra. Abra uma, chute a resposta e ganhe mais pontos quanto antes acertar.',
+    icon: 'help-circle-outline',
+    emoji: '',
+    color: '#0E8A6A',
+    gradient: ['#0E8A6A', '#2563EB'],
+    minPlayers: 2,
+    maxPlayers: 16,
+    setupRoute: '/setup',
+    playRoute: '/respostas-sem-perguntas',
+    status: 'beta',
+    section: 'desafios',
+    supportsLocal: true,
+    supportsOnline: true,
+    rules: [
+      'O app esconde uma pergunta: cada palavra vira um quadradinho numerado. A pontuação (vírgula, interrogação) aparece.',
+      'Na sua vez, toque num número para abrir uma palavra e chute a resposta da pergunta.',
+      'Acertou: ganha tantos pontos quantas palavras ainda estão escondidas. Errou: a vez passa para o próximo.',
+      'Com apresentador, ele vê a resposta, confere o chute falado e não joga. Sem apresentador, o chute é digitado e o app confere.',
+      'Cada rodada começa com um jogador diferente. A última rodada vale o dobro.',
+      'Opcional: chutar sem abrir palavra vale mais, mas errar tira 3 pontos.'
+    ],
+    config: {
+      players: true,
+      rounds: true
+    }
+  },
 ];
 
 export const gameSections: Array<{ id: GameDefinition['section']; title: string; description: string }> = [

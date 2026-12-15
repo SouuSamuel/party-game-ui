@@ -92,7 +92,7 @@ test('quiz flow: reveal, mark, score once, missing item', () => {
 });
 
 test('quiz options keep the right answer after shuffling', () => {
-  const state = quizModule.createInitialState({ rounds: 30, types: ['quote', 'answer', 'odd'], categories: [], seconds: 0 }, players, { random: seeded(5) });
+  const state = quizModule.createInitialState({ rounds: 30, types: ['quote', 'odd'], categories: [], seconds: 0 }, players, { random: seeded(5) });
   for (const question of state.questions) {
     const original = quizStaticQuestions.find((item) => item.id === question.id);
     ok(original, 'Question must exist in bank.');

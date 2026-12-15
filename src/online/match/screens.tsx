@@ -12,6 +12,7 @@ import DoubtScreen from '../../app/duvido';
 import StoryScreen from '../../app/historia-maluca';
 import MysteryImageScreen from '../../app/imagem-misteriosa';
 import SongScreen from '../../app/complete-a-musica';
+import HiddenQuestionScreen from '../../app/respostas-sem-perguntas';
 
 /** The same screens used on one phone; online they run inside OnlineMatchProvider. */
 export const onlineMatchScreens: Partial<Record<GameId, ComponentType>> = {
@@ -27,4 +28,5 @@ export const onlineMatchScreens: Partial<Record<GameId, ComponentType>> = {
   'historia-maluca': StoryScreen,
   'imagem-misteriosa': MysteryImageScreen,
   'complete-a-musica': SongScreen,
+  'respostas-sem-perguntas': HiddenQuestionScreen,
 };

@@ -1,20 +1,19 @@
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, shuffleWith, type GameModule, type RandomSource } from '../engine/types';
 import type { ChallengeCategoryId } from './categories';
-import { answerItems, missingPools, oddOneOutItems, quoteItems, trueFalseItems } from './content';
+import { missingPools, oddOneOutItems, quoteItems, trueFalseItems } from './content';
 
 /**
  * "Desafios": quiz in presenter mode for one phone.
  * The phone shows the question, the group answers out loud, the phone reveals the answer
  * and whoever holds it taps the players who got it right (+1 each).
  */
-export type QuizType = 'tf' | 'odd' | 'quote' | 'answer' | 'missing';
+export type QuizType = 'tf' | 'odd' | 'quote' | 'missing';
 
 export const quizTypes: Array<{ id: QuizType; name: string; description: string }> = [
   { id: 'tf', name: 'Verdadeiro ou falso', description: 'Uma afirmação curiosa: é verdade ou mentira?' },
   { id: 'odd', name: 'Qual não combina?', description: 'Quatro itens, um não pertence ao grupo.' },
   { id: 'quote', name: 'De quem é essa frase?', description: 'Frases famosas de filmes, TV, games e história.' },
-  { id: 'answer', name: 'Respostas sem perguntas', description: 'O app mostra a resposta. Qual é a pergunta?' },
   { id: 'missing', name: 'Quem falta?', description: 'Memorize a lista. Depois descubra o que sumiu.' }
 ];
 
@@ -76,14 +75,6 @@ function staticQuestions(): QuizQuestion[] {
       category,
       prompt: `"${quote}"`,
       options: [...options],
-      answer: 0
-    })),
-    ...answerItems.map(([category, answer, questions], index) => ({
-      id: `answer-${index + 1}`,
-      type: 'answer' as const,
-      category,
-      prompt: answer,
-      options: [...questions],
       answer: 0
     }))
   ];

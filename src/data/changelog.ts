@@ -4,6 +4,16 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Jogo novo: Respostas sem Perguntas',
+    items: [
+      'A pergunta fica escondida em quadradinhos numerados. Na sua vez, abra uma palavra e chute a resposta.',
+      'Quanto menos palavras abertas, mais pontos. A última rodada vale o dobro.',
+      'Jogue com apresentador (chute falado) ou sem (chute digitado e o app confere).',
+      'Opcional: chutar sem abrir nenhuma palavra vale mais, mas errar tira 3 pontos.',
+      'O antigo modo Respostas sem Perguntas saiu do Desafios e virou este jogo.'
+    ]
+  },
+  {
     title: 'App mais leve e animado',
     items: [
       'Tocar num jogo faz o card crescer e virar a tela do jogo.',
