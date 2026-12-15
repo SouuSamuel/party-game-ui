@@ -1,13 +1,23 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameModule } from '../games/engine/types';
+import { useOnlineMatch, type OnlineMatchValue } from '../online/match/OnlineMatchContext';
+import { dispatchMutation, parseJson, playAgainMutation, resetMutation, startMutation } from '../online/match/sync';
 
 /**
- * Local (one phone) transport for a game module: keeps the match state on this phone
- * and applies actions with the module's pure rules. `start` and `playAgain` reuse the
- * module's content tracking so a new match avoids prompts already played.
- * `start` can take other participants than the roster, e.g. pair names in pairs mode.
+ * Match transport for a game module. On one phone it keeps the state here and applies actions
+ * with the module's pure rules. Inside an online room (OnlineMatchProvider) the same API reads
+ * the shared match and sends each action to the room, so game screens work unchanged online.
+ * `start` and `playAgain` reuse the module's content tracking so a new match avoids prompts
+ * already played. `start` can take other participants than the roster, e.g. pair names.
  */
 export function useLocalMatch<TState, TAction, TConfig>(module: GameModule<TState, TAction, TConfig>, players: readonly string[]) {
+  const online = useOnlineMatch();
+  const local = useOnePhoneMatch(module, players);
+  const synced = useSyncedMatch(online, module, players);
+  return online ? synced : local;
+}
+
+function useOnePhoneMatch<TState, TAction, TConfig>(module: GameModule<TState, TAction, TConfig>, players: readonly string[]) {
   const [state, setState] = useState<TState>();
   const [config, setConfig] = useState<TConfig>();
   const [usedIds, setUsedIds] = useState<string[]>([]);
@@ -41,6 +51,42 @@ export function useLocalMatch<TState, TAction, TConfig>(module: GameModule<TStat
     if (state !== undefined) setUsedIds((current) => [...current, ...(module.usedContentIds?.(state) ?? [])]);
     setState(undefined);
   }, [module, state]);
+
+  return { state, config, start, dispatch, playAgain, reset, finished: state !== undefined && module.isFinished(state) };
+}
+
+function useSyncedMatch<TState, TAction, TConfig>(online: OnlineMatchValue | null, module: GameModule<TState, TAction, TConfig>, players: readonly string[]) {
+  const stateJson = online?.match.stateJson ?? null;
+  const configJson = online?.match.configJson ?? null;
+  const state = useMemo(() => parseJson<TState>(stateJson), [stateJson]);
+  const config = useMemo(() => parseJson<TConfig>(configJson), [configJson]);
+  const registerTurn = online?.registerTurn;
+
+  useEffect(() => {
+    if (!registerTurn) return undefined;
+    registerTurn(module.turn as never);
+    return () => registerTurn(undefined);
+  }, [module, registerTurn]);
+
+  const start = useCallback(
+    (nextConfig: TConfig, units: readonly string[] = players) => {
+      if (!online?.isHost) return;
+      online.mutate(startMutation(module, nextConfig, units));
+    },
+    [module, online, players]
+  );
+
+  const dispatch = useCallback(
+    (action: TAction) => {
+      if (!online) return;
+      if (!online.canAct) return online.notifyBlocked();
+      online.mutate(dispatchMutation(module, action));
+    },
+    [module, online]
+  );
+
+  const playAgain = useCallback(() => online?.mutate(playAgainMutation(module)), [module, online]);
+  const reset = useCallback(() => online?.mutate(resetMutation(module)), [module, online]);
 
   return { state, config, start, dispatch, playAgain, reset, finished: state !== undefined && module.isFinished(state) };
 }

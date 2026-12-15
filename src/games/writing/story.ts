@@ -56,5 +56,9 @@ export const storyModule: GameModule<StoryState, StoryAction, StoryConfig> = {
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) =>
+    state.phase === 'handoff' || state.phase === 'write'
+      ? { actors: [storyAuthor(state)], hiddenFrom: 'non-actors', waitText: 'A história só aparece no final.' }
+      : undefined,
   usedContentIds: (state) => [state.opener.id]
 };

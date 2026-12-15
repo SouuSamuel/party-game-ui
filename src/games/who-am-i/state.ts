@@ -107,6 +107,14 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) => {
+    const player = turnPlayer(state);
+    if (state.phase === 'intro') return { actors: [player] };
+    if (state.phase !== 'playing') return undefined;
+    const partners = turnPartners(state);
+    const judges = partners.length > 0 ? partners : state.players.filter((other) => other !== player);
+    return { actors: judges, hiddenFrom: [player], waitTitle: 'Você é o mistério!', waitText: 'Faça perguntas de sim ou não em voz alta. O grupo vê quem você é e marca as perguntas.' };
+  },
   usedContentIds: (state) => state.identities.slice(0, state.turn + 1).map((identity) => identity.id)
 };
 

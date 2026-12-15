@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSyncedChoice } from '../online/match/OnlineMatchContext';
 import { router } from 'expo-router';
 import { AppHeader, AppText, Card, GameScreen, OptionButton } from '../components/ui';
 import { EmojiGuessScreen } from '../components/EmojiGuessGame';
@@ -9,7 +9,7 @@ import { getGameArt } from '../games/art';
 type MusicMode = 'emoji' | 'som';
 
 export default function SongScreen() {
-  const [mode, setMode] = useState<MusicMode>();
+  const [mode, setMode] = useSyncedChoice<MusicMode>('musica-modo');
   const back = () => setMode(undefined);
 
   if (mode === 'emoji') {

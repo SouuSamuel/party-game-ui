@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from '../components/ui';
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard } from '../components/game';
@@ -16,7 +16,8 @@ import {
   type WhoAmIConfig,
   type WhoAmIState
 } from '../games/who-am-i/state';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
+import { useOnlineSeat } from '../online/match/OnlineMatchContext';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
@@ -28,8 +29,8 @@ import { getGameArt } from '../games/art';
 const NAME = 'Quem Sou Eu?';
 
 export default function WhoAmIScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
+  const online = Boolean(useOnlineSeat());
   const match = useLocalMatch(whoAmIModule, players);
   const { state } = match;
 
@@ -65,14 +66,18 @@ export default function WhoAmIScreen() {
           <HighlightCard label="Agora é a vez de" value={player}>
             <AppText align="center">{`Categoria: ${identity.category}`}</AppText>
           </HighlightCard>
-          <AppText align="center">{`${player}: segure o celular na testa com a tela virada para o grupo, sem olhar. Faça perguntas de sim ou não.`}</AppText>
+          <AppText align="center">
+            {online
+              ? `${player}: o grupo vai ver quem você é na tela deles, você não. Faça perguntas de sim ou não.`
+              : `${player}: segure o celular na testa com a tela virada para o grupo, sem olhar. Faça perguntas de sim ou não.`}
+          </AppText>
           <AppText align="center" variant="caption">
             {turnPartners(state).length > 0
               ? `Só ${turnPartners(state).join(' e ')} responde (é a dupla). O grupo toca em "+1 pergunta" a cada pergunta feita.`
               : 'O grupo responde e toca em "+1 pergunta" a cada pergunta feita.'}
           </AppText>
           <AppButton
-            label="Celular na testa, começar"
+            label={online ? 'Começar' : 'Celular na testa, começar'}
             icon="play-outline"
             onPress={() => {
               void playSoundEffect('start');

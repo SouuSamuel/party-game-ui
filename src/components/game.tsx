@@ -7,6 +7,8 @@ import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
 import type { RankingRow } from '../games/engine/scoreboard';
+import { isInUnit } from '../games/engine/types';
+import { useOnlineSeat } from '../online/match/OnlineMatchContext';
 import { PAIRS_MIN_PLAYERS, teamName, type PlayMode } from '../games/engine/teams';
 
 /**
@@ -18,6 +20,28 @@ import { PAIRS_MIN_PLAYERS, teamName, type PlayMode } from '../games/engine/team
 /** "Hand the phone to X" screen used whenever a game needs a private moment. */
 export function PassPhoneCard({ playerName, instruction, actionLabel = 'Sou eu, mostrar', onReady }: { playerName: string; instruction?: string; actionLabel?: string; onReady: () => void }) {
   const { colors } = useAppTheme();
+  const seat = useOnlineSeat();
+  const mine = Boolean(seat && isInUnit(playerName, seat.myName));
+
+  // Online each player has their own phone: no need to pass it, go straight to the secret step.
+  useEffect(() => {
+    if (mine) onReady();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mine, playerName]);
+
+  if (seat) {
+    return (
+      <Card style={styles.pass}>
+        <AppText variant="eyebrow" align="center">
+          {mine ? 'Sua vez' : 'Vez de'}
+        </AppText>
+        <AppText variant="display" align="center">
+          {playerName}
+        </AppText>
+      </Card>
+    );
+  }
+
   return (
     <Card style={styles.pass}>
       <View style={[styles.passIcon, { backgroundColor: colors.accentSoft }]}>

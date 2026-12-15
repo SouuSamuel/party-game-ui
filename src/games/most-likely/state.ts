@@ -138,6 +138,12 @@ export const mostLikelyModule: GameModule<MostLikelyState, MostLikelyAction, Mos
     }
   },
 
+  turn(state) {
+    const voter = currentVoter(state);
+    if ((state.phase === 'handoff' || state.phase === 'vote') && voter) return { actors: [voter], hiddenFrom: 'non-actors', waitText: 'O voto é secreto.' };
+    return undefined;
+  },
+
   isFinished(state) {
     return state.phase === 'final';
   },

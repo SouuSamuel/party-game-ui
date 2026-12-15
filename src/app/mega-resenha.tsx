@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, RoundBadge, Scoreboard } from '../components/game';
 import { CLUE_MIN_PLAYERS, clueModule, clueRanking, currentCard, turnExplainer, turnPoints, turnTeam, type ClueConfig, type ClueMode, type ClueState } from '../games/clue/state';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing } from '../styles/theme';
@@ -16,8 +16,7 @@ const NAME = 'Mega Resenha';
 const modeLabels: Record<ClueMode, string> = { livre: 'Livre', proibida: 'Palavra Proibida', cinco: 'Descreva em 5' };
 
 export default function ClueScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(clueModule, players);
   const { state } = match;
 

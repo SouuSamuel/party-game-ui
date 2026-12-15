@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, GameScreen, HighlightCard } from '../components/ui';
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard, Stepper } from '../components/game';
 import { callerOf, currentTurnPlayer, DOUBT_MIN_PLAYERS, performerOf, doubtModule, doubtRanking, type DoubtAction, type DoubtConfig, type DoubtState } from '../games/writing/doubt';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
@@ -16,8 +16,7 @@ import { getGameArt } from '../games/art';
 const NAME = 'Desafio do Duvido';
 
 export default function DoubtScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(doubtModule, players);
   const { state } = match;
 

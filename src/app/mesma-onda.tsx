@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, TextField } from '../components/ui';
 import { ChoiceChips, FinalPanel, NotEnoughPlayers, PairsPicker, PassPhoneCard, RoundBadge, Scoreboard } from '../components/game';
 import { groupAnswers, normalizeAnswer, WAVE_MIN_PLAYERS, waveModule, waveRanking, type WaveConfig, type WaveState } from '../games/writing/wave';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
 import { teamName } from '../games/engine/teams';
@@ -16,8 +16,7 @@ import { getGameArt } from '../games/art';
 const NAME = 'Mesma Onda';
 
 export default function WaveScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(waveModule, players);
   const { state } = match;
 

@@ -106,6 +106,10 @@ export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) =>
+    (state.phase === 'handoff' || state.phase === 'write') && state.players[state.turn]
+      ? { actors: [state.players[state.turn]], hiddenFrom: 'non-actors', waitText: 'Cada um escreve em segredo.' }
+      : undefined,
   usedContentIds: (state) => state.prompts.map((prompt) => prompt.id)
 };
 

@@ -12,7 +12,7 @@ Checklist para colocar um jogo novo no GroupGames sem esquecer nada.
    - `setupRoute: '/setup'` para usar a lista de jogadores compartilhada, ou a rota do próprio jogo se ele tiver setup próprio (como a Mímica);
    - `playRoute`: a rota da tela do jogo (ex.: `'/verdade'` para `src/app/verdade.tsx`);
    - `status: 'ready'` (ou `'beta'` para mostrar a etiqueta Beta, `'planned'` para esconder do menu);
-   - `supportsLocal: true` e `supportsOnline: false` até existir o modo online;
+   - `supportsLocal: true` e `supportsOnline: true` (jogos do motor funcionam online, ver seção 6);
    - `validatePlayers` só se o jogo tiver regra extra (ex.: número par de jogadores).
 
 3. **Arte do jogo** (obrigatório, o teste `game-art` confere): desenhe um SVG 320x240 no mesmo estilo das outras artes em `assets/games/src/` (fundo na cor do jogo, formas chapadas e grossas, só creme `#FFF3DF`, tinta `#15171E` e amarelo `#FFD23F` de apoio; sem texto além de letras ou números grandes). Exporte como PNG 640x480 em `assets/games/<id>.png` e adicione a linha em `src/games/art.ts`. Nada de emoji ou imagem baixada da internet.
@@ -55,7 +55,7 @@ O teste `tests/game-registry.test.ts` falha se o jogo estiver sem tela, sem regr
 
 ## 6. Online (depois)
 
-Para ter modo online: crie `src/games/<jogo>/onlineAdapter.ts`, registre em `src/games/online/registry.ts` e mude `supportsOnline` para `true`.
+Jogos do motor (`GameModule`) ja funcionam online com a mesma tela: adicione o id em `ENGINE_ONLINE_GAMES` (`src/online/match/sync.ts`), a tela em `src/online/match/screens.tsx`, use `useGamePlayers()` em vez do parametro `players` e, se o jogo tiver vez ou segredo, escreva `turn(state)` no modulo. Detalhes em `docs/online-multiplayer.md`.
 
 ## 4. Jogos novos com o motor compartilhado (recomendado)
 

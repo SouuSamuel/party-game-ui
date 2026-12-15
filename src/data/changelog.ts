@@ -4,6 +4,16 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Jogar online',
+    items: [
+      'Todos os jogos agora funcionam online: cada um joga no próprio celular.',
+      'Crie uma sala, passe o código e o anfitrião escolhe o jogo.',
+      'Votos, notas e segredos aparecem só no celular de quem está na vez.',
+      'Se alguém sair, dá para jogar no lugar dele; se o anfitrião sumir, outro assume.',
+      'No Complete a Música (som), o trecho toca em todos os celulares.'
+    ]
+  },
+  {
     title: 'Visual novo',
     items: [
       'App todo de cara nova: fundo escuro, fontes novas e uma cor de destaque.',

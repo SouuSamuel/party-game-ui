@@ -86,6 +86,10 @@ export const rankingModule: GameModule<RankingState, RankingAction, RankingConfi
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) =>
+    (state.phase === 'handoff' || state.phase === 'order') && state.players[state.turn]
+      ? { actors: [state.players[state.turn]], hiddenFrom: 'non-actors', waitText: 'Cada um monta a ordem em segredo.' }
+      : undefined,
   usedContentIds: (state) => state.rounds.map((round) => round.set.id)
 };
 

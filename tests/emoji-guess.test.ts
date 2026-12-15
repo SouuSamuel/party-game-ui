@@ -56,10 +56,10 @@ test('trios keep everyone in a group', () => {
   equal(groupUp(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], 3).map((team) => team.length).join(','), '3,3,2');
 });
 
-test('new emoji games are registered offline', () => {
+test('new emoji games are registered offline and online', () => {
   for (const id of ['imagem-misteriosa', 'complete-a-musica']) {
     const game = gameRegistry.find((item) => item.id === id);
-    ok(game && game.supportsLocal && !game.supportsOnline, `${id} must be a local game.`);
+    ok(game && game.supportsLocal && game.supportsOnline, `${id} must be playable on one phone and online.`);
   }
 });
 

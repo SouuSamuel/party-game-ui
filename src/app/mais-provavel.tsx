@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, EmptyState, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { PassPhoneCard, Podium, ResultBars, RoundBadge, Scoreboard } from '../components/game';
@@ -16,7 +16,7 @@ import {
   type MostLikelyMode,
   type MostLikelyState
 } from '../games/most-likely/state';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
@@ -29,8 +29,7 @@ function joinNames(names: string[]) {
 }
 
 export default function MostLikelyScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(mostLikelyModule, players);
   const { state } = match;
 

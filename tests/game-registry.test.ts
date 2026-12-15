@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isEngineOnlineGame } from '../src/online/match/sync';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gameRegistry, getGameById, isGameId, validateGamePlayers } from '../src/games/registry';
@@ -33,7 +34,7 @@ test('every game is complete enough to show and play', () => {
     ok(/^#[0-9A-Fa-f]{6}$/.test(game.color), `${game.id} color must be a #RRGGBB hex.`);
     ok(existsSync(routeFile(game.playRoute)), `${game.id} playRoute ${game.playRoute} has no screen in src/app.`);
     if (game.setupRoute !== '/setup') ok(existsSync(routeFile(game.setupRoute)), `${game.id} setupRoute has no screen.`);
-    if (game.supportsOnline) ok(hasOnlineGameAdapter(game.id), `${game.id} supportsOnline but has no online adapter.`);
+    if (game.supportsOnline) ok(hasOnlineGameAdapter(game.id) || isEngineOnlineGame(game.id), `${game.id} supportsOnline but has no online mode.`);
   }
 });
 

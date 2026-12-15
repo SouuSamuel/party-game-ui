@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, GameScreen, TextField } from '../components/ui';
 import { ChoiceChips, NotEnoughPlayers, PassPhoneCard, RoundBadge } from '../components/game';
 import { lastLine, STORY_MIN_PLAYERS, storyAuthor, storyModule, type StoryConfig, type StoryState } from '../games/writing/story';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
@@ -13,8 +13,7 @@ import { getGameArt } from '../games/art';
 const NAME = 'História Maluca';
 
 export default function StoryScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(storyModule, players);
   const { state } = match;
 

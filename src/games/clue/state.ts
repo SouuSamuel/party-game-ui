@@ -110,6 +110,13 @@ export const clueModule: GameModule<ClueState, ClueAction, ClueConfig> = {
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) => {
+    if (state.phase !== 'intro' && state.phase !== 'playing') return undefined;
+    const explainer = turnExplainer(state);
+    if (state.phase === 'intro') return { actors: [explainer] };
+    const guessers = turnTeam(state).members.filter((member) => member !== explainer);
+    return { actors: [explainer], hiddenFrom: guessers, waitTitle: 'Adivinhe!', waitText: `${explainer} está explicando a palavra para o seu time.` };
+  },
   usedContentIds: (state) => state.deck.slice(0, state.cardIndex).map((card) => card.id)
 };
 

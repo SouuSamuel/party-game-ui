@@ -32,7 +32,8 @@ service cloud.firestore {
         'endedAt',
         'hostUid',
         'gameState',
-        'gameConfig'
+        'gameConfig',
+        'match'
       ]);
     }
 
@@ -88,7 +89,9 @@ service cloud.firestore {
       }
 
       match /privateStates/{uid} {
-        allow read: if signedIn() && uid == request.auth.uid && isParticipant(roomId);
+        // Every player's phone applies game actions (there is no server), so players in the room
+        // can read these. The app only shows each player their own.
+        allow read: if isParticipant(roomId);
         allow create, update: if isParticipant(roomId)
           && request.resource.data.keys().hasOnly(['state', 'updatedAt']);
         allow delete: if false;

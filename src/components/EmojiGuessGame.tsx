@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from './ui';
@@ -7,7 +7,7 @@ import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PairsPicker, R
 import { EMOJI_GUESS_MIN_PLAYERS, emojiGuessRanking, guessPoints, STEAL_POINTS, turnOf, type EmojiGuessAction, type EmojiGuessConfig, type EmojiGuessState } from '../games/emoji-guess/state';
 import type { GameModule } from '../games/engine/types';
 import { teamName } from '../games/engine/teams';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
@@ -32,8 +32,7 @@ export type EmojiGuessScreenProps = {
 
 /** Full screen for an emoji guessing game: setup (solo/duplas/trios), turns, hints, steals and final ranking. */
 export function EmojiGuessScreen(props: EmojiGuessScreenProps) {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(props.module, players);
   const { state } = match;
 

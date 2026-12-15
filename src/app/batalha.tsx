@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from '../components/ui';
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, RoundBadge, Scoreboard, Stepper, PairsPicker } from '../components/game';
 import { BATTLE_MIN_PLAYERS, battleModule, battleRanking, REPEATED_POINTS, tallyPoints, UNIQUE_POINTS, type BattleConfig, type BattleState, type BattleTally } from '../games/writing/battle';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
@@ -17,8 +17,7 @@ import { getGameArt } from '../games/art';
 const NAME = 'Batalha de Categorias';
 
 export default function BattleScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(battleModule, players);
   const { state } = match;
 

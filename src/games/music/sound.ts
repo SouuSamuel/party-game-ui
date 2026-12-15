@@ -78,6 +78,7 @@ export const soundModule: GameModule<SoundState, SoundAction, SoundConfig> = {
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) => (state.phase === 'listen' ? { actors: [soundTurn(state)] } : undefined),
   usedContentIds: (state) => state.rounds.map((round) => round.track.id)
 };
 

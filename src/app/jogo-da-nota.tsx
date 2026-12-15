@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, ResultBars, RoundBadge, Scoreboard, PairsPicker } from '../components/game';
 import { ratingCategories, type RatingCategoryId } from '../games/rating/content';
 import { currentGrader, RATING_MIN_PLAYERS, ratingModule, ratingRanking, roundTarget, type RatingConfig, type RatingMode, type RatingState } from '../games/rating/state';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
 import { findTeam, PAIRS_MIN_PLAYERS, teamName } from '../games/engine/teams';
@@ -17,8 +17,7 @@ import { getGameArt } from '../games/art';
 const NAME = 'Jogo da Nota';
 
 export default function RatingScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(ratingModule, players);
   const { state } = match;
 

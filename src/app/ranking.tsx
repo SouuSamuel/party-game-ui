@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, OptionButton } from '../components/ui';
 import { ChoiceChips, FinalPanel, NotEnoughPlayers, PassPhoneCard, RoundBadge, Scoreboard, PairsPicker } from '../components/game';
 import { challengeCategories, type ChallengeCategoryId } from '../games/quiz/categories';
 import { PERFECT_BONUS, RANKING_MIN_PLAYERS, rankingModule, rankingRanking, type RankingConfig, type RankingState } from '../games/ranking/state';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
 import { teamName } from '../games/engine/teams';
@@ -17,8 +17,7 @@ import { getGameArt } from '../games/art';
 const NAME = 'Ranking Impossível';
 
 export default function RankingScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(rankingModule, players);
   const { state } = match;
 

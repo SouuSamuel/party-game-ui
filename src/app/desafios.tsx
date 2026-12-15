@@ -6,7 +6,7 @@ import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, OptionButton } f
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PlayerChecklist, RoundBadge, PairsPicker } from '../components/game';
 import { challengeCategories, type ChallengeCategoryId } from '../games/quiz/categories';
 import { answerText, currentQuestion, QUIZ_MIN_PLAYERS, quizModule, quizRanking, quizTypes, type QuizConfig, type QuizQuestion, type QuizState, type QuizType } from '../games/quiz/state';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
@@ -20,8 +20,7 @@ const NAME = 'Desafios';
 const MEMORIZE_SECONDS = 8;
 
 export default function QuizScreen() {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(quizModule, players);
   const { state } = match;
 

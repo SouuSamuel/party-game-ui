@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, signInAnonymously, type Auth, type User } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, signInAnonymously, type Auth, type User } from 'firebase/auth';
+import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
 
 export type FirebaseClient = {
   app: FirebaseApp;
@@ -35,12 +35,17 @@ export function getFirebaseClient(): FirebaseClient {
   }
 
   const config = readFirebaseConfig();
-  const app = getApps().length > 0 ? getApps()[0] : initializeApp(config);
-  return {
-    app,
-    auth: getAuth(app),
-    db: getFirestore(app),
-  };
+  const fresh = getApps().length === 0;
+  const app = fresh ? initializeApp(config) : getApps()[0];
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  // Development only: EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 points the app at the local Firebase emulators.
+  const emulatorHost = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST;
+  if (fresh && emulatorHost) {
+    connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
+    connectFirestoreEmulator(db, emulatorHost, 8080);
+  }
+  return { app, auth, db };
 }
 
 export async function getAnonymousIdentity(): Promise<OnlineIdentity> {

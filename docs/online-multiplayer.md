@@ -12,13 +12,23 @@ Este guia cobre a configuracao manual e a arquitetura do multiplayer online com 
 - `rooms/{roomId}/privateStates/{uid}` guarda informacoes privadas do jogador, como palavra, papel ou nota.
 - `rooms/{roomId}/actions/{actionId}` registra actions processadas para idempotencia.
 
-Para adicionar um jogo novo:
+### Jogos do motor compartilhado (12 jogos novos)
 
-1. Crie ou isole as regras locais do jogo.
-2. Implemente um adaptador online em `src/games/<jogo>/onlineAdapter.ts`.
-3. Registre o adaptador em `src/games/online/registry.ts`.
-4. Registre metadados em `src/games/registry.ts`.
-5. Adicione apenas a UI especifica em `src/app/online-game.tsx` ou extraia um componente dedicado.
+Os jogos feitos com `GameModule` (Quem e Mais Provavel, Jogo da Nota, Desafios, Ranking, Mega Resenha, Quem Sou Eu, Batalha, Mesma Onda, Duvido, Historia Maluca, Imagem Misteriosa, Complete a Musica) jogam online com **as mesmas telas** do modo de um celular:
+
+- `rooms/{roomId}.match` guarda a partida inteira (estado em JSON, configuracao, quem joga, conteudo ja usado). Ver `src/online/match/sync.ts`.
+- `useLocalMatch` detecta o `OnlineMatchProvider` e, em vez de guardar o estado no celular, aplica cada acao numa transacao do Firestore. Qualquer celular da sala aplica as regras puras do jogo; nao existe "servidor" e nada trava se o celular do anfitriao dormir.
+- Toque duplo em dois celulares (ex.: "Proxima rodada" ao mesmo tempo) so avanca uma vez: a acao leva a versao que o jogador viu (`seq`) e e recusada se outra pessoa mudou a partida antes. Toques rapidos do mesmo jogador passam.
+- Cada modulo pode ter `turn(state)`: quem age agora (`actors`) e quem nao pode ver a tela (`hiddenFrom`). Quem esta escondido ve uma tela de espera; quem nao e da vez ve a tela mas o toque nao vale (aparece "Vez de ...").
+- `PassPhoneCard` online pula o "passe o celular" e vai direto para a vez da pessoa.
+- Se a pessoa da vez sair do app, os outros ganham o botao "Jogar no lugar de ...". Se o anfitriao sumir por ~45 s, quem entrou primeiro vira anfitriao.
+- Complete a Musica (modo som): quando a pessoa da vez toca o trecho, os outros celulares tocam junto.
+
+Para levar um jogo novo do motor para o online: adicione o id em `ENGINE_ONLINE_GAMES` (`src/online/match/sync.ts`), a tela em `src/online/match/screens.tsx`, use `useGamePlayers()` na tela e escreva `turn(state)` no modulo se houver vez ou segredo.
+
+### Jogos antigos (Mimica, Contato, Adivinhe a Nota, Impostor, Frase Cortada)
+
+Continuam com os adaptadores de `src/games/<jogo>/onlineAdapter.ts` e a tela `src/components/LegacyOnlineGame.tsx`.
 
 ## Firebase
 
@@ -110,9 +120,13 @@ eas update --channel preview --message "Multiplayer online modular"
 
 Nao publique sem conferir as regras do Firestore e as variaveis do ambiente preview.
 
+## Teste com o emulador do Firebase (sem celular)
+
+Com `firebase-tools` e Java instalados, rode `firebase emulators:start --only auth,firestore` usando o `firestore.rules` do projeto e exporte o app web com `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1` (e as outras variaveis com qualquer valor, `EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-groupgames`). O app passa a usar o emulador local. Foi assim que a sala, a entrada por codigo, a partida, a troca de anfitriao e as regras foram testadas em 2026-12-15.
+
 ## Limitacoes
 
-- Os testes usam adaptadores/mocks e nao acessam o banco de producao.
-- Esta etapa ainda nao foi validada manualmente com dois celulares neste ambiente.
-- Sem Cloud Functions, a validacao autoritativa total contra clientes modificados e limitada. As regras protegem leitura privada por jogador, mas a aplicacao de actions ainda acontece no cliente por transacao. Para blindagem forte, mova `sendGameAction` para Cloud Functions.
+- Nas votacoes e notas secretas, as pessoas jogam uma de cada vez (na ordem), como no modo de um celular.
+- Ainda nao foi testado em dois celulares reais.
+- Sem Cloud Functions, a validacao autoritativa total contra clientes modificados e limitada. Quem esta na sala consegue ler o estado completo pelo banco (o app so mostra a cada um o que e dele); para um jogo entre amigos isso basta. Para blindagem forte, mova `sendGameAction` para Cloud Functions.
 - Presenca usa `lastSeenAt`/heartbeat leve; nao ha limpeza automatica de salas antigas.

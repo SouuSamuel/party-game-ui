@@ -174,7 +174,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'votacao',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app mostra uma pergunta: "quem é mais provável de...".',
       'Na votação secreta, o celular passa de mão em mão e cada um vota em alguém (não vale votar em si mesmo).',
@@ -204,7 +204,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'votacao',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app mostra um tema, como "pizza com abacaxi".',
       'Média do grupo: cada um dá uma nota em segredo, passando o celular. Fica perto da média (até 1 ponto) ganha 1 ponto; quem chegar mais perto ganha mais 1.',
@@ -233,7 +233,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'desafios',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'Escolha categorias, tipos de pergunta, quantidade e tempo.',
       'O celular mostra a pergunta e todo mundo responde em voz alta (ou anota no papel).',
@@ -263,7 +263,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'desafios',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app mostra um critério e cinco itens embaralhados.',
       'Cada jogador, em segredo e passando o celular, toca nos itens na ordem que acha certa.',
@@ -292,7 +292,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'festa',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app sorteia os times. Em cada turno, uma pessoa do time explica as palavras e o resto do time tenta acertar.',
       'Acertou vale 1 ponto para o time. Pular é livre ou custa 1 ponto, conforme a configuração.',
@@ -323,7 +323,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'festa',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'Na sua vez, segure o celular na testa com a tela virada para o grupo, sem olhar.',
       'Faça perguntas de sim ou não para descobrir quem (ou o que) você é.',
@@ -353,7 +353,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'escrita',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'Cada jogador precisa de papel e caneta (ou das notas do próprio celular).',
       'O app sorteia uma letra e as categorias da rodada.',
@@ -382,7 +382,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'votacao',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app mostra uma palavra, como "praia".',
       'Passando o celular, cada um escreve em segredo a primeira palavra que vier à cabeça.',
@@ -410,7 +410,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'festa',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app mostra um desafio de lista, como "países da Europa".',
       'Na sua vez, aumente a aposta ("consigo 7") ou duvide de quem apostou por último.',
@@ -439,7 +439,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'escrita',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'O app dá o começo da história.',
       'Passando o celular, cada pessoa vê só a última frase e escreve a próxima.',
@@ -467,7 +467,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'desafios',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
       'Na sua vez, toque em "Mostrar emojis" e diga qual é o filme ou a série.',
@@ -496,7 +496,7 @@ export const gameRegistry: GameDefinition[] = [
     status: 'beta',
     section: 'desafios',
     supportsLocal: true,
-    supportsOnline: false,
+    supportsOnline: true,
     rules: [
       'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
       'Modo emojis: os emojis contam uma música e o gênero aparece como dica. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar.',

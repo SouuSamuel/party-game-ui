@@ -146,6 +146,10 @@ export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> =
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) =>
+    (state.phase === 'handoff' || state.phase === 'rate') && currentGrader(state)
+      ? { actors: [currentGrader(state)], hiddenFrom: 'non-actors', waitText: 'A nota é secreta.' }
+      : undefined,
   usedContentIds: (state) => state.topics.map((topic) => topic.id)
 };
 

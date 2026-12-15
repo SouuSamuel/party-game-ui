@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Audio } from 'expo-av';
-import { useLocalSearchParams } from 'expo-router';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from './ui';
 import { ChoiceChips, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard } from './game';
 import { loadSoundTracks, soundDecades, soundGenres, type SoundDecadeId, type SoundGenreId } from '../games/music/deezer';
 import { listenPoints, MAX_LISTENS, SNIPPET_MS, SOUND_MIN_PLAYERS, soundModule, soundRanking, soundTurn, type SoundAction, type SoundState } from '../games/music/sound';
 import { teamName } from '../games/engine/teams';
-import { parsePlayersParam } from '../games/players';
+import { useGamePlayers } from '../hooks/useGamePlayers';
+import { useOnlineSeat } from '../online/match/OnlineMatchContext';
+import { isInUnit } from '../games/engine/types';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
 import { spacing } from '../styles/theme';
@@ -66,8 +67,7 @@ function useSnippet() {
 }
 
 export function SoundGameScreen({ onBack }: { onBack: () => void }) {
-  const params = useLocalSearchParams();
-  const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
+  const players = useGamePlayers();
   const match = useLocalMatch(soundModule, players);
   const { state } = match;
 
@@ -103,6 +103,15 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
   const round = state.rounds[state.index];
   const player = soundTurn(state);
   const answered = state.phase === 'answer';
+  const seat = useOnlineSeat();
+  const heardListens = useRef(state.listens);
+
+  // Online: when the player of the turn plays the snippet, the other phones play it too.
+  useEffect(() => {
+    if (seat && !isInUnit(player, seat.myName) && state.listens > heardListens.current) void snippet.play(round.track.preview, round.startMs);
+    heardListens.current = state.listens;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.listens]);
 
   useEffect(() => {
     if (!answered) return;

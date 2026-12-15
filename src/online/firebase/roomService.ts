@@ -13,12 +13,13 @@ import {
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { getAnonymousIdentity } from '../../config/firebase';
+import { getAnonymousIdentity as defaultIdentity, type OnlineIdentity } from '../../config/firebase';
 import { normalizeGameId } from '../../games/registry';
 import { getOnlineGameAdapter } from '../../games/online/registry';
 import { createCompositeUnsubscribe } from '../listeners';
 import { clearLastOnlineSession, saveLastOnlineSession } from '../localSession';
 import { canJoinRoom, canStartGame, chooseNextHost, cleanPlayerName, DEFAULT_MAX_ONLINE_PARTICIPANTS, generateRoomCode, normalizeRoomCode } from '../model/roomRules';
+import { applyMutation, emptyMatch, isEngineOnlineGame, nextHostCandidate, normalizeMatch, type MatchMutation } from '../match/sync';
 import type { OnlineCommandResult, OnlineGameAction, OnlineGameEnvelope, OnlineGameId, OnlineParticipant, OnlineRoom, OnlineRoomSnapshot } from '../types';
 
 type FirestoreRoom = Omit<OnlineRoom, 'createdAt' | 'updatedAt' | 'endedAt'> & {
@@ -44,6 +45,16 @@ export type OnlineRoomService = {
   watchRoom: (roomId: string, callback: (snapshot?: OnlineRoomSnapshot) => void) => Unsubscribe;
   watchPrivateState: (roomId: string, uid: string, callback: (state?: unknown) => void) => Unsubscribe;
   heartbeat: (roomId: string) => Promise<void>;
+  /** Marks me as away (app in background). The next heartbeat puts me back online. */
+  markAway: (roomId: string) => Promise<void>;
+  /** Engine games: opens the match (host); the host then picks the settings inside the game. */
+  startMatch: (roomId: string, gameId: OnlineGameId) => Promise<OnlineCommandResult>;
+  /** Engine games: applies a change to the match in a transaction (any player). */
+  mutateMatch: (roomId: string, seenSeq: number, mutation: MatchMutation) => Promise<OnlineCommandResult>;
+  /** Ends the current match and brings everyone back to the lobby. */
+  backToLobby: (roomId: string) => Promise<OnlineCommandResult>;
+  /** Takes over as host when the host has been gone for a while. */
+  claimHostIfNeeded: (roomId: string) => Promise<boolean>;
 };
 
 function toMillis(value: { toMillis: () => number } | undefined) {
@@ -61,8 +72,9 @@ function mapRoom(id: string, data: FirestoreRoom): OnlineRoom {
     createdAt: toMillis(data.createdAt),
     updatedAt: toMillis(data.updatedAt),
     endedAt: data.endedAt ? toMillis(data.endedAt) : undefined,
-    gameState: data.gameState,
+    gameState: data.gameState ?? undefined,
     gameConfig: data.gameConfig,
+    match: data.match ?? undefined,
   };
 }
 
@@ -96,7 +108,7 @@ async function createUniqueCode(db: Firestore) {
   throw new Error('Nao foi possivel gerar um codigo de sala.');
 }
 
-export function createFirestoreRoomService(db: Firestore): OnlineRoomService {
+export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: () => Promise<OnlineIdentity> = defaultIdentity): OnlineRoomService {
   async function createRoom(playerName: string) {
     const identity = await getAnonymousIdentity();
     const cleanName = cleanPlayerName(playerName);
@@ -144,6 +156,7 @@ export function createFirestoreRoomService(db: Firestore): OnlineRoomService {
     const codeSnapshot = await getDoc(doc(db, 'roomCodes', code));
     if (!codeSnapshot.exists()) return { ok: false as const, code: 'not-found' as const, message: 'Sala nao encontrada. Confira o codigo.' };
     const roomId = codeSnapshot.data().roomId as string;
+    if (codeSnapshot.data().status === 'ended') return { ok: false as const, code: 'ended' as const, message: 'Esta sala ja foi encerrada.' };
 
     const result = await runTransaction(db, async (transaction) => {
       const roomRef = doc(db, 'rooms', roomId);
@@ -165,8 +178,14 @@ export function createFirestoreRoomService(db: Firestore): OnlineRoomService {
         },
         { merge: true }
       );
-      transaction.update(roomRef, { updatedAt: serverTimestamp() });
+      // No room update here: rules check "is a participant" on the room before this write lands.
       return { ok: true as const };
+    }).catch((error: unknown) => {
+      // Outsiders can't read a room once a match started.
+      if ((error as { code?: string })?.code === 'permission-denied') {
+        return { ok: false as const, code: 'already-started' as const, message: 'A partida ja comecou. Peca para o anfitriao voltar ao lobby e tente de novo.' };
+      }
+      throw error;
     });
 
     if (!result.ok) return result;
@@ -233,7 +252,7 @@ export function createFirestoreRoomService(db: Firestore): OnlineRoomService {
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       if (room.hostUid !== identity.uid) return { ok: false as const, code: 'not-host' as const, message: 'Somente o anfitriao escolhe o jogo.' };
       if (room.status !== 'waiting' && room.status !== 'lobby' && room.status !== 'configuring') return { ok: false as const, code: 'already-started' as const, message: 'A partida ja comecou.' };
-      transaction.update(roomRef, { selectedGameId: normalizeGameId(gameId), status: 'configuring', updatedAt: serverTimestamp() });
+      transaction.update(roomRef, { selectedGameId: normalizeGameId(gameId), status: 'lobby', updatedAt: serverTimestamp() });
       return { ok: true as const };
     });
   }
@@ -268,6 +287,7 @@ export function createFirestoreRoomService(db: Firestore): OnlineRoomService {
         selectedGameId: normalizedGameId,
         gameState,
         gameConfig: config ?? null,
+        match: null,
         updatedAt: serverTimestamp(),
       });
       Object.entries(initial.privateStateByPlayer ?? {}).forEach(([uid, state]) => {
@@ -359,7 +379,92 @@ export function createFirestoreRoomService(db: Firestore): OnlineRoomService {
     });
   }
 
+  async function markAway(roomId: string) {
+    const identity = await getAnonymousIdentity();
+    await updateDoc(doc(db, 'rooms', roomId, 'participants', identity.uid), {
+      status: 'offline',
+      lastSeenAt: serverTimestamp(),
+    });
+  }
+
+  async function startMatch(roomId: string, gameId: OnlineGameId) {
+    const identity = await getAnonymousIdentity();
+    const participants = await getRoomParticipants(db, roomId);
+    return runTransaction(db, async (transaction) => {
+      const roomRef = doc(db, 'rooms', roomId);
+      const roomSnapshot = await transaction.get(roomRef);
+      if (!roomSnapshot.exists()) return { ok: false as const, code: 'not-found' as const, message: 'Sala nao encontrada.' };
+      const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
+      const normalizedGameId = normalizeGameId(gameId);
+      if (!isEngineOnlineGame(normalizedGameId)) return { ok: false as const, code: 'invalid-action' as const, message: 'Este jogo usa o modo online antigo.' };
+      const permission = canStartGame(room, participants, identity.uid, normalizedGameId);
+      if (!permission.ok) return permission;
+      transaction.update(roomRef, {
+        status: 'playing',
+        selectedGameId: normalizedGameId,
+        match: emptyMatch(normalizedGameId),
+        gameState: null,
+        gameConfig: null,
+        updatedAt: serverTimestamp(),
+      });
+      return { ok: true as const };
+    });
+  }
+
+  async function mutateMatch(roomId: string, seenSeq: number, mutation: MatchMutation) {
+    const identity = await getAnonymousIdentity();
+    return runTransaction(db, async (transaction) => {
+      const roomRef = doc(db, 'rooms', roomId);
+      const roomSnapshot = await transaction.get(roomRef);
+      if (!roomSnapshot.exists()) return { ok: false as const, code: 'not-found' as const, message: 'Sala nao encontrada.' };
+      const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
+      const match = normalizeMatch(room.match, normalizeGameId(String(room.selectedGameId)));
+      if (room.status !== 'playing' || !match) return { ok: false as const, code: 'invalid-state' as const, message: 'A partida online nao esta ativa.' };
+      const result = applyMutation(match, identity.uid, seenSeq, mutation);
+      if (result.status !== 'committed') {
+        return result.status === 'stale' ? { ok: false as const, code: 'stale' as const, message: 'Outra pessoa foi mais rapida.' } : { ok: true as const };
+      }
+      transaction.update(roomRef, { match: result.match, updatedAt: serverTimestamp() });
+      return { ok: true as const };
+    });
+  }
+
+  async function backToLobby(roomId: string) {
+    const identity = await getAnonymousIdentity();
+    return runTransaction(db, async (transaction) => {
+      const roomRef = doc(db, 'rooms', roomId);
+      const roomSnapshot = await transaction.get(roomRef);
+      if (!roomSnapshot.exists()) return { ok: false as const, code: 'not-found' as const, message: 'Sala nao encontrada.' };
+      const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
+      if (room.hostUid !== identity.uid) return { ok: false as const, code: 'not-host' as const, message: 'Somente o anfitriao pode encerrar a partida.' };
+      if (room.status === 'ended') return { ok: false as const, code: 'ended' as const, message: 'Esta sala ja foi encerrada.' };
+      transaction.update(roomRef, { status: 'lobby', match: null, gameState: null, gameConfig: null, updatedAt: serverTimestamp() });
+      return { ok: true as const };
+    });
+  }
+
+  async function claimHostIfNeeded(roomId: string) {
+    const identity = await getAnonymousIdentity();
+    const participants = await getRoomParticipants(db, roomId);
+    return runTransaction(db, async (transaction) => {
+      const roomRef = doc(db, 'rooms', roomId);
+      const roomSnapshot = await transaction.get(roomRef);
+      if (!roomSnapshot.exists()) return false;
+      const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
+      if (room.status === 'ended' || room.hostUid === identity.uid) return false;
+      if (nextHostCandidate(participants, room.hostUid, Date.now()) !== identity.uid) return false;
+      transaction.update(roomRef, { hostUid: identity.uid, updatedAt: serverTimestamp() });
+      transaction.set(doc(db, 'rooms', roomId, 'participants', identity.uid), { isHost: true, lastSeenAt: serverTimestamp() }, { merge: true });
+      return true;
+    });
+  }
+
   return {
+    markAway,
+    startMatch,
+    mutateMatch,
+    backToLobby,
+    claimHostIfNeeded,
     createRoom,
     joinRoom,
     reconnect,

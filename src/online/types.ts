@@ -25,6 +25,8 @@ export type OnlineRoom = {
   endedAt?: number;
   gameState?: OnlineGameEnvelope;
   gameConfig?: unknown;
+  /** Engine games: the whole match (see online/match/sync.ts). */
+  match?: unknown;
 };
 
 export type OnlineRoomSnapshot = {
@@ -35,7 +37,7 @@ export type OnlineRoomSnapshot = {
 
 export type OnlineCommandResult =
   | { ok: true }
-  | { ok: false; code: 'not-found' | 'ended' | 'full' | 'already-started' | 'duplicate-name' | 'not-host' | 'not-participant' | 'invalid-action' | 'invalid-state' | 'incompatible-version'; message: string };
+  | { ok: false; code: 'not-found' | 'ended' | 'full' | 'already-started' | 'duplicate-name' | 'not-host' | 'not-participant' | 'invalid-action' | 'invalid-state' | 'incompatible-version' | 'stale'; message: string };
 
 export type LastOnlineSession = {
   roomId: string;

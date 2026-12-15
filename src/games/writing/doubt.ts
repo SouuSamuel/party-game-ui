@@ -122,6 +122,14 @@ export const doubtModule: GameModule<DoubtState, DoubtAction, DoubtConfig> = {
     }
   },
   isFinished: (state) => state.phase === 'final',
+  turn: (state) => {
+    if (state.phase === 'bidding') return { actors: [callerOf(state, currentTurnPlayer(state)) ?? currentTurnPlayer(state)] };
+    if (state.phase !== 'proving') return undefined;
+    const performer = performerOf(state, state.bidder);
+    const everyone = state.teams ? state.teams.flat() : state.players;
+    const counters = everyone.filter((player) => player !== performer);
+    return { actors: counters.length > 0 ? counters : everyone };
+  },
   usedContentIds: (state) => state.challenges.map((challenge) => challenge.id)
 };
 

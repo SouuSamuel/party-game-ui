@@ -5,13 +5,51 @@
  */
 export type RandomSource = () => number;
 
+/**
+ * Who plays the current step when every player has their own phone (online).
+ * Names are players or group names ("Ana & Bruno"). Offline this is ignored.
+ * - actors: only these players can act now (undefined = anyone).
+ * - hiddenFrom: players who must not see the screen now ('non-actors' = everyone except the actors).
+ * - waitTitle / waitText: shown to players who can't see the screen (default title: "Vez de ...").
+ */
+export type TurnGate = {
+  actors?: string[];
+  hiddenFrom?: string[] | 'non-actors';
+  waitTitle?: string;
+  waitText?: string;
+};
+
 export type GameModule<TState, TAction, TConfig> = {
   createInitialState: (config: TConfig, players: readonly string[], options?: { random?: RandomSource; excludeContentIds?: readonly string[] }) => TState;
   applyAction: (state: TState, action: TAction) => TState;
   isFinished: (state: TState) => boolean;
   /** Content ids used by this match, so "play again" can avoid repeating them. */
   usedContentIds?: (state: TState) => string[];
+  /** Online only: who acts and who can't look at this step. Undefined = shared screen, anyone acts. */
+  turn?: (state: TState) => TurnGate | undefined;
 };
+
+/** Splits a group name made by teamName ("Ana, Bia & Caio") back into its members. */
+export function unitMembers(unit: string): string[] {
+  return unit.split(/, | & /).map((name) => name.trim()).filter(Boolean);
+}
+
+/** True when `player` is `unit` or one of its members. */
+export function isInUnit(unit: string, player: string) {
+  if (unit === player) return true;
+  return unitMembers(unit).includes(player);
+}
+
+export function isActor(gate: TurnGate | undefined, player: string) {
+  if (!gate?.actors) return true;
+  return gate.actors.some((unit) => isInUnit(unit, player));
+}
+
+export function isHiddenFrom(gate: TurnGate | undefined, player: string) {
+  if (!gate?.hiddenFrom) return false;
+  if (gate.hiddenFrom === 'non-actors') return !isActor(gate, player);
+  return gate.hiddenFrom.some((unit) => isInUnit(unit, player));
+}
 
 /** Fisher-Yates shuffle with an injectable random source (tests pass a fixed one). */
 export function shuffleWith<T>(items: readonly T[], random: RandomSource = Math.random): T[] {

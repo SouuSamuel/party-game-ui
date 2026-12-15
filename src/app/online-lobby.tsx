@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,6 +8,8 @@ import { AppButton, AppHeader, AppScreen, Card, Chip, EmptyState } from '../comp
 import { getGameById, getOnlineGames, normalizeGameId } from '../games/registry';
 import { getOnlineRoomService } from '../online/firebase';
 import type { OnlineGameId, OnlineRoomSnapshot } from '../online/types';
+import { useRoomPresence } from '../hooks/useRoomPresence';
+import { isEngineOnlineGame, isPresent } from '../online/match/sync';
 import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function OnlineLobbyScreen() {
@@ -23,8 +25,9 @@ export default function OnlineLobbyScreen() {
   const service = useMemo(() => getOnlineRoomService(), []);
   const onlineGames = useMemo(() => getOnlineGames(), []);
 
-  const currentParticipant = snapshot?.participants.find((participant) => participant.uid === uid);
   const isHost = snapshot?.room.hostUid === uid;
+  const inMatch = snapshot?.room.status === 'playing' || snapshot?.room.status === 'finished';
+  const [now, setNow] = useState(() => Date.now());
   const selectedGameId = normalizeGameId(String(snapshot?.room.selectedGameId ?? 'nota'));
   const selectedGame = getGameById(selectedGameId);
   const activeCount = snapshot?.participants.filter((participant) => participant.status !== 'left').length ?? 0;
@@ -39,22 +42,30 @@ export default function OnlineLobbyScreen() {
 
   useEffect(() => {
     if (!roomId) return undefined;
-    const unsubscribe = service.watchRoom(roomId, setSnapshot);
-    const heartbeat = setInterval(() => {
-      void service.heartbeat(roomId);
-    }, 15000);
-    return () => {
-      unsubscribe();
-      clearInterval(heartbeat);
-    };
+    return service.watchRoom(roomId, setSnapshot);
   }, [roomId, service]);
 
+  useRoomPresence(service, roomId, uid, snapshot);
+
   useEffect(() => {
-    if (snapshot?.room.status === 'playing' || snapshot?.room.status === 'finished') {
-      router.replace({ pathname: '/online-game', params: { roomId, playerName } });
-    }
-    if (snapshot?.room.status === 'ended') setMessage('Esta sala foi encerrada.');
-  }, [playerName, roomId, snapshot?.room.status]);
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Open the game when a match starts (once per match: coming back from the game keeps you here).
+  const lastStatus = useRef<string | undefined>(undefined);
+  const status = snapshot?.room.status;
+  useEffect(() => {
+    if (!status) return;
+    if (status === 'playing' && lastStatus.current !== 'playing') openGame();
+    if (status === 'ended') setMessage('Esta sala foi encerrada.');
+    lastStatus.current = status;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  function openGame() {
+    router.push({ pathname: '/online-game', params: { roomId, playerName } });
+  }
 
   async function selectGame(gameId: OnlineGameId) {
     setBusy(true);
@@ -67,7 +78,21 @@ export default function OnlineLobbyScreen() {
   async function startGame() {
     setBusy(true);
     setMessage('');
-    const result = await service.startGame(roomId, selectedGameId, selectedGameId === 'nota' ? { roundsCount: 3 } : undefined);
+    try {
+      const result = isEngineOnlineGame(selectedGameId)
+        ? await service.startMatch(roomId, selectedGameId)
+        : await service.startGame(roomId, selectedGameId, selectedGameId === 'nota' ? { roundsCount: 3 } : undefined);
+      if (!result.ok) setMessage(result.message);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Não foi possível começar.');
+    }
+    setBusy(false);
+  }
+
+  async function endMatch() {
+    setBusy(true);
+    setMessage('');
+    const result = await service.backToLobby(roomId);
     if (!result.ok) setMessage(result.message);
     setBusy(false);
   }
@@ -98,26 +123,39 @@ export default function OnlineLobbyScreen() {
     <AppScreen variant="soft">
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.content}>
-          <AppHeader title="Lobby online" eyebrow={`Codigo ${code || snapshot.room.code}`} icon="globe-outline" onBack={leaveRoom} description="Compartilhe o codigo com quem vai jogar em outro celular." />
+          <AppHeader title="Lobby online" eyebrow={`Código ${code || snapshot.room.code}`} icon="globe-outline" onBack={leaveRoom} description="Passe o código para quem vai jogar. Cada um joga no próprio celular." />
 
           <Card style={styles.codeCard}>
             <Text style={[styles.code, { color: theme.colors.text }]}>{snapshot.room.code}</Text>
-            <Chip label={currentParticipant?.isHost ? 'Voce e anfitriao' : 'Aguardando anfitriao'} selected={currentParticipant?.isHost} />
+            <Chip label={isHost ? 'Você é o anfitrião' : 'Aguardando o anfitrião'} selected={isHost} />
           </Card>
 
           <Card style={styles.stack}>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Participantes</Text>
-            {snapshot.participants.map((participant) => (
-              <View key={participant.uid} style={styles.participantRow}>
-                <Ionicons name={participant.isHost ? 'star-outline' : 'person-outline'} size={20} color={participant.isHost ? theme.colors.accent : theme.colors.muted} />
-                <Text style={[styles.participantName, { color: theme.colors.text }]}>{participant.name}</Text>
-                <Chip label={participant.isHost ? 'Anfitriao' : participant.status} selected={participant.status === 'online'} />
-              </View>
-            ))}
+            {[...snapshot.participants].sort((a, b) => a.joinedAt - b.joinedAt).map((participant) => {
+              const host = participant.uid === snapshot.room.hostUid;
+              const present = isPresent(participant, now);
+              return (
+                <View key={participant.uid} style={styles.participantRow}>
+                  <Ionicons name={host ? 'star-outline' : 'person-outline'} size={20} color={host ? theme.colors.accent : theme.colors.muted} />
+                  <Text style={[styles.participantName, { color: theme.colors.text }]}>{participant.uid === uid ? `${participant.name} (você)` : participant.name}</Text>
+                  <Chip label={present ? (host ? 'Anfitrião' : 'Online') : 'Ausente'} selected={present} />
+                </View>
+              );
+            })}
           </Card>
 
+          {inMatch ? (
+            <Card style={styles.stack}>
+              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{`Partida em andamento: ${selectedGame.name}`}</Text>
+              <AppButton label="Voltar para a partida" icon="play-outline" onPress={openGame} />
+              {isHost ? <AppButton label="Encerrar partida e escolher outro jogo" icon="stop-circle-outline" variant="secondary" disabled={busy} onPress={endMatch} /> : null}
+            </Card>
+          ) : null}
+
+          {!inMatch ? (
           <Card style={styles.stack}>
-            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Jogo online</Text>
+            <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{isHost ? 'Escolha o jogo' : 'Jogo escolhido'}</Text>
             {onlineGames.map((game) => (
               <Pressable key={game.id} disabled={!isHost || busy} onPress={() => selectGame(game.id)}>
                 <View style={[styles.gameRow, selectedGameId === game.id && { borderColor: theme.colors.accent, backgroundColor: theme.colors.accentSoft }]}>
@@ -126,22 +164,23 @@ export default function OnlineLobbyScreen() {
                     <Text style={[styles.participantName, { color: theme.colors.text }]}>{game.name}</Text>
                     <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{game.description}</Text>
                   </View>
-                  <Chip label={`Online v${game.onlineProtocolVersion ?? 1}`} selected={selectedGameId === game.id} />
+                  <Chip label={`${game.minPlayers}+`} selected={selectedGameId === game.id} />
                 </View>
               </Pressable>
             ))}
           </Card>
+          ) : null}
 
           {message ? <Text style={[styles.error, { color: theme.colors.danger }]}>{message}</Text> : null}
 
-          {isHost ? (
+          {inMatch ? null : isHost ? (
             <>
-              <AppButton label={`Iniciar ${selectedGame.shortName}`} icon="play-outline" disabled={busy || !canStart} onPress={startGame} />
-              {!canStart ? <Text style={[styles.error, { color: theme.colors.mutedStrong }]}>{selectedGame.name} precisa de {selectedGame.minPlayers} jogador(es).</Text> : null}
+              <AppButton label={`Começar ${selectedGame.shortName}`} icon="play-outline" disabled={busy || !canStart} onPress={startGame} />
+              {!canStart ? <Text style={[styles.error, { color: theme.colors.mutedStrong }]}>{selectedGame.name} precisa de pelo menos {selectedGame.minPlayers} jogadores.</Text> : null}
               <AppButton label="Encerrar sala" icon="close-circle-outline" variant="danger" disabled={busy} onPress={endRoom} />
             </>
           ) : (
-            <EmptyState title="Aguardando inicio" description="O anfitriao escolhera o jogo e iniciara a partida." icon="hourglass-outline" />
+            <EmptyState title="Aguardando o anfitrião" description="Quando ele começar, o jogo abre sozinho no seu celular." icon="hourglass-outline" />
           )}
           <AppButton label="Sair da sala" icon="exit-outline" variant="secondary" disabled={busy} onPress={leaveRoom} />
         </ScrollView>
