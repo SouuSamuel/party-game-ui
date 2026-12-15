@@ -19,7 +19,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0E1015"
+        "backgroundImage": "./assets/adaptive-icon-bg.png",
+        "backgroundColor": "#C6F24E"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.sousamuel.hangout"

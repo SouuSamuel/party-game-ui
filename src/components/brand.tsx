@@ -2,7 +2,7 @@ import { Image, type ImageStyle, type StyleProp } from 'react-native';
 import type { ThemeName } from '../styles/theme';
 import { useAppTheme } from '../styles/theme';
 
-/** "Dadinho" logo, one PNG per accent color (SVG source in assets/brand/src). */
+/** "G Itálico" logo (a die-block shaped like a G), one PNG per accent color (SVG source in assets/brand/src). */
 const marks: Record<ThemeName, { dark: number; onAccent: number }> = {
   lime: { dark: require('../../assets/brand/mark-lime.png'), onAccent: require('../../assets/brand/mark-lime-on-accent.png') },
   neon: { dark: require('../../assets/brand/mark-neon.png'), onAccent: require('../../assets/brand/mark-neon-on-accent.png') },
@@ -10,8 +10,8 @@ const marks: Record<ThemeName, { dark: number; onAccent: number }> = {
   party: { dark: require('../../assets/brand/mark-party.png'), onAccent: require('../../assets/brand/mark-party-on-accent.png') },
 };
 
-/** Same art as the app icon and the native splash (lime). */
-export const iconMark = marks.lime.dark;
+/** Same art as the app icon and the native splash: the glossy lime tile. */
+export const iconMark = require('../../assets/brand/mark-icon.png');
 
 export function markSource(theme: ThemeName, onAccent = false) {
   return onAccent ? marks[theme].onAccent : marks[theme].dark;

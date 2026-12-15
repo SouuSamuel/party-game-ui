@@ -4,6 +4,14 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Logo nova: G Itálico',
+    items: [
+      'O GroupGames trocou o Dadinho por uma logo nova: um G em forma de dado, inclinado e com brilho.',
+      'A abertura e as telas do app já usam a logo nova.',
+      'Quem instalar o APK novo também ganha o ícone e a tela de abertura com a logo nova.'
+    ]
+  },
+  {
     title: 'Jogo novo: Respostas sem Perguntas',
     items: [
       'A pergunta fica escondida em quadradinhos numerados. Na sua vez, abra uma palavra e chute a resposta.',
