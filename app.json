@@ -39,6 +39,9 @@
     },
     "updates": {
       "url": "https://u.expo.dev/b61ae003-333c-418c-849b-89ecec4306a4"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     }
   }
 }

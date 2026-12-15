@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
@@ -11,9 +12,33 @@ import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medi
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { ThemeProvider, useAppTheme } from '../styles/theme';
 import { UpdateNotice } from '../components/UpdateNotice';
+import { AppSplash, SplashFrame } from '../components/AppSplash';
+import { WelcomeIntro } from '../components/WelcomeIntro';
+import { INTRO_SEEN_KEY } from '../data/intro';
+
+type Phase = 'splash' | 'intro' | 'ready';
 
 function AppStack() {
   const theme = useAppTheme();
+  const [phase, setPhase] = useState<Phase>('splash');
+  const [introSeen, setIntroSeen] = useState<boolean>();
+
+  useEffect(() => {
+    AsyncStorage.getItem(INTRO_SEEN_KEY)
+      .then((value) => setIntroSeen(value === '1'))
+      .catch(() => setIntroSeen(true));
+  }, []);
+
+  const endSplash = useCallback(() => setPhase((current) => (current === 'splash' ? 'intro' : current)), []);
+  const endIntro = useCallback(() => {
+    setPhase('ready');
+    void AsyncStorage.setItem(INTRO_SEEN_KEY, '1').catch(() => undefined);
+  }, []);
+
+  // The intro shows only on the first launch; it sits under the opening, which reveals it.
+  useEffect(() => {
+    if (phase === 'intro' && introSeen) setPhase('ready');
+  }, [phase, introSeen]);
 
   return (
     <>
@@ -25,7 +50,9 @@ function AppStack() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       />
-      <UpdateNotice />
+      {phase === 'ready' && <UpdateNotice />}
+      {phase !== 'ready' && introSeen === false && <WelcomeIntro onDone={endIntro} delay={1900} />}
+      {phase === 'splash' && <AppSplash onDone={endSplash} />}
     </>
   );
 }
@@ -42,7 +69,7 @@ export default function RootLayout() {
 
   // Wait for the fonts (they are bundled, so this is quick). On error, go on with the system font.
   if (!fontsLoaded && !fontError) {
-    return <View style={{ flex: 1, backgroundColor: '#0E1015' }} />;
+    return <SplashFrame />;
   }
 
   return (

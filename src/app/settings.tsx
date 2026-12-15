@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getSoundEnabled, playSoundEffect, setSoundEnabled } from '../utils/audio';
 import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
 import { fonts, spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
+import { BrandMark } from '../components/brand';
 import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
 
 export default function SettingsScreen() {
@@ -66,7 +67,20 @@ export default function SettingsScreen() {
           </Card>
 
           <Card style={settingsStyles.card}>
-            <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>Versão do app</Text>
+            <View style={settingsStyles.optionRow}>
+              <View style={settingsStyles.flex}>
+                <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>Apresentação</Text>
+                <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>A abertura que aparece na primeira vez que o app abre.</Text>
+              </View>
+              <AppButton label="Ver" variant="secondary" style={settingsStyles.statusButton} onPress={() => router.push('/intro')} />
+            </View>
+          </Card>
+
+          <Card style={settingsStyles.card}>
+            <View style={settingsStyles.versionRow}>
+              <BrandMark size={44} />
+              <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>Versão do app</Text>
+            </View>
             <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>
               {update ? `Atualização de ${formatUpdateDate(update.createdAt)}` : 'Versão instalada, sem atualização baixada.'}
             </Text>
@@ -88,6 +102,7 @@ const settingsStyles = StyleSheet.create({
   optionDescription: { ...typography.caption, marginTop: 4 },
   statusButton: { minWidth: 126 },
   sectionTitle: { ...typography.h3 },
+  versionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   themeButton: { width: '48%', minHeight: 54, borderRadius: 16, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md },
   swatch: { width: 20, height: 20, borderRadius: 10 },

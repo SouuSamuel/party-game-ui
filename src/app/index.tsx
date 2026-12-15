@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BOTTOM_NAV_SPACE, BottomNav, GameCard, openGame, playersLabel } from '../components/home';
 import { AppScreen, Chip, GameArt } from '../components/ui';
+import { BrandMark } from '../components/brand';
 import { getGameArt } from '../games/art';
 import { gameRegistry, gameSections } from '../games/registry';
 import type { GameSection } from '../games/types';
@@ -31,10 +32,7 @@ export default function HomeScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <View style={styles.topBar}>
             <View style={styles.brand}>
-              <View style={[styles.logo, { backgroundColor: colors.accent }]}>
-                <View style={[styles.logoDot, { backgroundColor: colors.onAccent }]} />
-                <View style={[styles.logoRing, { borderColor: colors.onAccent }]} />
-              </View>
+              <BrandMark size={46} style={styles.logo} />
               <Text style={[styles.brandName, { color: colors.text }]}>GroupGames</Text>
             </View>
             <Pressable
@@ -114,9 +112,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg - 4, paddingTop: spacing.md, paddingBottom: BOTTOM_NAV_SPACE, gap: spacing.lg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 1 },
-  logoDot: { width: 11, height: 11, borderRadius: 6 },
-  logoRing: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
+  logo: { marginLeft: -6, marginRight: -4 },
   brandName: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.3 },
   iconButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   kicker: { fontFamily: fonts.medium, fontSize: 14 },

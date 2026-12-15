@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Logo e abertura novas',
+    items: [
+      'O GroupGames ganhou logo: o Dadinho.',
+      'Abertura animada na cor de destaque que você escolheu.',
+      'Na primeira vez, uma apresentação mostra os jogos. Para rever, vá em Configurações.',
+      'O ícone novo na tela do celular chega na próxima versão instalada do app.'
+    ]
+  },
+  {
     title: 'Jogar online',
     items: [
       'Todos os jogos agora funcionam online: cada um joga no próprio celular.',
