@@ -109,7 +109,7 @@ function Guess({ state, target, dispatch }: { state: EmojiGuessState; target: st
   const canHint = state.hintsShown < item.hints.length;
   return (
     <>
-      {state.endsAt ? <CountdownBar secondsLeft={left} total={state.config.seconds} /> : null}
+      {state.endsAt ? <CountdownBar secondsLeft={left} total={state.config.seconds} endsAt={state.endsAt} /> : null}
       <EmojiCard state={state} />
       <AppText align="center" variant="caption">{`${player} responde em voz alta. O grupo confere.`}</AppText>
       <AppButton

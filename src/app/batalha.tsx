@@ -90,7 +90,7 @@ function Writing({ state, onStop }: { state: BattleState; onStop: () => void }) 
   });
   return (
     <>
-      {state.endsAt ? <CountdownBar secondsLeft={left} total={state.config.seconds} /> : null}
+      {state.endsAt ? <CountdownBar secondsLeft={left} total={state.config.seconds} endsAt={state.endsAt} /> : null}
       <Categories categories={state.rounds[state.round].categories} />
       <AppButton
         label="STOP!"

@@ -4,8 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BOTTOM_NAV_SPACE, BottomNav, GameCard, openGame, playersLabel } from '../components/home';
+import { BOTTOM_NAV_SPACE, GameCard, openGame, playersLabel } from '../components/home';
 import { AppScreen, Chip, GameArt } from '../components/ui';
+import { FadeInUp, PressableScale } from '../components/motion';
+import { staggerDelay } from '../utils/motion';
 import { BrandMark } from '../components/brand';
 import { getGameArt } from '../games/art';
 import { gameRegistry, gameSections } from '../games/registry';
@@ -30,7 +32,7 @@ export default function HomeScreen() {
     <AppScreen>
       <SafeAreaView style={styles.flex} edges={['top']}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          <View style={styles.topBar}>
+          <FadeInUp style={styles.topBar}>
             <View style={styles.brand}>
               <BrandMark size={46} style={styles.logo} />
               <Text style={[styles.brandName, { color: colors.text }]}>GroupGames</Text>
@@ -43,16 +45,17 @@ export default function HomeScreen() {
             >
               <Ionicons name="search" size={20} color={colors.text} />
             </Pressable>
-          </View>
+          </FadeInUp>
 
-          <View>
+          <FadeInUp delay={staggerDelay(1)}>
             <Text style={[styles.kicker, { color: colors.muted }]}>Hoje tem jogo</Text>
             <Text style={[styles.headline, { color: colors.text }]} accessibilityRole="header">
               Bora jogar{'\n'}com a galera?
             </Text>
-          </View>
+          </FadeInUp>
 
-          <Pressable onPress={() => openGame(featured)} accessibilityRole="button" accessibilityLabel={`Jogo da vez: ${featured.name}. Jogar`} style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
+          <FadeInUp delay={staggerDelay(2)}>
+          <PressableScale haptic scaleTo={0.97} onPress={() => openGame(featured)} accessibilityRole="button" accessibilityLabel={`Jogo da vez: ${featured.name}. Jogar`} style={styles.hero}>
             <GameArt source={getGameArt(featured.id)} style={styles.heroArt} />
             <LinearGradient colors={['rgba(14,16,21,0)', 'rgba(14,16,21,0.8)', 'rgba(14,16,21,0.97)']} style={styles.heroShade}>
               <Text style={[styles.heroKicker, { color: colors.accent }]}>Jogo da vez</Text>
@@ -69,19 +72,22 @@ export default function HomeScreen() {
                 </View>
               </View>
             </LinearGradient>
-          </Pressable>
+          </PressableScale>
+          </FadeInUp>
 
+          <FadeInUp delay={staggerDelay(3)}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
             <Chip label="Todos" selected={section === 'all'} onPress={() => setSection('all')} />
             {gameSections.map((item) => (
               <Chip key={item.id} label={item.title} selected={section === item.id} onPress={() => setSection(item.id)} />
             ))}
           </ScrollView>
+          </FadeInUp>
 
-          {sections.map((item) => {
+          {sections.map((item, sectionIndex) => {
             const games = localGames.filter((game) => game.section === item.id);
             return (
-              <View key={item.id} style={styles.section}>
+              <FadeInUp key={item.id} delay={staggerDelay(4 + sectionIndex)} style={styles.section}>
                 <View style={styles.sectionHead}>
                   <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
                     {item.title}
@@ -91,18 +97,19 @@ export default function HomeScreen() {
                   </Pressable>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.bleed}>
-                  {games.map((game) => (
-                    <GameCard key={game.id} game={game} width={156} />
+                  {games.map((game, gameIndex) => (
+                    <FadeInUp key={game.id} delay={staggerDelay(4 + sectionIndex) + gameIndex * 40} distance={10}>
+                      <GameCard game={game} width={156} />
+                    </FadeInUp>
                   ))}
                 </ScrollView>
-              </View>
+              </FadeInUp>
             );
           })}
 
           <Text style={[styles.credit, { color: colors.muted }]}>Feito por Samuel Nascimento</Text>
         </ScrollView>
       </SafeAreaView>
-      <BottomNav />
     </AppScreen>
   );
 }
@@ -133,6 +140,5 @@ const styles = StyleSheet.create({
   sectionTitle: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.3 },
   seeAll: { fontFamily: fonts.semibold, fontSize: 13 },
   row: { gap: 14, paddingHorizontal: spacing.lg - 4 },
-  credit: { textAlign: 'center', fontFamily: fonts.semibold, fontSize: 12, marginTop: spacing.sm },
-  pressed: { transform: [{ scale: 0.99 }], opacity: 0.92 }
+  credit: { textAlign: 'center', fontFamily: fonts.semibold, fontSize: 12, marginTop: spacing.sm }
 });

@@ -1,10 +1,10 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  Animated,
   Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +19,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fonts, radii, spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { FadeInUp, FlipIn, PressableScale, takeFlipIn } from './motion';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -52,9 +54,9 @@ export function AppHeader({ eyebrow, title, description, onBack, icon, art }: He
   return (
     <View style={styles.header}>
       {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={6} style={({ pressed }) => [styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && styles.pressed]}>
+        <PressableScale onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={6} scaleTo={0.9} style={[styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }]}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
-        </Pressable>
+        </PressableScale>
       ) : null}
       {art ? (
         <Image source={art} style={styles.headerArt} accessibilityIgnoresInvertColors />
@@ -97,16 +99,17 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
   }
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
       onPress={handlePress}
-      style={({ pressed }) => [
+      haptic={!disabled}
+      scaleTo={0.95}
+      style={[
         styles.button,
         { backgroundColor, borderColor },
         variant === 'ghost' && { backgroundColor: 'transparent', borderColor: colors.border },
         disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
         style
       ]}
     >
@@ -114,7 +117,7 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
       <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={2}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -135,18 +138,15 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
 
   if (onPress) {
     return (
-      <Pressable
+      <PressableScale
         onPress={onPress}
         accessibilityRole="button"
         accessibilityState={{ selected: !!selected }}
-        style={({ pressed }) => [
-          styles.chip,
-          { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border },
-          pressed && styles.pressed
-        ]}
+        scaleTo={0.93}
+        style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border }]}
       >
         {content}
-      </Pressable>
+      </PressableScale>
     );
   }
 
@@ -179,12 +179,25 @@ export function TimerBadge({ seconds, urgent }: { seconds: number; urgent?: bool
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;
   const value = `${minutes}:${rest < 10 ? '0' : ''}${rest}`;
+  const pulse = useUrgentPulse(seconds, !!urgent);
   return (
-    <View style={[styles.timer, { backgroundColor: urgent ? theme.colors.dangerSoft : theme.colors.accentSoft, borderColor: urgent ? theme.colors.danger : theme.colors.accent }]}>
+    <Animated.View style={[styles.timer, { backgroundColor: urgent ? theme.colors.dangerSoft : theme.colors.accentSoft, borderColor: urgent ? theme.colors.danger : theme.colors.accent, transform: [{ scale: pulse }] }]}>
       <Ionicons name="timer-outline" size={22} color={urgent ? theme.colors.danger : theme.colors.accent} />
       <Text style={[styles.timerText, { color: urgent ? theme.colors.danger : theme.colors.accent }]}>{value}</Text>
-    </View>
+    </Animated.View>
   );
+}
+
+/** Scale that gives a short beat every time `seconds` changes while `urgent`. */
+export function useUrgentPulse(seconds: number, urgent: boolean) {
+  const pulse = useRef(new Animated.Value(1)).current;
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (!urgent || reduced || seconds <= 0) return;
+    pulse.setValue(1.09);
+    Animated.spring(pulse, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 10 }).start();
+  }, [pulse, reduced, seconds, urgent]);
+  return pulse;
 }
 
 type GameScreenProps = {
@@ -209,9 +222,14 @@ export function GameScreen({ children, scroll = true, center = false, keyboard =
     <View style={[styles.flex, contentStyle]}>{children}</View>
   );
 
+  // Every new phase of a game mounts a new GameScreen: it rises in, or flips in after "pass the phone".
+  const [flip] = useState(takeFlipIn);
+  const Enter = flip ? FlipIn : FadeInUp;
+
   return (
     <AppScreen variant={variant}>
       <SafeAreaView style={styles.flex}>
+        <Enter style={styles.flex}>
         {keyboard ? (
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
             {body}
@@ -219,6 +237,7 @@ export function GameScreen({ children, scroll = true, center = false, keyboard =
         ) : (
           body
         )}
+        </Enter>
       </SafeAreaView>
     </AppScreen>
   );
@@ -293,19 +312,20 @@ export function OptionButton({
   const textColor = selected ? colors.onAccent : colors.text;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       disabled={disabled}
+      haptic
+      scaleTo={0.97}
       onPress={() => {
         void playSoundEffect('select');
         onPress?.();
       }}
-      style={({ pressed }) => [
+      style={[
         styles.option,
         { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border },
-        disabled && styles.disabled,
-        pressed && !disabled && styles.pressed
+        disabled && styles.disabled
       ]}
     >
       {icon ? <Ionicons name={icon} size={20} color={selected ? colors.onAccent : colors.accentText} /> : null}
@@ -314,7 +334,7 @@ export function OptionButton({
         {description ? <Text style={[styles.optionDescription, { color: selected ? colors.onAccent : colors.mutedStrong }]}>{description}</Text> : null}
       </View>
       {selected ? <Ionicons name="checkmark-circle" size={22} color={colors.onAccent} /> : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -458,10 +478,6 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.48
-  },
-  pressed: {
-    transform: [{ scale: 0.985 }],
-    opacity: 0.9
   },
   card: {
     borderWidth: 1,

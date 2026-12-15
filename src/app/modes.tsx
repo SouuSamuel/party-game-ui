@@ -3,8 +3,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BOTTOM_NAV_SPACE, BottomNav, GameCard } from '../components/home';
+import { BOTTOM_NAV_SPACE, GameCard } from '../components/home';
 import { AppScreen, Chip } from '../components/ui';
+import { FadeInUp } from '../components/motion';
+import { staggerDelay } from '../utils/motion';
 import { gameRegistry, gameSections } from '../games/registry';
 import type { GameSection } from '../games/types';
 import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
@@ -70,18 +72,17 @@ export default function ModesScreen() {
           {rows.length === 0 ? (
             <Text style={[styles.empty, { color: colors.muted }]}>Nenhum jogo encontrado.</Text>
           ) : (
-            rows.map((row) => (
-              <View key={row.map((game) => game.id).join('-')} style={styles.row}>
+            rows.map((row, rowIndex) => (
+              <FadeInUp key={row.map((game) => game.id).join('-')} delay={staggerDelay(rowIndex + 1)} style={styles.row}>
                 {row.map((game) => (
                   <GameCard key={game.id} game={game} meta={`${sectionTitle(game.section)} · ${game.maxPlayers ? `${game.minPlayers}–${game.maxPlayers}` : `${game.minPlayers}+`}`} />
                 ))}
                 {row.length === 1 ? <View style={styles.flex} /> : null}
-              </View>
+              </FadeInUp>
             ))
           )}
         </ScrollView>
       </SafeAreaView>
-      <BottomNav />
     </AppScreen>
   );
 }

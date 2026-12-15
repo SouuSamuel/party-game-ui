@@ -65,7 +65,7 @@ function Memorize({ question, onDone }: { question: QuizQuestion; onDone: () => 
       <AppText variant="title" align="center">
         Memorize!
       </AppText>
-      <CountdownBar secondsLeft={seconds} total={MEMORIZE_SECONDS} />
+      <CountdownBar secondsLeft={seconds} total={MEMORIZE_SECONDS} endsAt={endsAt} />
       <ItemGrid items={question.memorize ?? []} />
       <AppButton label="Já decorei" icon="eye-off-outline" variant="secondary" onPress={onDone} />
     </>
@@ -122,7 +122,7 @@ function Question({ state, question, onReveal }: { state: QuizState; question: Q
   });
   return (
     <>
-      {endsAt ? <CountdownBar secondsLeft={left} total={seconds} /> : null}
+      {endsAt ? <CountdownBar secondsLeft={left} total={seconds} endsAt={endsAt} /> : null}
       <Card style={styles.prompt}>
         {question.type === 'answer' ? <AppText variant="eyebrow" align="center">A resposta é</AppText> : null}
         <AppText variant="title" align="center">

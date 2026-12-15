@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getAnonymousIdentity } from '../config/firebase';
 import { AppButton, AppHeader, AppScreen, Card, Chip, EmptyState } from '../components/ui';
+import { SkeletonRows } from '../components/motion';
 import { getGameById, getOnlineGames, normalizeGameId } from '../games/registry';
 import { getOnlineRoomService } from '../online/firebase';
 import type { OnlineGameId, OnlineRoomSnapshot } from '../online/types';
@@ -114,6 +115,9 @@ export default function OnlineLobbyScreen() {
       <AppScreen>
         <SafeAreaView style={styles.safe}>
           <EmptyState title="Conectando ao lobby" description="Buscando participantes e estado da sala em tempo real." icon="sync-outline" />
+          <Card style={styles.loadingCard}>
+            <SkeletonRows rows={4} label="Conectando ao lobby" />
+          </Card>
         </SafeAreaView>
       </AppScreen>
     );
@@ -190,6 +194,7 @@ export default function OnlineLobbyScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingCard: { marginTop: spacing.md },
   safe: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
   stack: { gap: spacing.sm },

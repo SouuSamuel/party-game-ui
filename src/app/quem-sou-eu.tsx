@@ -113,7 +113,7 @@ function Playing({ state, dispatch }: { state: WhoAmIState; dispatch: (action: P
   const identity = currentIdentity(state);
   return (
     <GameScreen>
-      <CountdownBar secondsLeft={left} total={state.config.seconds} />
+      <CountdownBar secondsLeft={left} total={state.config.seconds} endsAt={state.endsAt} />
       <Card style={styles.card}>
         <AppText variant="eyebrow" align="center">
           {identity.category}

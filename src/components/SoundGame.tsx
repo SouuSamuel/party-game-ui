@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { SkeletonRows } from './motion';
 import { Audio } from 'expo-av';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from './ui';
 import { ChoiceChips, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard } from './game';
@@ -249,7 +250,11 @@ function Config({ players, onBack, onStart }: { players: readonly string[]; onBa
           {error}
         </AppText>
       ) : null}
-      {loading ? <ActivityIndicator /> : null}
+      {loading ? (
+        <Card>
+          <SkeletonRows rows={3} label="Buscando músicas" />
+        </Card>
+      ) : null}
       <AppButton label={loading ? 'Buscando músicas...' : 'Buscar músicas e começar'} icon="musical-notes-outline" disabled={loading} onPress={() => void start()} />
     </GameScreen>
   );

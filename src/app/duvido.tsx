@@ -100,7 +100,7 @@ function Proving({ state, dispatch }: { state: DoubtState; dispatch: (action: Do
   });
   return (
     <>
-      <CountdownBar secondsLeft={left} total={state.config.seconds} />
+      <CountdownBar secondsLeft={left} total={state.config.seconds} endsAt={state.endsAt} />
       <Card style={styles.center}>
         <AppText variant="eyebrow" align="center">{`${performerOf(state, state.bidder)} precisa de ${state.bid}`}</AppText>
         <AppText variant="display" align="center">{`${state.count} / ${state.bid}`}</AppText>

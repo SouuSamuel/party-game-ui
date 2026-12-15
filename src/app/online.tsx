@@ -10,6 +10,7 @@ import { getLastOnlineSession } from '../online/localSession';
 import { normalizeRoomCode } from '../online/model/roomRules';
 import type { LastOnlineSession } from '../online/types';
 import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
+import { BOTTOM_NAV_SPACE } from '../components/home';
 
 export default function OnlineHomeScreen() {
   const theme = useAppTheme();
@@ -124,7 +125,7 @@ export default function OnlineHomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
+  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: BOTTOM_NAV_SPACE },
   stack: { gap: spacing.sm },
   sectionTitle: { ...typography.h3 },
   caption: { ...typography.caption },

@@ -8,6 +8,7 @@ import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
 import { fonts, spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
 import { BrandMark } from '../components/brand';
 import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
+import { BOTTOM_NAV_SPACE } from '../components/home';
 
 export default function SettingsScreen() {
   const { theme, themeName, setThemeName } = useThemeController();
@@ -119,7 +120,7 @@ export default function SettingsScreen() {
 }
 
 const settingsStyles = StyleSheet.create({
-  safe: { flex: 1, padding: spacing.lg },
+  safe: { flex: 1, padding: spacing.lg, paddingBottom: BOTTOM_NAV_SPACE },
   content: { flex: 1, gap: spacing.md },
   card: { gap: spacing.sm },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

@@ -4,6 +4,17 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'App mais leve e animado',
+    items: [
+      'Tocar num jogo faz o card crescer e virar a tela do jogo.',
+      'A barra de baixo fica parada e uma pílula desliza até a aba escolhida.',
+      'Botões e cards afundam com uma mola e vibram de leve ao toque.',
+      'Ao passar o celular, o cartão vira e mostra o segredo do outro lado.',
+      'O cronômetro desce liso e pulsa nos últimos segundos; o placar conta os pontos e reorganiza quem passou à frente.',
+      'Fim de jogo com pódio subindo e confete na cor do seu tema.'
+    ]
+  },
+  {
     title: 'Efeitos sonoros',
     items: [
       'O app ganhou sons novos no estilo arcade, feitos só para o GroupGames.',

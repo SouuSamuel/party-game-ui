@@ -108,7 +108,7 @@ function Playing({ state, onMark, onEnd }: { state: ClueState; onMark: (result: 
         <Chip label={turnTeam(state).name} selected />
         <Chip label={`${score >= 0 ? '+' : ''}${score} no turno`} />
       </View>
-      <CountdownBar secondsLeft={left} total={state.config.seconds} />
+      <CountdownBar secondsLeft={left} total={state.config.seconds} endsAt={state.endsAt} />
       <Card style={styles.card}>
         {card.category ? <AppText variant="eyebrow" align="center">{card.category}</AppText> : null}
         <AppText variant="display" align="center">

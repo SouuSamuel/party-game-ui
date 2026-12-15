@@ -16,6 +16,11 @@ import { AppSplash, SplashFrame } from '../components/AppSplash';
 import { WelcomeIntro } from '../components/WelcomeIntro';
 import { INTRO_SEEN_KEY } from '../data/intro';
 import { preloadSoundEffects } from '../utils/audio';
+import { BottomNav } from '../components/home';
+import { CardMorphProvider } from '../components/CardMorph';
+
+/** Main tabs cross-fade; everything else (games, setup, rooms) slides in from the side. */
+const TAB_SCREENS = new Set(['index', 'modes', 'online', 'rules', 'settings']);
 
 type Phase = 'splash' | 'intro' | 'ready';
 
@@ -45,13 +50,17 @@ function AppStack() {
   return (
     <>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: 'fade',
-          contentStyle: { backgroundColor: theme.colors.background },
-        }}
-      />
+      <CardMorphProvider>
+        <Stack
+          screenOptions={({ route }) => ({
+            headerShown: false,
+            animation: TAB_SCREENS.has(route.name) ? 'fade' : 'ios_from_right',
+            animationDuration: TAB_SCREENS.has(route.name) ? 200 : 320,
+            contentStyle: { backgroundColor: theme.colors.background },
+          })}
+        />
+        <BottomNav />
+      </CardMorphProvider>
       {phase === 'ready' && <UpdateNotice />}
       {phase !== 'ready' && introSeen === false && <WelcomeIntro onDone={endIntro} delay={1900} />}
       {phase === 'splash' && <AppSplash onDone={endSplash} />}

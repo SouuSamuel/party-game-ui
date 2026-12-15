@@ -5,6 +5,7 @@ import { AppHeader, AppScreen, Card, Chip, GameArt } from '../components/ui';
 import { getGameArt } from '../games/art';
 import { gameRegistry } from '../games/registry';
 import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
+import { BOTTOM_NAV_SPACE } from '../components/home';
 
 export default function RulesScreen() {
   const theme = useAppTheme();
@@ -45,7 +46,7 @@ export default function RulesScreen() {
 
 const ruleStyles = StyleSheet.create({
   safe: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  content: { gap: spacing.sm, paddingBottom: spacing.xl },
+  content: { gap: spacing.sm, paddingBottom: BOTTOM_NAV_SPACE },
   card: { gap: spacing.sm },
   cardHeader: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   art: { width: 72, height: 54, borderRadius: 14 },

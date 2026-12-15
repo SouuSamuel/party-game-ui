@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Animated, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { FlipIn } from '../components/motion';
 
 import { AppButton, AppText, Card, Chip, EmptyState, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { impostorWords } from '../data/wordBank';
@@ -39,25 +40,12 @@ export default function ImpostorGame() {
   const [votes, setVotes] = useState<Record<string, number>>(() =>
     players.reduce((currentVotes, player) => ({ ...currentVotes, [player]: 0 }), {})
   );
-  const revealAnim = useRef(new Animated.Value(0)).current;
 
   const currentPlayer = players[currentPlayerIndex];
   const impostor = players[impostorIndex];
   const isImpostor = currentPlayerIndex === impostorIndex;
   const voteLeaders = getVoteLeaders(votes);
   const crowdFoundImpostor = voteLeaders.includes(impostor);
-
-  useEffect(() => {
-    if (!showInfo) return;
-
-    revealAnim.setValue(0);
-    Animated.spring(revealAnim, {
-      toValue: 1,
-      friction: 8,
-      tension: 90,
-      useNativeDriver: true,
-    }).start();
-  }, [revealAnim, showInfo]);
 
   function startReveal() {
     setCurrentPlayerIndex(0);
@@ -212,11 +200,14 @@ export default function ImpostorGame() {
       {!showInfo ? (
         <>
           <AppText align="center">Quando estiver sozinho com a tela, revele seu papel.</AppText>
-          <AppButton label="Ver minha informação" icon="eye-outline" onPress={() => setShowInfo(true)} />
+          <AppButton label="Ver minha informação" icon="eye-outline" onPress={() => {
+            void playSoundEffect('reveal');
+            setShowInfo(true);
+          }} />
         </>
       ) : (
         <>
-          <Animated.View style={{ opacity: revealAnim, transform: [{ scale: revealAnim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
+          <FlipIn>
             <HighlightCard
               label={isImpostor ? 'Seu papel' : 'Palavra secreta'}
               value={isImpostor ? 'Você é o impostor' : secret.word}
@@ -224,7 +215,7 @@ export default function ImpostorGame() {
             >
               {isImpostor && hintEnabled ? <AppText align="center">Dica: {secret.hint}</AppText> : null}
             </HighlightCard>
-          </Animated.View>
+          </FlipIn>
           <AppButton label="Esconder e passar" icon="eye-off-outline" onPress={hideAndPass} />
         </>
       )}

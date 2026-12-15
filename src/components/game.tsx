@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppText, Card, Chip } from './ui';
 import { router } from 'expo-router';
@@ -10,6 +10,10 @@ import type { RankingRow } from '../games/engine/scoreboard';
 import { isInUnit } from '../games/engine/types';
 import { useOnlineSeat } from '../online/match/OnlineMatchContext';
 import { PAIRS_MIN_PLAYERS, teamName, type PlayMode } from '../games/engine/teams';
+import { useUrgentPulse } from './ui';
+import { Confetti, requestFlipIn, useCountUp, useFlipOut } from './motion';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { durations, previousOrder, timeRatio } from '../utils/motion';
 
 /**
  * Shared game pieces (pass the phone, round badge, result bars, scoreboard, podium).
@@ -22,6 +26,7 @@ export function PassPhoneCard({ playerName, instruction, actionLabel = 'Sou eu, 
   const { colors } = useAppTheme();
   const seat = useOnlineSeat();
   const mine = Boolean(seat && isInUnit(playerName, seat.myName));
+  const flip = useFlipOut();
 
   // Online each player has their own phone: no need to pass it, go straight to the secret step.
   useEffect(() => {
@@ -44,6 +49,7 @@ export function PassPhoneCard({ playerName, instruction, actionLabel = 'Sou eu, 
   }
 
   return (
+    <Animated.View style={flip.style}>
     <Card style={styles.pass}>
       <View style={[styles.passIcon, { backgroundColor: colors.accentSoft }]}>
         <Ionicons name="phone-portrait-outline" size={30} color={colors.accentText} />
@@ -59,8 +65,19 @@ export function PassPhoneCard({ playerName, instruction, actionLabel = 'Sou eu, 
           {instruction}
         </AppText>
       ) : null}
-      <AppButton label={actionLabel} icon="eye-outline" onPress={onReady} style={styles.fullWidth} />
+      <AppButton
+        label={actionLabel}
+        icon="eye-outline"
+        onPress={() => {
+          // The card turns away and the secret screen turns in from the other side.
+          void playSoundEffect('reveal');
+          requestFlipIn();
+          flip.flipOut(onReady);
+        }}
+        style={styles.fullWidth}
+      />
     </Card>
+    </Animated.View>
   );
 }
 
@@ -97,14 +114,21 @@ export function ResultBars({ rows, unit = 'voto', unitPlural = 'votos' }: { rows
 
 function ResultBar({ row, ratio, delay, unit }: { row: BarRow; ratio: number; delay: number; unit: string }) {
   const { colors } = useAppTheme();
+  const reduced = useReducedMotion();
   const grow = useRef(new Animated.Value(0)).current;
+  const [width, setWidth] = useState(0);
 
+  // Slides the fill in from the left (transform only, so it runs on the native side).
   useEffect(() => {
+    if (reduced) {
+      grow.setValue(ratio);
+      return;
+    }
     grow.setValue(0);
-    Animated.timing(grow, { toValue: ratio, duration: 450, delay, useNativeDriver: false }).start();
-  }, [delay, grow, ratio]);
+    Animated.spring(grow, { toValue: ratio, delay, useNativeDriver: true, speed: 10, bounciness: 4 }).start();
+  }, [delay, grow, ratio, reduced]);
 
-  const width = grow.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  const translateX = grow.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] });
   return (
     <View style={styles.barRow} accessible accessibilityLabel={`${row.label}: ${row.value} ${unit}`}>
       <View style={styles.rowBetween}>
@@ -113,63 +137,134 @@ function ResultBar({ row, ratio, delay, unit }: { row: BarRow; ratio: number; de
         </AppText>
         <AppText variant="caption" tone={row.highlight ? 'accent' : 'muted'}>{`${row.value} ${unit}`}</AppText>
       </View>
-      <View style={[styles.track, styles.barTrack, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]}>
-        <Animated.View style={[styles.fill, { width, backgroundColor: row.highlight ? colors.accent : colors.muted }]} />
+      <View style={[styles.track, styles.barTrack, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        {width > 0 ? <Animated.View style={[styles.fill, { width, backgroundColor: row.highlight ? colors.accent : colors.muted, transform: [{ translateX }] }]} /> : null}
       </View>
       {row.note ? <AppText variant="caption">{row.note}</AppText> : null}
     </View>
   );
 }
 
-/** Ranking list with positions; `gained` shows "+N" next to players who scored this round. */
+const SCORE_ROW_STEP = 36 + spacing.sm * 2 + 2 + spacing.sm;
+
+/**
+ * Ranking list with positions; `gained` shows "+N" next to players who scored this round.
+ * The "+N" pops, the points count up and players who passed someone slide into their new place.
+ */
 export function Scoreboard({ rows, gained = {}, title = 'Placar' }: { rows: RankingRow[]; gained?: Record<string, number>; title?: string }) {
-  const { colors } = useAppTheme();
+  const before = previousOrder(rows, gained);
   return (
     <Card style={styles.section}>
       <AppText variant="subtitle">{title}</AppText>
-      {rows.map((row) => (
-        <View key={row.playerId} style={[styles.scoreRow, { borderColor: colors.border, backgroundColor: colors.surfaceStrong }]}>
-          <View style={[styles.position, { backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft }]}>
-            <AppText variant="caption" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText, fontFamily: fonts.display }}>
-              {`${row.position}º`}
-            </AppText>
-          </View>
-          <AppText variant="subtitle" style={styles.flex}>
-            {row.playerId}
-          </AppText>
-          {gained[row.playerId] ? (
-            <AppText variant="caption" tone="success" style={styles.gained}>
-              {`+${gained[row.playerId]}`}
-            </AppText>
-          ) : null}
-          <AppText variant="subtitle">{String(row.points)}</AppText>
-        </View>
+      {rows.map((row, index) => (
+        <ScoreRow key={row.playerId} row={row} gained={gained[row.playerId] ?? 0} moveFrom={(before[row.playerId] ?? index) - index} />
       ))}
     </Card>
   );
 }
 
-/** Top three, tallest in the middle. Ties share a step. */
-export function Podium({ rows }: { rows: RankingRow[] }) {
+function ScoreRow({ row, gained, moveFrom }: { row: RankingRow; gained: number; moveFrom: number }) {
   const { colors } = useAppTheme();
+  const reduced = useReducedMotion();
+  const points = useCountUp(row.points, row.points - gained, 250);
+  const shift = useRef(new Animated.Value(reduced ? 0 : moveFrom * SCORE_ROW_STEP)).current;
+  const pop = useRef(new Animated.Value(reduced || !gained ? 1 : 0)).current;
+  const highlight = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduced) return;
+    if (gained) {
+      pop.setValue(0);
+      Animated.spring(pop, { toValue: 1, delay: 120, useNativeDriver: true, speed: 14, bounciness: 14 }).start();
+    }
+    shift.setValue(moveFrom * SCORE_ROW_STEP);
+    if (moveFrom !== 0) {
+      Animated.spring(shift, { toValue: 0, delay: 250 + durations.countUp, useNativeDriver: true, speed: 12, bounciness: 6 }).start();
+      highlight.setValue(1);
+      Animated.timing(highlight, { toValue: 0, duration: 900, delay: 250 + durations.countUp, useNativeDriver: true }).start();
+    }
+  }, [gained, highlight, moveFrom, pop, reduced, row.points, shift]);
+
+  return (
+    <Animated.View style={[styles.scoreRow, { borderColor: colors.border, backgroundColor: colors.surfaceStrong, zIndex: moveFrom > 0 ? 2 : 1, transform: [{ translateY: shift }] }]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.scoreGlow, { backgroundColor: colors.accentSoft, opacity: highlight }]} />
+      <View style={[styles.position, { backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft }]}>
+        <AppText variant="caption" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText, fontFamily: fonts.display }}>
+          {`${row.position}º`}
+        </AppText>
+      </View>
+      <AppText variant="subtitle" style={styles.flex}>
+        {row.playerId}
+      </AppText>
+      {gained ? (
+        <Animated.View style={{ opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }, { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+          <AppText variant="caption" tone="success" style={styles.gained}>
+            {`+${gained}`}
+          </AppText>
+        </Animated.View>
+      ) : null}
+      <AppText variant="subtitle">{String(points)}</AppText>
+    </Animated.View>
+  );
+}
+
+const PODIUM_HEIGHTS: Record<number, number> = { 1: 120, 2: 88, 3: 64 };
+
+/** Top three, tallest in the middle. Ties share a step. Steps rise 3rd, 2nd, 1st, then confetti falls. */
+export function Podium({ rows }: { rows: RankingRow[] }) {
+  const { height } = useWindowDimensions();
+  const [width, setWidth] = useState(0);
   const top = rows.filter((row) => row.position <= 3).slice(0, 3);
   const order = [top[1], top[0], top[2]].filter((row): row is RankingRow => Boolean(row));
-  const heights: Record<number, number> = { 1: 120, 2: 88, 3: 64 };
+  const lastDelay = (top.length - 1) * 180;
   return (
-    <View style={styles.podium} accessibilityLabel={top.map((row) => `${row.position}º ${row.playerId}, ${row.points} pontos`).join('. ')}>
-      {order.map((row) => (
-        <View key={row.playerId} style={styles.podiumColumn}>
-          <AppText variant="subtitle" align="center" style={styles.podiumName}>
-            {row.playerId}
-          </AppText>
-          <AppText variant="caption" align="center">{`${row.points} pts`}</AppText>
-          <View style={[styles.podiumStep, { height: heights[row.position] ?? 64, backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft, borderColor: colors.border }]}>
-            <AppText variant="title" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText }}>
-              {String(row.position)}
-            </AppText>
-          </View>
+    <View style={styles.podiumWrap} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      <View style={styles.podium} accessibilityLabel={top.map((row) => `${row.position}º ${row.playerId}, ${row.points} pontos`).join('. ')}>
+        {order.map((row) => (
+          <PodiumStep key={row.playerId} row={row} delay={(top.length - top.indexOf(row) - 1) * 180} />
+        ))}
+      </View>
+      {width > 0 ? (
+        <View pointerEvents="none" style={[styles.confettiArea, { height: height * 0.9 }]}>
+          <Confetti width={width + spacing.lg * 2} height={height * 0.9} delay={lastDelay + 260} />
         </View>
-      ))}
+      ) : null}
+    </View>
+  );
+}
+
+function PodiumStep({ row, delay }: { row: RankingRow; delay: number }) {
+  const { colors } = useAppTheme();
+  const reduced = useReducedMotion();
+  const stepHeight = PODIUM_HEIGHTS[row.position] ?? 64;
+  const rise = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduced) return;
+    Animated.spring(rise, { toValue: 1, delay, useNativeDriver: true, speed: 9, bounciness: 8 }).start();
+  }, [delay, reduced, rise]);
+
+  const label = rise.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 0, 1] });
+  return (
+    <View style={styles.podiumColumn}>
+      <Animated.View style={{ opacity: label, alignItems: 'center', transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [stepHeight, 0] }) }] }}>
+        <AppText variant="subtitle" align="center" style={styles.podiumName}>
+          {row.playerId}
+        </AppText>
+        <AppText variant="caption" align="center">{`${row.points} pts`}</AppText>
+      </Animated.View>
+      <View style={[styles.podiumClip, { height: stepHeight }]}>
+        <Animated.View
+          style={[
+            styles.podiumStep,
+            { height: stepHeight, backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft, borderColor: colors.border, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [stepHeight, 0] }) }] }
+          ]}
+        >
+          <AppText variant="title" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText }}>
+            {String(row.position)}
+          </AppText>
+        </Animated.View>
+      </View>
     </View>
   );
 }
@@ -190,7 +285,11 @@ const styles = StyleSheet.create({
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radii.md, padding: spacing.sm },
   position: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   gained: { fontFamily: fonts.display },
+  podiumWrap: { zIndex: 10 },
   podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.sm, paddingTop: spacing.md },
+  podiumClip: { alignSelf: 'stretch', overflow: 'hidden', borderTopLeftRadius: radii.md, borderTopRightRadius: radii.md },
+  confettiArea: { position: 'absolute', left: -spacing.lg, right: -spacing.lg, top: -spacing.xl * 3 },
+  scoreGlow: { borderRadius: radii.md },
   podiumColumn: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 120 },
   podiumName: { minHeight: 24 },
   podiumStep: { alignSelf: 'stretch', borderTopLeftRadius: radii.md, borderTopRightRadius: radii.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }
@@ -231,18 +330,43 @@ export function Stepper({ label, value, onChange, min = 0, max = 99 }: { label: 
   );
 }
 
-/** Big countdown bar; turns red in the last 5 seconds. */
-export function CountdownBar({ secondsLeft, total }: { secondsLeft: number; total: number }) {
+/**
+ * Big countdown bar; turns red in the last 5 seconds. Pass `endsAt` (the match's end time) and the
+ * bar slides down continuously on the native side instead of jumping once a second.
+ */
+export function CountdownBar({ secondsLeft, total, endsAt }: { secondsLeft: number; total: number; endsAt?: number }) {
   const { colors } = useAppTheme();
+  const reduced = useReducedMotion();
   const urgent = secondsLeft <= 5;
   const ratio = total > 0 ? Math.max(0, Math.min(1, secondsLeft / total)) : 0;
+  const level = useRef(new Animated.Value(ratio)).current;
+  const [width, setWidth] = useState(0);
+  const pulse = useUrgentPulse(secondsLeft, urgent);
+
+  useEffect(() => {
+    if (!endsAt || reduced) return undefined;
+    const now = Date.now();
+    level.setValue(timeRatio(endsAt, now, total));
+    const run = Animated.timing(level, { toValue: 0, duration: Math.max(0, endsAt - now), easing: Easing.linear, useNativeDriver: true });
+    run.start();
+    return () => run.stop();
+  }, [endsAt, level, reduced, total]);
+
+  useEffect(() => {
+    if (endsAt && !reduced) return;
+    Animated.timing(level, { toValue: ratio, duration: reduced ? 0 : 250, useNativeDriver: true }).start();
+  }, [endsAt, level, ratio, reduced]);
+
+  const translateX = level.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] });
   return (
     <View style={gameStyles.countdown} accessibilityLabel={`${secondsLeft} segundos`}>
-      <AppText variant="display" align="center" tone={urgent ? 'danger' : 'default'}>
-        {String(secondsLeft)}
-      </AppText>
-      <View style={[gameStyles.countTrack, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]}>
-        <View style={[gameStyles.countFill, { width: `${ratio * 100}%`, backgroundColor: urgent ? colors.danger : colors.accent }]} />
+      <Animated.View style={{ transform: [{ scale: pulse }] }}>
+        <AppText variant="display" align="center" tone={urgent ? 'danger' : 'default'}>
+          {String(secondsLeft)}
+        </AppText>
+      </Animated.View>
+      <View style={[gameStyles.countTrack, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        {width > 0 ? <Animated.View style={[gameStyles.countFill, { width, backgroundColor: urgent ? colors.danger : colors.accent, transform: [{ translateX }] }]} /> : null}
       </View>
     </View>
   );
