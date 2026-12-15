@@ -95,7 +95,7 @@ function Bidding({ state, dispatch }: { state: DoubtState; dispatch: (action: Do
 
 function Proving({ state, dispatch }: { state: DoubtState; dispatch: (action: DoubtAction) => void }) {
   const left = useCountdown(state.endsAt, () => {
-    void playSoundEffect('error');
+    void playSoundEffect('timeUp');
     dispatch({ type: 'TIME_UP' });
   });
   return (
@@ -125,7 +125,7 @@ function Proving({ state, dispatch }: { state: DoubtState; dispatch: (action: Do
 function Result({ state, onNext }: { state: DoubtState; onNext: () => void }) {
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect(state.success ? 'correct' : 'roundEnd');
+    void playSoundEffect(state.success ? 'correct' : 'wrong');
   }, [state.round, state.success]);
   const winner = state.success ? state.bidder : state.doubter;
   return (

@@ -12,7 +12,7 @@ import { isInUnit } from '../games/engine/types';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
 import { spacing } from '../styles/theme';
-import { playSoundEffect } from '../utils/audio';
+import { playSoundEffect, setEffectsSuspended } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import { getGameArt } from '../games/art';
 
@@ -32,6 +32,7 @@ function useSnippet() {
     const current = sound.current;
     sound.current = null;
     setPlaying(false);
+    setEffectsSuspended(false);
     if (current) {
       try {
         await current.stopAsync();
@@ -47,6 +48,7 @@ function useSnippet() {
       await stop();
       setError(undefined);
       setPlaying(true);
+      setEffectsSuspended(true);
       try {
         await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, staysActiveInBackground: false, shouldDuckAndroid: true });
         const created = await Audio.Sound.createAsync({ uri }, { shouldPlay: true, positionMillis: startMs, volume: 1 });
@@ -55,6 +57,7 @@ function useSnippet() {
         return true;
       } catch {
         setPlaying(false);
+        setEffectsSuspended(false);
         setError('Não consegui tocar o trecho. Confira a internet e toque de novo.');
         return false;
       }
@@ -117,7 +120,7 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
     if (!answered) return;
     void snippet.stop();
     void (state.gained > 0 ? hapticSuccess() : Promise.resolve());
-    void playSoundEffect(state.gained > 0 ? 'correct' : 'error');
+    void playSoundEffect(state.gained > 0 ? 'correct' : 'wrong');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answered]);
 

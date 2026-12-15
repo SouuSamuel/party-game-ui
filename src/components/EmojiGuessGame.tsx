@@ -87,7 +87,7 @@ function Guess({ state, target, dispatch }: { state: EmojiGuessState; target: st
   const player = turnOf(state);
   const item = state.items[state.index];
   const left = useCountdown(state.endsAt, () => {
-    void playSoundEffect('error');
+    void playSoundEffect('timeUp');
     dispatch({ type: 'MISS' });
   });
   if (state.startedAt === undefined) {
@@ -169,7 +169,7 @@ function Steal({ state, target, dispatch }: { state: EmojiGuessState; target: st
 function Answer({ state, onNext }: { state: EmojiGuessState; onNext: () => void }) {
   const item = state.items[state.index];
   useEffect(() => {
-    void playSoundEffect(state.outcome === 'missed' ? 'roundEnd' : 'correct');
+    void playSoundEffect(state.outcome === 'missed' ? 'wrong' : 'correct');
   }, [state.index, state.outcome]);
   const isLast = state.index + 1 >= state.items.length;
   const result = state.outcome === 'right' ? `${state.scorer} acertou: +${state.gained}` : state.outcome === 'stolen' ? `${state.scorer} roubou: +${state.gained}` : 'Ninguém acertou';

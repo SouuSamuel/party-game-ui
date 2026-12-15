@@ -7,6 +7,7 @@ import { phraseCutBank } from '../data/wordBank';
 import { parsePlayersParam } from '../games/players';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { countdownTick } from '../utils/soundCues';
 import { createPhraseCutDeck } from '../utils/gameUtils';
 
 type PhraseWord = { category: string; word: string };
@@ -33,10 +34,13 @@ export default function FraseCortadaGame() {
     if (!gameStarted || finished) return;
 
     if (timeLeft <= 0) {
-      void playSoundEffect('roundEnd');
+      void playSoundEffect('timeUp');
       setFinished(true);
       return;
     }
+
+    const tick = countdownTick(timeLeft);
+    if (tick) void playSoundEffect(tick);
 
     const timer = setTimeout(() => {
       setTimeLeft((prev) => prev - 1);

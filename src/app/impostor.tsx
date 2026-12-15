@@ -63,7 +63,7 @@ export default function ImpostorGame() {
     setCurrentPlayerIndex(0);
     setShowInfo(false);
     setPhase('reveal');
-    void playSoundEffect('start');
+    void playSoundEffect('turn');
   }
 
   function hideAndPass() {
@@ -157,7 +157,7 @@ export default function ImpostorGame() {
           icon="eye-outline"
           onPress={() => {
             setPhase('result');
-            void playSoundEffect(crowdFoundImpostor ? 'correct' : 'error');
+            void playSoundEffect(crowdFoundImpostor ? 'correct' : 'wrong');
           }}
         />
       </GameScreen>

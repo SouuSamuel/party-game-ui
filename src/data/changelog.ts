@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Efeitos sonoros',
+    items: [
+      'O app ganhou sons novos no estilo arcade, feitos só para o GroupGames.',
+      'Sons de acerto, erro, revelação, vez de passar o celular e vitória no placar final.',
+      'O relógio faz tique-taque nos últimos 5 segundos e avisa quando o tempo acaba.',
+      'Em Configurações, ligue ou desligue os sons e escolha o volume: baixo, médio ou alto.'
+    ]
+  },
+  {
     title: 'Logo e abertura novas',
     items: [
       'O GroupGames ganhou logo: o Dadinho.',

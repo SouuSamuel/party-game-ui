@@ -86,7 +86,7 @@ function Write({ state, onAnswer }: { state: WaveState; onAnswer: (text: string)
 function Reveal({ state, onNext }: { state: WaveState; onNext: () => void }) {
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('reveal');
   }, [state.round]);
   const groups = groupAnswers(state.answers);
   return (

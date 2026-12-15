@@ -207,7 +207,7 @@ function RevealStep({ state, onNext }: { state: MostLikelyState; onNext: () => v
 
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('reveal');
   }, [state.round]);
 
   if (!result) return null;
@@ -233,7 +233,7 @@ function RevealStep({ state, onNext }: { state: MostLikelyState; onNext: () => v
 function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: MostLikelyState; onPlayAgain: () => void; onChangeSettings: () => void }) {
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect('correct');
+    void playSoundEffect('victory');
   }, []);
 
   const buttons = (

@@ -25,6 +25,7 @@ export function PassPhoneCard({ playerName, instruction, actionLabel = 'Sou eu, 
 
   // Online each player has their own phone: no need to pass it, go straight to the secret step.
   useEffect(() => {
+    if (!seat) void playSoundEffect('turn');
     if (mine) onReady();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mine, playerName]);
@@ -265,7 +266,7 @@ export function ChoiceChips<T extends string | number>({ label, options, value, 
 export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subtitle }: { rows?: RankingRow[]; onPlayAgain: () => void; onChangeSettings: () => void; children?: ReactNode; subtitle?: string }) {
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect('correct');
+    void playSoundEffect('victory');
   }, []);
   return (
     <>

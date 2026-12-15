@@ -162,7 +162,7 @@ export default function AdivinheNotaGame() {
 
     setResults((current) => [...current, roundResult]);
     setPhase('result');
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('reveal');
   }
 
   function goNextRound() {

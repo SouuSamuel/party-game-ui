@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { charadesReducer, defaultCharadesSetup, initialCharadesState } from '../
 import type { CharadesDifficulty, CharadesMode, CharadesTerm } from '../games/charades/types';
 import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { countdownTick } from '../utils/soundCues';
 import { usePlayerRoster } from '../hooks/usePlayerRoster';
 import { getGameArt } from '../games/art';
 
@@ -96,6 +97,21 @@ export default function MimicaScreen() {
     return () => clearInterval(timer);
   }, [state.phase]);
 
+  // Sounds: start of the turn, ticks in the last seconds, buzzer when time runs out.
+  const previousPhase = useRef(state.phase);
+  useEffect(() => {
+    const before = previousPhase.current;
+    previousPhase.current = state.phase;
+    if (before !== 'ACTIVE_ROUND' && state.phase === 'ACTIVE_ROUND') void playSoundEffect('start');
+    if (before === 'ACTIVE_ROUND' && state.phase !== 'ACTIVE_ROUND' && state.timeLeft <= 0) void playSoundEffect('timeUp');
+  }, [state.phase, state.timeLeft]);
+
+  useEffect(() => {
+    if (state.phase !== 'ACTIVE_ROUND') return;
+    const tick = countdownTick(state.timeLeft);
+    if (tick) void playSoundEffect(tick);
+  }, [state.phase, state.timeLeft]);
+
   useEffect(() => {
     if (!state.actionLocked) return undefined;
     const unlock = setTimeout(() => dispatch({ type: 'UNLOCK_ACTION' }), 180);
@@ -159,7 +175,7 @@ export default function MimicaScreen() {
   function handleSkip() {
     if (state.actionLocked) return;
     dispatch({ type: 'SKIP' });
-    void playSoundEffect('click');
+    void playSoundEffect('tap');
   }
 
   function renderIntro() {

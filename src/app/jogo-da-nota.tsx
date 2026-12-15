@@ -109,7 +109,7 @@ function Reveal({ state, onNext }: { state: RatingState; onNext: () => void }) {
   const result = state.history[state.history.length - 1];
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('reveal');
   }, [state.round]);
   if (!result) return null;
   const isLast = state.round + 1 >= state.topics.length;

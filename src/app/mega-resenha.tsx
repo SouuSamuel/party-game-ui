@@ -96,7 +96,7 @@ function Intro({ state, onStart }: { state: ClueState; onStart: () => void }) {
 
 function Playing({ state, onMark, onEnd }: { state: ClueState; onMark: (result: 'correct' | 'skip' | 'taboo') => void; onEnd: () => void }) {
   const left = useCountdown(state.endsAt, () => {
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('timeUp');
     void hapticSuccess();
     onEnd();
   });
@@ -144,7 +144,7 @@ function Playing({ state, onMark, onEnd }: { state: ClueState; onMark: (result: 
           icon="alert-circle-outline"
           variant="danger"
           onPress={() => {
-            void playSoundEffect('error');
+            void playSoundEffect('wrong');
             onMark('taboo');
           }}
           style={styles.flex}

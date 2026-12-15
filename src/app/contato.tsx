@@ -42,7 +42,7 @@ export default function ContatoGame() {
 
   function showAnswer() {
     setRevealedLetters(secretWord.length);
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('reveal');
   }
 
   function newWord() {

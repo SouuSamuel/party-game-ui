@@ -15,6 +15,7 @@ import { UpdateNotice } from '../components/UpdateNotice';
 import { AppSplash, SplashFrame } from '../components/AppSplash';
 import { WelcomeIntro } from '../components/WelcomeIntro';
 import { INTRO_SEEN_KEY } from '../data/intro';
+import { preloadSoundEffects } from '../utils/audio';
 
 type Phase = 'splash' | 'intro' | 'ready';
 
@@ -24,6 +25,7 @@ function AppStack() {
   const [introSeen, setIntroSeen] = useState<boolean>();
 
   useEffect(() => {
+    void preloadSoundEffects();
     AsyncStorage.getItem(INTRO_SEEN_KEY)
       .then((value) => setIntroSeen(value === '1'))
       .catch(() => setIntroSeen(true));

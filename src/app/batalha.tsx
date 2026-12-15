@@ -84,7 +84,7 @@ function Categories({ categories }: { categories: string[] }) {
 
 function Writing({ state, onStop }: { state: BattleState; onStop: () => void }) {
   const left = useCountdown(state.endsAt, () => {
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('timeUp');
     void hapticSuccess();
     onStop();
   });
@@ -97,7 +97,7 @@ function Writing({ state, onStop }: { state: BattleState; onStop: () => void }) 
         icon="hand-left-outline"
         variant="danger"
         onPress={() => {
-          void playSoundEffect('roundEnd');
+          void playSoundEffect('select');
           onStop();
         }}
       />

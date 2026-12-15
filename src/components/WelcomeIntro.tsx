@@ -92,7 +92,7 @@ export function WelcomeIntro({ onDone, delay = 0 }: { onDone: () => void; /** ms
   function finish() {
     if (leaving) return;
     setLeaving(true);
-    void playSoundEffect('click');
+    void playSoundEffect('tap');
     Animated.timing(exit, { toValue: 1, duration: 450, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(onDone);
   }
 

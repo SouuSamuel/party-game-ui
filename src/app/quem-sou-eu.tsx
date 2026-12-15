@@ -107,7 +107,7 @@ export default function WhoAmIScreen() {
 
 function Playing({ state, dispatch }: { state: WhoAmIState; dispatch: (action: Parameters<typeof whoAmIModule.applyAction>[1]) => void }) {
   const left = useCountdown(state.endsAt, () => {
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('timeUp');
     dispatch({ type: 'FINISH', outcome: 'timeout' });
   });
   const identity = currentIdentity(state);

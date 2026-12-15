@@ -92,7 +92,7 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
 
   function handlePress() {
     if (disabled) return;
-    void playSoundEffect('click');
+    void playSoundEffect('tap');
     onPress?.();
   }
 
@@ -298,7 +298,7 @@ export function OptionButton({
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={() => {
-        void playSoundEffect('click');
+        void playSoundEffect('select');
         onPress?.();
       }}
       style={({ pressed }) => [

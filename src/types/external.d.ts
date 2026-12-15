@@ -3,13 +3,15 @@ declare module 'expo-av' {
     setAudioModeAsync: (mode: Record<string, unknown>) => Promise<void>;
     Sound: {
       createAsync: (
-        source: { uri: string },
+        source: { uri: string } | number,
         initialStatus?: Record<string, unknown>
       ) => Promise<{
         sound: {
           setOnPlaybackStatusUpdate: (callback: (status: { isLoaded?: boolean; didJustFinish?: boolean }) => void) => void;
           unloadAsync: () => Promise<void>;
           stopAsync: () => Promise<void>;
+          replayAsync: () => Promise<unknown>;
+          setVolumeAsync: (volume: number) => Promise<unknown>;
         };
       }>;
     };

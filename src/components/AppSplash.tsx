@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { fonts, useAppTheme } from '../styles/theme';
 import { iconMark, markSource } from './brand';
+import { playSoundEffect } from '../utils/audio';
 
 /** Logo size on the first frame; matches assets/splash.png on a phone, so the native splash hands over without a jump. */
 export const SPLASH_MARK = 200;
@@ -38,6 +39,7 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let cancelled = false;
     const finish = () => !cancelled && onDone();
+    void playSoundEffect('splash');
     void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (cancelled) return;
       if (reduce) {

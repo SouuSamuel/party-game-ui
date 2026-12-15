@@ -13,7 +13,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Opens a game's setup: the shared '/setup' screen or the game's own. */
 export function openGame(game: GameDefinition) {
-  void playSoundEffect('click');
+  void playSoundEffect('tap');
   if (game.setupRoute === '/setup') {
     router.push({ pathname: '/setup', params: { modeId: game.id } });
     return;
@@ -74,7 +74,7 @@ export function BottomNav() {
             accessibilityLabel={item.label}
             onPress={() => {
               if (active) return;
-              void playSoundEffect('click');
+              void playSoundEffect('tap');
               if (item.route === '/') {
                 router.dismissAll();
                 return;

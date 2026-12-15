@@ -59,7 +59,7 @@ export default function QuizScreen() {
 
 function Memorize({ question, onDone }: { question: QuizQuestion; onDone: () => void }) {
   const endsAt = useMemo(() => Date.now() + MEMORIZE_SECONDS * 1000, []);
-  const seconds = useCountdown(endsAt, onDone);
+  const seconds = useCountdown(endsAt, onDone, { ticks: false });
   return (
     <>
       <AppText variant="title" align="center">
@@ -117,7 +117,7 @@ function Question({ state, question, onReveal }: { state: QuizState; question: Q
   const seconds = state.config.seconds;
   const endsAt = useMemo(() => (seconds > 0 ? Date.now() + seconds * 1000 : undefined), [seconds]);
   const left = useCountdown(endsAt, () => {
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('timeUp');
     onReveal();
   });
   return (
@@ -148,7 +148,7 @@ function Question({ state, question, onReveal }: { state: QuizState; question: Q
 
 function Answer({ state, question, onToggle, onNext }: { state: QuizState; question: QuizQuestion; onToggle: (player: string) => void; onNext: () => void }) {
   useEffect(() => {
-    void playSoundEffect('correct');
+    void playSoundEffect('reveal');
   }, [question.id]);
   const isLast = state.index + 1 >= state.questions.length;
   return (

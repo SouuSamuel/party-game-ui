@@ -1,144 +1,124 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Audio } from 'expo-av';
+import { DEFAULT_SOUND_VOLUME, effectVolume, parseSoundVolume, type SoundEffect, type SoundVolume } from './soundCues';
 
-export type SoundEffect = 'click' | 'correct' | 'error' | 'roundEnd' | 'start';
+export type { SoundEffect, SoundVolume } from './soundCues';
 
-const SOUND_ENABLED_KEY = '@hangout:sound-enabled';
-
-let soundEnabled = true;
-let initialized = false;
-let audioReady = false;
-
-const soundConfig: Record<SoundEffect, { frequency: number; duration: number; volume: number }> = {
-  click: { frequency: 720, duration: 0.045, volume: 0.16 },
-  correct: { frequency: 880, duration: 0.12, volume: 0.24 },
-  error: { frequency: 220, duration: 0.14, volume: 0.22 },
-  roundEnd: { frequency: 520, duration: 0.22, volume: 0.24 },
-  start: { frequency: 660, duration: 0.16, volume: 0.24 },
+/**
+ * App sound effects ("Arcade" set). The sounds are original, synthesized for GroupGames
+ * (source: assets/sounds/src/synth.py), so they are free to use. Each sound is loaded once
+ * and replayed, so taps and ticks start without delay. Audio must never break a round:
+ * every call here swallows errors.
+ */
+const sources: Record<SoundEffect, number> = {
+  tap: require('../../assets/sounds/tap.wav'),
+  select: require('../../assets/sounds/select.wav'),
+  start: require('../../assets/sounds/start.wav'),
+  correct: require('../../assets/sounds/correct.wav'),
+  wrong: require('../../assets/sounds/wrong.wav'),
+  tick: require('../../assets/sounds/tick.wav'),
+  tickFinal: require('../../assets/sounds/tickFinal.wav'),
+  timeUp: require('../../assets/sounds/timeUp.wav'),
+  turn: require('../../assets/sounds/turn.wav'),
+  reveal: require('../../assets/sounds/reveal.wav'),
+  victory: require('../../assets/sounds/victory.wav'),
+  splash: require('../../assets/sounds/splash.wav'),
 };
 
-function encodeBase64(bytes: Uint8Array) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  let output = '';
+const SOUND_ENABLED_KEY = '@hangout:sound-enabled';
+const SOUND_VOLUME_KEY = '@hangout:sound-volume';
 
-  for (let index = 0; index < bytes.length; index += 3) {
-    const first = bytes[index];
-    const second = bytes[index + 1];
-    const third = bytes[index + 2];
+let soundEnabled = true;
+let soundVolume: SoundVolume = DEFAULT_SOUND_VOLUME;
+let initialized: Promise<void> | null = null;
+let audioReady = false;
+/** True while something else owns the speaker (a song snippet in Complete a Música). */
+let suspended = false;
 
-    output += alphabet[first >> 2];
-    output += alphabet[((first & 3) << 4) | ((second ?? 0) >> 4)];
-    output += index + 1 < bytes.length ? alphabet[((second & 15) << 2) | ((third ?? 0) >> 6)] : '=';
-    output += index + 2 < bytes.length ? alphabet[third & 63] : '=';
-  }
+type LoadedSound = Awaited<ReturnType<typeof Audio.Sound.createAsync>>['sound'];
+const loaded = new Map<SoundEffect, Promise<LoadedSound>>();
 
-  return output;
-}
-
-function createToneDataUri(frequency: number, duration: number) {
-  const sampleRate = 22050;
-  const samples = Math.floor(sampleRate * duration);
-  const bytesPerSample = 2;
-  const blockAlign = bytesPerSample;
-  const byteRate = sampleRate * blockAlign;
-  const dataSize = samples * bytesPerSample;
-  const buffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buffer);
-
-  function writeString(offset: number, value: string) {
-    for (let index = 0; index < value.length; index += 1) {
-      view.setUint8(offset + index, value.charCodeAt(index));
+function init() {
+  initialized ??= (async () => {
+    try {
+      const [enabled, volume] = await Promise.all([AsyncStorage.getItem(SOUND_ENABLED_KEY), AsyncStorage.getItem(SOUND_VOLUME_KEY)]);
+      soundEnabled = enabled === null ? true : enabled === 'true';
+      soundVolume = parseSoundVolume(volume);
+    } catch {
+      // Keep the defaults.
     }
-  }
-
-  writeString(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeString(8, 'WAVE');
-  writeString(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, byteRate, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeString(36, 'data');
-  view.setUint32(40, dataSize, true);
-
-  for (let index = 0; index < samples; index += 1) {
-    const progress = index / samples;
-    const envelope = Math.sin(Math.PI * progress);
-    const sample = Math.sin((2 * Math.PI * frequency * index) / sampleRate) * envelope;
-    view.setInt16(44 + index * 2, sample * 0x7fff * 0.45, true);
-  }
-
-  const bytes = new Uint8Array(buffer);
-  return `data:audio/wav;base64,${encodeBase64(bytes)}`;
-}
-
-const soundUris = Object.fromEntries(
-  Object.entries(soundConfig).map(([key, config]) => [key, createToneDataUri(config.frequency, config.duration)])
-) as Record<SoundEffect, string>;
-
-async function prepareAudio() {
-  if (audioReady) return;
-
-  await Audio.setAudioModeAsync({
-    playsInSilentModeIOS: true,
-    staysActiveInBackground: false,
-    shouldDuckAndroid: true,
-  });
-  audioReady = true;
+  })();
+  return initialized;
 }
 
 export async function initAudioPreference() {
-  if (initialized) return soundEnabled;
-
-  try {
-    const storedValue = await AsyncStorage.getItem(SOUND_ENABLED_KEY);
-    soundEnabled = storedValue === null ? true : storedValue === 'true';
-  } catch {
-    soundEnabled = true;
-  }
-
-  initialized = true;
+  await init();
   return soundEnabled;
 }
 
 export async function getSoundEnabled() {
-  await initAudioPreference();
+  await init();
   return soundEnabled;
 }
 
 export async function setSoundEnabled(enabled: boolean) {
+  await init();
   soundEnabled = enabled;
-  initialized = true;
+  await AsyncStorage.setItem(SOUND_ENABLED_KEY, String(enabled)).catch(() => undefined);
+}
 
+export async function getSoundVolume() {
+  await init();
+  return soundVolume;
+}
+
+export async function setSoundVolume(volume: SoundVolume) {
+  await init();
+  soundVolume = volume;
+  await AsyncStorage.setItem(SOUND_VOLUME_KEY, volume).catch(() => undefined);
+}
+
+/** Mutes effects while a song snippet plays, so they never talk over the music. */
+export function setEffectsSuspended(value: boolean) {
+  suspended = value;
+}
+
+async function prepareAudio() {
+  if (audioReady) return;
+  await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, staysActiveInBackground: false, shouldDuckAndroid: true });
+  audioReady = true;
+}
+
+function load(effect: SoundEffect) {
+  let sound = loaded.get(effect);
+  if (!sound) {
+    sound = Audio.Sound.createAsync(sources[effect], { shouldPlay: false }).then((created) => created.sound);
+    sound.catch(() => loaded.delete(effect));
+    loaded.set(effect, sound);
+  }
+  return sound;
+}
+
+/** Loads the short sounds ahead of time so the first tap is not silent. */
+export async function preloadSoundEffects() {
   try {
-    await AsyncStorage.setItem(SOUND_ENABLED_KEY, String(enabled));
+    await init();
+    if (!soundEnabled) return;
+    await prepareAudio();
+    await Promise.all((['tap', 'select', 'tick', 'tickFinal', 'correct', 'wrong'] as const).map((effect) => load(effect)));
   } catch {
-    // Keep the in-memory preference even if local storage is temporarily unavailable.
+    // Sounds will load on first use instead.
   }
 }
 
 export async function playSoundEffect(effect: SoundEffect) {
   try {
-    await initAudioPreference();
-
-    if (!soundEnabled) return;
-
+    await init();
+    if (!soundEnabled || suspended) return;
     await prepareAudio();
-
-    const { sound } = await Audio.Sound.createAsync(
-      { uri: soundUris[effect] },
-      { shouldPlay: true, volume: soundConfig[effect].volume }
-    );
-
-    sound.setOnPlaybackStatusUpdate((status) => {
-      if (status.isLoaded && status.didJustFinish) {
-        void sound.unloadAsync();
-      }
-    });
+    const sound = await load(effect);
+    await sound.setVolumeAsync(effectVolume(effect, soundVolume));
+    await sound.replayAsync();
   } catch {
     // Audio should never interrupt game flow.
   }

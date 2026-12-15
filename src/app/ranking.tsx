@@ -121,7 +121,7 @@ function Reveal({ state, onNext }: { state: RankingState; onNext: () => void }) 
   const current = state.rounds[state.round];
   useEffect(() => {
     void hapticSuccess();
-    void playSoundEffect('roundEnd');
+    void playSoundEffect('reveal');
   }, [state.round]);
   const isLast = state.round + 1 >= state.rounds.length;
   return (

@@ -36,6 +36,10 @@ Monte a tela só com os componentes de `src/components/ui.tsx`, para funcionar e
 
 Não use cores fixas (`#...`) nem `LinearGradient` direto na tela. Se precisar de uma cor, use `useAppTheme().colors`. Para fontes, use `typography` ou `fonts` de `src/styles/theme.ts` (`fontFamily`), não `fontWeight`: no Android a fonte própria ignora o peso.
 
+### Sons
+
+Use `playSoundEffect()` de `src/utils/audio.ts` (nunca toque áudio direto). `AppButton` já faz `tap`, `OptionButton` faz `select`, `PassPhoneCard` faz `turn`, `FinalPanel` faz `victory` e `useCountdown` faz o tique-taque dos últimos 5 segundos sozinho. Na tela do jogo, chame só: `start` (começou a rodada), `correct` / `wrong` (resposta), `reveal` (mostrar votos ou resposta) e `timeUp` (tempo acabou, no `onEnd` do `useCountdown`). Os sons são originais, gerados por `assets/sounds/src/synth.py`; para criar um novo, adicione no script, em `soundEffects` (`src/utils/soundCues.ts`) e em `audio.ts`.
+
 ## 3. Conteúdo
 
 Se o jogo usa palavras, coloque o banco em `src/data/` e sorteie com `createDeck` de `src/utils/gameUtils.js` (não repete até acabar). Adicione um teste em `tests/word-banks.test.ts` com o tamanho mínimo.

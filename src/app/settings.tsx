@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { getSoundEnabled, playSoundEffect, setSoundEnabled } from '../utils/audio';
+import { getSoundEnabled, getSoundVolume, playSoundEffect, setSoundEnabled, setSoundVolume } from '../utils/audio';
+import { soundVolumes, volumeLabels, type SoundVolume } from '../utils/soundCues';
 import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
 import { fonts, spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
 import { BrandMark } from '../components/brand';
@@ -12,19 +13,26 @@ export default function SettingsScreen() {
   const { theme, themeName, setThemeName } = useThemeController();
   const { colors } = theme;
   const [soundsEnabled, setSoundsEnabled] = useState(true);
+  const [volume, setVolume] = useState<SoundVolume>('medium');
   const update = currentUpdate();
 
   useEffect(() => {
     void getSoundEnabled().then(setSoundsEnabled);
+    void getSoundVolume().then(setVolume);
   }, []);
 
   function toggleSounds() {
     const nextValue = !soundsEnabled;
     setSoundsEnabled(nextValue);
-    void setSoundEnabled(nextValue);
-    if (nextValue) {
-      void playSoundEffect('click');
-    }
+    void setSoundEnabled(nextValue).then(() => {
+      if (nextValue) void playSoundEffect('correct');
+    });
+  }
+
+  async function chooseVolume(next: SoundVolume) {
+    setVolume(next);
+    await setSoundVolume(next);
+    void playSoundEffect('correct');
   }
 
   return (
@@ -36,10 +44,28 @@ export default function SettingsScreen() {
             <View style={settingsStyles.optionRow}>
               <View style={settingsStyles.flex}>
                 <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>Sons do jogo</Text>
-                <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>Efeitos curtos para cliques, acertos e fim de turno.</Text>
+                <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>Efeitos de toque, acerto, erro, relógio e vitória.</Text>
               </View>
               <AppButton label={soundsEnabled ? 'Ativado' : 'Desativado'} variant={soundsEnabled ? 'primary' : 'secondary'} style={settingsStyles.statusButton} onPress={toggleSounds} />
             </View>
+            {soundsEnabled ? (
+              <View style={settingsStyles.volumeRow} accessibilityRole="radiogroup" accessibilityLabel="Volume dos sons">
+                {soundVolumes.map((level) => (
+                  <Pressable
+                    key={level}
+                    onPress={() => void chooseVolume(level)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: level === volume }}
+                    style={[
+                      settingsStyles.volumeButton,
+                      { backgroundColor: level === volume ? colors.accent : colors.surfaceStrong, borderColor: level === volume ? colors.accent : colors.border },
+                    ]}
+                  >
+                    <Text style={[settingsStyles.themeText, { color: level === volume ? colors.onAccent : colors.text }]}>{volumeLabels[level]}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </Card>
 
           <Card style={settingsStyles.card}>
@@ -49,7 +75,7 @@ export default function SettingsScreen() {
                 <Pressable
                   key={name}
                   onPress={() => {
-                    void playSoundEffect('click');
+                    void playSoundEffect('tap');
                     void setThemeName(name);
                   }}
                   accessibilityRole="button"
@@ -103,6 +129,8 @@ const settingsStyles = StyleSheet.create({
   statusButton: { minWidth: 126 },
   sectionTitle: { ...typography.h3 },
   versionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  volumeRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  volumeButton: { flex: 1, minHeight: 44, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   themeButton: { width: '48%', minHeight: 54, borderRadius: 16, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md },
   swatch: { width: 20, height: 20, borderRadius: 10 },
