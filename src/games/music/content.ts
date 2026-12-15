@@ -1,5 +1,5 @@
 /**
- * "Complete a Música", emoji mode: emojis that point to a song. Only the title, the artist
+ * "Adivinhe a Música", emoji mode: emojis that point to a song. Only the title, the artist
  * and the genre are stored (no lyrics), so nothing copyrighted is bundled.
  * [emojis, title, artist, genre]
  */

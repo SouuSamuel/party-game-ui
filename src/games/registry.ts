@@ -482,9 +482,9 @@ export const gameRegistry: GameDefinition[] = [
   },
   {
     id: 'complete-a-musica',
-    name: 'Complete a Música',
+    name: 'Adivinhe a Música',
     shortName: 'Música',
-    description: 'Dois modos: músicas em emojis (com o gênero de dica) ou 5 segundos de som por gênero e época.',
+    description: 'Jogue com as músicas do app (em emojis ou 5 segundos de som por gênero e época) ou com a playlist de vocês no Deezer.',
     icon: 'musical-notes-outline',
     emoji: '',
     color: '#DB2777',
@@ -501,7 +501,8 @@ export const gameRegistry: GameDefinition[] = [
       'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
       'Modo emojis: os emojis contam uma música e o gênero aparece como dica. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar.',
       'Modo som (precisa de internet): escolha gênero e época. O celular toca 5 segundos e quem está na vez escolhe o nome entre 4 opções.',
-      'No modo som, acertar ouvindo 1 vez vale 3, 2 vezes vale 2, 3 vezes vale 1.'
+      'Modo playlist (precisa de internet): cole o link de uma playlist pública do Deezer e jogue com as músicas de vocês, do mesmo jeito do modo som.',
+      'Nos modos com som, acertar ouvindo 1 vez vale 3, 2 vezes vale 2, 3 vezes vale 1.'
     ],
     config: {
       players: true,

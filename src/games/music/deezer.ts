@@ -1,7 +1,8 @@
 /**
- * Song previews for "Complete a Música" (sound mode), from Deezer's public API:
- * no account, no key. We search public playlists for "<genre> <decade>", prefer Deezer's own
- * editorial playlists, and keep tracks that have a 30-second preview.
+ * Song previews for "Adivinhe a Música" (sound modes), from Deezer's public API:
+ * no account, no key. Two sources: the app's own picks (we search public playlists for
+ * "<genre> <decade>", prefer Deezer's editorial playlists) or a public playlist/album link
+ * the group pastes. Only tracks with a 30-second preview are kept.
  * Needs internet (the rest of the app works offline).
  */
 export type SoundTrack = { id: string; title: string; artist: string; preview: string };
@@ -112,4 +113,148 @@ export async function loadSoundTracks(genreId: SoundGenreId, decadeId: SoundDeca
   const clean = cleanTracks(tracks);
   if (clean.length < 4) throw new Error('Não achei músicas suficientes para esse gênero e década. Tente outra combinação.');
   return clean;
+}
+
+/** Preview links expire after a few minutes; this asks Deezer for a fresh one. */
+export async function freshPreview(trackId: string): Promise<string | undefined> {
+  try {
+    const track = await getJson<RawTrack>(`${API}/track/${encodeURIComponent(trackId)}`);
+    return track.preview || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/* ---------- The group's own playlist ---------- */
+
+export type DeezerSourceKind = 'playlist' | 'album';
+export type DeezerSource = { kind: DeezerSourceKind; id: string };
+export type LinkProblem = 'empty' | 'spotify' | 'youtube' | 'apple' | 'short' | 'unknown';
+export type ParsedLink = { source: DeezerSource } | { shortUrl: string } | { problem: LinkProblem };
+
+/** Max tracks read from one playlist (keeps loading fast on big playlists). */
+export const MAX_PLAYLIST_TRACKS = 500;
+/** Fewer playable tracks than this and the 4 options can't be built. */
+export const MIN_PLAYABLE = 4;
+
+const SHORT_HOSTS = /^(?:link\.deezer\.com|deezer\.page\.link|dzr\.page\.link)$/i;
+
+/** Finds the first link in pasted text ("Ouça no Deezer: https://..."). */
+function firstUrl(text: string) {
+  const match = text.match(/https?:\/\/[^\s<>"']+/i) ?? text.match(/(?:www\.)?(?:deezer\.com|link\.deezer\.com|deezer\.page\.link)\/[^\s<>"']+/i);
+  return match?.[0];
+}
+
+/** Reads a Deezer playlist/album id from a URL (any language prefix, any query string). */
+export function sourceFromUrl(url: string): DeezerSource | undefined {
+  const match = url.match(/deezer\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(playlist|album)\/(\d+)/i);
+  return match ? { kind: match[1].toLowerCase() as DeezerSourceKind, id: match[2] } : undefined;
+}
+
+/** Understands what the group pasted, without touching the network. */
+export function parseDeezerLink(input: string): ParsedLink {
+  const text = input.trim();
+  if (!text) return { problem: 'empty' };
+  if (/^\d{4,}$/.test(text)) return { source: { kind: 'playlist', id: text } };
+  if (/spotify\.(?:com|link)/i.test(text)) return { problem: 'spotify' };
+  if (/youtu\.?be/i.test(text)) return { problem: 'youtube' };
+  if (/music\.apple\.com/i.test(text)) return { problem: 'apple' };
+  const url = firstUrl(text);
+  if (!url) return { problem: 'unknown' };
+  const source = sourceFromUrl(url);
+  if (source) return { source };
+  const host = url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+  if (SHORT_HOSTS.test(host)) return { shortUrl: url.startsWith('http') ? url : `https://${url}` };
+  return { problem: 'unknown' };
+}
+
+export function linkProblemMessage(problem: LinkProblem) {
+  switch (problem) {
+    case 'empty':
+      return 'Cole o link de uma playlist do Deezer.';
+    case 'spotify':
+      return 'Links do Spotify ainda não funcionam: o Spotify não libera trechos das músicas. Use uma playlist do Deezer (dá para importar sua playlist do Spotify para o Deezer).';
+    case 'youtube':
+      return 'Links do YouTube não funcionam: o YouTube não libera trechos das músicas para outros apps. Use uma playlist do Deezer.';
+    case 'apple':
+      return 'Links do Apple Music não funcionam. Use uma playlist do Deezer.';
+    case 'short':
+      return 'Não consegui abrir esse link curto. No Deezer, toque em Compartilhar e Copiar link, ou abra a playlist no navegador e copie o endereço.';
+    default:
+      return 'Esse link não parece ser de uma playlist do Deezer. No Deezer, abra a playlist, toque em Compartilhar e Copiar link.';
+  }
+}
+
+/**
+ * Short share links (link.deezer.com/s/..., deezer.page.link/...) redirect to the real page.
+ * We follow the redirect and, if the final address doesn't say, look for the id in the page.
+ */
+async function resolveShortLink(url: string): Promise<DeezerSource> {
+  try {
+    const response = await fetch(url);
+    const fromUrl = sourceFromUrl(response.url ?? '');
+    if (fromUrl) return fromUrl;
+    const body = await response.text();
+    const fromBody = sourceFromUrl(body.replace(/\\\//g, '/'));
+    if (fromBody) return fromBody;
+  } catch {
+    // Fall through to the friendly message.
+  }
+  throw new Error(linkProblemMessage('short'));
+}
+
+export type LoadedPlaylist = {
+  source: DeezerSource;
+  title: string;
+  /** Tracks in the playlist (before removing those without preview). */
+  total: number;
+  tracks: SoundTrack[];
+};
+
+type RawPlaylistInfo = { id: number; title?: string; nb_tracks?: number; public?: boolean };
+
+/** Loads a public Deezer playlist or album from a pasted link. Throws with a friendly message. */
+export async function loadPlaylistFromLink(input: string): Promise<LoadedPlaylist> {
+  const parsed = parseDeezerLink(input);
+  if ('problem' in parsed) throw new Error(linkProblemMessage(parsed.problem));
+  const source = 'source' in parsed ? parsed.source : await resolveShortLink(parsed.shortUrl);
+  return loadPlaylistSource(source);
+}
+
+export async function loadPlaylistSource(source: DeezerSource): Promise<LoadedPlaylist> {
+  let info: RawPlaylistInfo;
+  try {
+    info = await getJson<RawPlaylistInfo>(`${API}/${source.kind}/${source.id}`);
+  } catch (problem) {
+    const offline = problem instanceof TypeError;
+    throw new Error(
+      offline
+        ? 'Não consegui falar com o Deezer. Confira a internet e tente de novo.'
+        : source.kind === 'playlist'
+          ? 'Não achei essa playlist. Ela precisa ser pública: no Deezer, abra a playlist e deixe ela como pública.'
+          : 'Não achei esse álbum no Deezer.'
+    );
+  }
+  const raw: RawTrack[] = [];
+  const pageSize = 100;
+  try {
+    for (let index = 0; index < MAX_PLAYLIST_TRACKS; index += pageSize) {
+      const page = await getJson<{ data?: RawTrack[]; next?: string }>(`${API}/${source.kind}/${source.id}/tracks?limit=${pageSize}&index=${index}`);
+      raw.push(...(page.data ?? []));
+      if (!page.next || !page.data?.length) break;
+    }
+  } catch {
+    if (!raw.length) throw new Error('Não consegui ler as músicas dessa playlist. Confira a internet e tente de novo.');
+  }
+  const tracks = cleanTracks(raw);
+  const title = info.title?.trim() || (source.kind === 'album' ? 'Álbum do Deezer' : 'Playlist do Deezer');
+  if (!raw.length) throw new Error('Essa playlist está vazia.');
+  if (tracks.length < MIN_PLAYABLE) {
+    throw new Error(
+      tracks.length === 0
+        ? 'Nenhuma música dessa playlist tem trecho liberado pelo Deezer. Tente outra playlist.'
+        : `Só ${tracks.length} ${tracks.length === 1 ? 'música dessa playlist tem' : 'músicas dessa playlist têm'} trecho liberado pelo Deezer. Precisa de pelo menos ${MIN_PLAYABLE}. Tente uma playlist maior.`
+    );
+  }
+  return { source, title, total: info.nb_tracks ?? raw.length, tracks };
 }

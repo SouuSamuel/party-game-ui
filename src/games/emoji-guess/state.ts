@@ -2,7 +2,7 @@ import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
 
 /**
- * Shared rules for the emoji guessing games (Imagem Misteriosa, Complete a Música in emoji mode).
+ * Shared rules for the emoji guessing games (Imagem Misteriosa, Adivinhe a Música in emoji mode).
  * Turns rotate between players, pairs or trios ("vez de Bruno", "vez da dupla Ana & Bia").
  * The turn sees the emojis (plus an opening hint, e.g. the genre) and may ask for more hints:
  * right with no extra hint = 3, after 1 hint = 2, after 2+ = 1. Missed: the others can steal for 1.

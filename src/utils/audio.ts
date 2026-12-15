@@ -32,7 +32,7 @@ let soundEnabled = true;
 let soundVolume: SoundVolume = DEFAULT_SOUND_VOLUME;
 let initialized: Promise<void> | null = null;
 let audioReady = false;
-/** True while something else owns the speaker (a song snippet in Complete a Música). */
+/** True while something else owns the speaker (a song snippet in Adivinhe a Música). */
 let suspended = false;
 
 type LoadedSound = Awaited<ReturnType<typeof Audio.Sound.createAsync>>['sound'];

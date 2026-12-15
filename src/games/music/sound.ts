@@ -3,7 +3,7 @@ import { drawItems, shuffleWith, type GameModule } from '../engine/types';
 import type { SoundTrack } from './deezer';
 
 /**
- * "Complete a Música", sound mode: the phone plays 5 seconds of a song and the player, pair or
+ * "Adivinhe a Música", sound mode: the phone plays 5 seconds of a song and the player, pair or
  * trio of the turn picks the title among 4 options. Right after 1 listen = 3 points,
  * after 2 = 2, after 3 = 1. Wrong = 0.
  */

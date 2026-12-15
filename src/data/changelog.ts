@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Adivinhe a Música com a sua playlist',
+    items: [
+      'O Complete a Música agora se chama Adivinhe a Música.',
+      'Novo modo: cole o link de uma playlist pública do Deezer e joguem com as músicas de vocês.',
+      'As últimas playlists ficam salvas para jogar de novo com um toque.',
+      'Os modos com as músicas do app (emojis e som por gênero) continuam iguais.'
+    ]
+  },
+  {
     title: 'Logo nova: G Itálico',
     items: [
       'O GroupGames trocou o Dadinho por uma logo nova: um G em forma de dado, inclinado e com brilho.',

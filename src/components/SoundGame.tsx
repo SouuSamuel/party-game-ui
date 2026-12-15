@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SkeletonRows } from './motion';
 import { Audio } from 'expo-av';
-import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from './ui';
+import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton, TextField } from './ui';
 import { ChoiceChips, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard } from './game';
-import { loadSoundTracks, soundDecades, soundGenres, type SoundDecadeId, type SoundGenreId } from '../games/music/deezer';
+import { freshPreview, loadPlaylistFromLink, loadPlaylistSource, loadSoundTracks, soundDecades, soundGenres, type LoadedPlaylist, type SoundDecadeId, type SoundGenreId, type SoundTrack } from '../games/music/deezer';
+import type { RecentPlaylist } from '../games/music/recent';
+import { useRecentPlaylists } from '../hooks/useRecentPlaylists';
 import { listenPoints, MAX_LISTENS, SNIPPET_MS, SOUND_MIN_PLAYERS, soundModule, soundRanking, soundTurn, type SoundAction, type SoundState } from '../games/music/sound';
 import { teamName } from '../games/engine/teams';
 import { useGamePlayers } from '../hooks/useGamePlayers';
@@ -17,7 +19,11 @@ import { playSoundEffect, setEffectsSuspended } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import { getGameArt } from '../games/art';
 
-const NAME = 'Complete a Música';
+const NAME = 'Adivinhe a Música';
+
+/** Where the songs come from: the app's picks by genre and era, or the group's own playlist. */
+export type SoundSource = 'genre' | 'playlist';
+const EYEBROW: Record<SoundSource, string> = { genre: 'Músicas do app', playlist: 'Sua playlist' };
 type LoadedSound = Awaited<ReturnType<typeof Audio.Sound.createAsync>>['sound'];
 
 /** Plays a few seconds of a preview URL; stops and frees the sound when done or on unmount. */
@@ -44,17 +50,30 @@ function useSnippet() {
     }
   }, []);
 
+  // Deezer preview links expire after a few minutes, so a long game asks for a fresh one.
+  const fresh = useRef(new Map<string, string>());
+
   const play = useCallback(
-    async (uri: string, startMs: number) => {
+    async (track: SoundTrack, startMs: number) => {
       await stop();
       setError(undefined);
       setPlaying(true);
       setEffectsSuspended(true);
-      try {
-        await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, staysActiveInBackground: false, shouldDuckAndroid: true });
+      const start = async (uri: string) => {
         const created = await Audio.Sound.createAsync({ uri }, { shouldPlay: true, positionMillis: startMs, volume: 1 });
         sound.current = created.sound;
         timer.current = setTimeout(() => void stop(), SNIPPET_MS);
+      };
+      try {
+        await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, staysActiveInBackground: false, shouldDuckAndroid: true });
+        try {
+          await start(fresh.current.get(track.id) ?? track.preview);
+        } catch (first) {
+          const uri = await freshPreview(track.id);
+          if (!uri) throw first;
+          fresh.current.set(track.id, uri);
+          await start(uri);
+        }
         return true;
       } catch {
         setPlaying(false);
@@ -70,7 +89,7 @@ function useSnippet() {
   return { play, stop, playing, error };
 }
 
-export function SoundGameScreen({ onBack }: { onBack: () => void }) {
+export function SoundGameScreen({ onBack, source }: { onBack: () => void; source: SoundSource }) {
   const players = useGamePlayers();
   const match = useLocalMatch(soundModule, players);
   const { state } = match;
@@ -82,9 +101,9 @@ export function SoundGameScreen({ onBack }: { onBack: () => void }) {
       </GameScreen>
     );
   }
-  if (!state) return <Config players={players} onBack={onBack} onStart={match.start} />;
+  if (!state) return <Config players={players} source={source} onBack={onBack} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow={`Adivinhe pelo som · ${state.config.label}`} title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />;
+  const header = <AppHeader eyebrow={`${EYEBROW[source]} · ${state.config.label}`} title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -112,7 +131,7 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
 
   // Online: when the player of the turn plays the snippet, the other phones play it too.
   useEffect(() => {
-    if (seat && !isInUnit(player, seat.myName) && state.listens > heardListens.current) void snippet.play(round.track.preview, round.startMs);
+    if (seat && !isInUnit(player, seat.myName) && state.listens > heardListens.current) void snippet.play(round.track, round.startMs);
     heardListens.current = state.listens;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.listens]);
@@ -127,7 +146,7 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
 
   const listen = async () => {
     void hapticTap();
-    const ok = await snippet.play(round.track.preview, round.startMs);
+    const ok = await snippet.play(round.track, round.startMs);
     if (ok) dispatch({ type: 'PLAYED' });
   };
 
@@ -139,7 +158,7 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
           <AppText align="center">{round.track.artist}</AppText>
           {state.gained === 0 && state.chosen ? <AppText variant="caption" align="center">{`Resposta dada: ${state.chosen}`}</AppText> : null}
         </HighlightCard>
-        <AppButton label="Ouvir de novo" icon="play-outline" variant="secondary" onPress={() => void snippet.play(round.track.preview, round.startMs)} />
+        <AppButton label="Ouvir de novo" icon="play-outline" variant="secondary" onPress={() => void snippet.play(round.track, round.startMs)} />
         <Scoreboard rows={soundRanking(state)} gained={state.gained > 0 ? { [player]: state.gained } : {}} />
         <AppButton
           label={isLast ? 'Ver resultado final' : 'Próxima música'}
@@ -192,22 +211,29 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
   );
 }
 
-function Config({ players, onBack, onStart }: { players: readonly string[]; onBack: () => void; onStart: (config: Parameters<typeof soundModule.createInitialState>[0], units?: string[]) => void }) {
-  const [genre, setGenre] = useState<SoundGenreId>('sertanejo');
-  const [decade, setDecade] = useState<SoundDecadeId>('todas');
+type StartConfig = Parameters<typeof soundModule.createInitialState>[0];
+
+function Config({ players, source, onBack, onStart }: { players: readonly string[]; source: SoundSource; onBack: () => void; onStart: (config: StartConfig, units?: string[]) => void }) {
   const [turnsEach, setTurns] = useState(3);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const pairs = usePairs(players, 'solo', { trios: true });
+  const units = pairs.activeTeams?.length ?? players.length;
 
-  const start = async () => {
+  // Genre mode.
+  const [genre, setGenre] = useState<SoundGenreId>('sertanejo');
+  const [decade, setDecade] = useState<SoundDecadeId>('todas');
+
+  // Playlist mode.
+  const [link, setLink] = useState('');
+  const [playlist, setPlaylist] = useState<LoadedPlaylist>();
+  const { recent, remember } = useRecentPlaylists();
+
+  const run = async (task: () => Promise<void>) => {
     setLoading(true);
     setError(undefined);
     try {
-      const tracks = await loadSoundTracks(genre, decade);
-      const genreName = soundGenres.find((item) => item.id === genre)?.name ?? '';
-      const decadeName = decade === 'todas' ? '' : ` · ${soundDecades.find((item) => item.id === decade)?.name ?? ''}`;
-      onStart({ turnsEach, tracks, label: `${genreName}${decadeName}` }, pairs.activeTeams?.map(teamName));
+      await task();
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Não consegui buscar as músicas.');
     } finally {
@@ -215,9 +241,114 @@ function Config({ players, onBack, onStart }: { players: readonly string[]; onBa
     }
   };
 
+  const startGenre = () =>
+    run(async () => {
+      const tracks = await loadSoundTracks(genre, decade);
+      const genreName = soundGenres.find((item) => item.id === genre)?.name ?? '';
+      const decadeName = decade === 'todas' ? '' : ` · ${soundDecades.find((item) => item.id === decade)?.name ?? ''}`;
+      onStart({ turnsEach, tracks, label: `${genreName}${decadeName}` }, pairs.activeTeams?.map(teamName));
+    });
+
+  const loaded = (result: LoadedPlaylist) => {
+    setPlaylist(result);
+    remember({ kind: result.source.kind, id: result.source.id, title: result.title, playable: result.tracks.length });
+  };
+  const loadLink = () =>
+    run(async () => {
+      setPlaylist(undefined);
+      loaded(await loadPlaylistFromLink(link));
+    });
+  const loadRecent = (item: RecentPlaylist) =>
+    run(async () => {
+      setPlaylist(undefined);
+      setLink('');
+      loaded(await loadPlaylistSource({ kind: item.kind, id: item.id }));
+    });
+  const startPlaylist = () => {
+    if (playlist) onStart({ turnsEach, tracks: playlist.tracks, label: playlist.title }, pairs.activeTeams?.map(teamName));
+  };
+
+  const wanted = units * turnsEach;
+  const shared = (
+    <>
+      <PairsPicker
+        mode={pairs.mode}
+        onModeChange={pairs.setMode}
+        teams={pairs.teams}
+        onShuffle={pairs.shuffle}
+        canPair={pairs.canPair}
+        canTrio={pairs.canTrio}
+        hint="A vez passa de grupo em grupo. O grupo da vez combina a resposta."
+      />
+      <ChoiceChips label="Músicas para cada um" options={[2, 3, 5] as const} value={turnsEach as 2 | 3 | 5} onChange={setTurns} />
+    </>
+  );
+  const errorText = error ? (
+    <AppText tone="danger" align="center">
+      {error}
+    </AppText>
+  ) : null;
+
+  if (source === 'playlist') {
+    const otherRecent = recent.filter((item) => !(playlist && item.kind === playlist.source.kind && item.id === playlist.source.id));
+    return (
+      <GameScreen keyboard>
+        <AppHeader eyebrow={EYEBROW.playlist} title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />
+        <AppText align="center">Cole o link de uma playlist pública do Deezer. O celular toca 5 segundos de cada música e quem está na vez escolhe o nome entre 4 opções. Precisa de internet.</AppText>
+        <Card style={styles.section}>
+          <AppText variant="subtitle">Link da playlist</AppText>
+          <TextField
+            value={link}
+            onChangeText={setLink}
+            placeholder="deezer.com/playlist/..."
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            returnKeyType="go"
+            onSubmitEditing={() => void loadLink()}
+          />
+          <AppText variant="caption" tone="muted">
+            No Deezer: abra a playlist, toque em Compartilhar e depois em Copiar link. Também vale link de álbum.
+          </AppText>
+          {errorText}
+          <AppButton label={loading ? 'Buscando...' : 'Buscar playlist'} icon="search-outline" variant={playlist ? 'secondary' : 'primary'} disabled={loading || !link.trim()} onPress={() => void loadLink()} />
+        </Card>
+        {playlist ? (
+          <HighlightCard label="Playlist pronta" value={playlist.title} tone="success">
+            <AppText align="center">
+              {playlist.tracks.length === playlist.total
+                ? `${playlist.tracks.length} músicas`
+                : `${playlist.tracks.length} de ${playlist.total} músicas têm trecho para tocar`}
+            </AppText>
+            {playlist.tracks.length < wanted ? (
+              <AppText variant="caption" align="center">{`Dá para ${playlist.tracks.length} rodadas, então alguns vão jogar menos vezes.`}</AppText>
+            ) : null}
+          </HighlightCard>
+        ) : null}
+        {otherRecent.length ? (
+          <Card style={styles.section}>
+            <AppText variant="subtitle">Tocadas recentemente</AppText>
+            {otherRecent.map((item) => (
+              <OptionButton
+                key={`${item.kind}-${item.id}`}
+                label={item.title}
+                description={`${item.playable} músicas${item.kind === 'album' ? ' · álbum' : ''}`}
+                icon="time-outline"
+                disabled={loading}
+                onPress={() => void loadRecent(item)}
+              />
+            ))}
+          </Card>
+        ) : null}
+        {shared}
+        <AppButton label="Começar" icon="musical-notes-outline" disabled={loading || !playlist} onPress={startPlaylist} />
+      </GameScreen>
+    );
+  }
+
   return (
     <GameScreen>
-      <AppHeader eyebrow="Adivinhe pelo som" title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />
+      <AppHeader eyebrow={EYEBROW.genre} title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />
       <AppText align="center">O celular toca 5 segundos de uma música e quem está na vez escolhe o nome entre 4 opções. Precisa de internet.</AppText>
       <Card style={styles.section}>
         <AppText variant="subtitle">Gênero</AppText>
@@ -235,27 +366,14 @@ function Config({ players, onBack, onStart }: { players: readonly string[]; onBa
           ))}
         </View>
       </Card>
-      <PairsPicker
-        mode={pairs.mode}
-        onModeChange={pairs.setMode}
-        teams={pairs.teams}
-        onShuffle={pairs.shuffle}
-        canPair={pairs.canPair}
-        canTrio={pairs.canTrio}
-        hint="A vez passa de grupo em grupo. O grupo da vez combina a resposta."
-      />
-      <ChoiceChips label="Músicas para cada um" options={[2, 3, 5] as const} value={turnsEach as 2 | 3 | 5} onChange={setTurns} />
-      {error ? (
-        <AppText tone="danger" align="center">
-          {error}
-        </AppText>
-      ) : null}
+      {shared}
+      {errorText}
       {loading ? (
         <Card>
           <SkeletonRows rows={3} label="Buscando músicas" />
         </Card>
       ) : null}
-      <AppButton label={loading ? 'Buscando músicas...' : 'Buscar músicas e começar'} icon="musical-notes-outline" disabled={loading} onPress={() => void start()} />
+      <AppButton label={loading ? 'Buscando músicas...' : 'Buscar músicas e começar'} icon="musical-notes-outline" disabled={loading} onPress={() => void startGenre()} />
     </GameScreen>
   );
 }
