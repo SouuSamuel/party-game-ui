@@ -72,3 +72,7 @@ Para um jogo ter "Solo / Duplas", use `usePairs(players)` e `<PairsPicker />` na
 Helpers em `src/games/engine/teams.ts` (`pairUp`, `randomPairs`, `teamName`, `validTeams`, `interleaveTeams`).
 Se o jogo só pontua por participante (quiz, ranking, batalha), basta chamar `match.start(config, teams.map(teamName))`: a dupla vira o participante.
 Se cada pessoa joga mas a dupla pontua (Mesma Onda, Jogo da Nota, Quem Sou Eu, Duvido), guarde `teams` no estado e pontue com `teamName(team)`.
+
+### Ao publicar
+
+Adicione uma entrada no topo de `src/data/changelog.ts`. O app mostra essa lista em "Ver novidades" no aviso de atualização, junto com a data do update.

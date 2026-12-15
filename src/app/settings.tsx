@@ -5,11 +5,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getSoundEnabled, playSoundEffect, setSoundEnabled } from '../utils/audio';
 import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
 import { spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
+import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
 
 export default function SettingsScreen() {
   const { theme, themeName, setThemeName } = useThemeController();
   const { colors } = theme;
   const [soundsEnabled, setSoundsEnabled] = useState(true);
+  const update = currentUpdate();
 
   useEffect(() => {
     void getSoundEnabled().then(setSoundsEnabled);
@@ -58,6 +60,13 @@ export default function SettingsScreen() {
                 </Pressable>
               ))}
             </View>
+          </Card>
+
+          <Card style={settingsStyles.card}>
+            <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>Versão do app</Text>
+            <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>
+              {update ? `Atualização de ${formatUpdateDate(update.createdAt)}` : 'Versão instalada, sem atualização baixada.'}
+            </Text>
           </Card>
         </View>
         <Text style={[settingsStyles.credit, { color: colors.muted }]}>Feito por Samuel Nascimento</Text>

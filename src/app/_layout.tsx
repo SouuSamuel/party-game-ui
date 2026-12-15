@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useAppTheme } from '../styles/theme';
+import { UpdateNotice } from '../components/UpdateNotice';
 
 function AppStack() {
   const theme = useAppTheme();
@@ -16,6 +17,7 @@ function AppStack() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       />
+      <UpdateNotice />
     </>
   );
 }
