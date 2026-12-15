@@ -450,6 +450,64 @@ export const gameRegistry: GameDefinition[] = [
       players: true,
       rounds: true
     }
+  },
+  {
+    id: 'imagem-misteriosa',
+    name: 'Imagem Misteriosa',
+    shortName: 'Imagem',
+    description: 'Emojis que contam um filme ou uma série. Adivinhe com o mínimo de dicas.',
+    icon: 'film-outline',
+    emoji: '',
+    color: '#7C3AED',
+    gradient: ['#7C3AED', '#2563EB'],
+    minPlayers: 2,
+    maxPlayers: 20,
+    setupRoute: '/setup',
+    playRoute: '/imagem-misteriosa',
+    status: 'beta',
+    section: 'desafios',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
+      'Na sua vez, toque em "Mostrar emojis" e diga qual é o filme ou a série.',
+      'Sem dica vale 3 pontos, com 1 dica vale 2, com mais dicas vale 1.',
+      'Se errar, quem souber primeiro rouba e ganha 1 ponto.'
+    ],
+    config: {
+      players: true,
+      rounds: true,
+      duration: true
+    }
+  },
+  {
+    id: 'complete-a-musica',
+    name: 'Complete a Música',
+    shortName: 'Música',
+    description: 'Dois modos: músicas em emojis (com o gênero de dica) ou 5 segundos de som por gênero e época.',
+    icon: 'musical-notes-outline',
+    emoji: '',
+    color: '#DB2777',
+    gradient: ['#DB2777', '#F59E0B'],
+    minPlayers: 2,
+    maxPlayers: 20,
+    setupRoute: '/setup',
+    playRoute: '/complete-a-musica',
+    status: 'beta',
+    section: 'desafios',
+    supportsLocal: true,
+    supportsOnline: false,
+    rules: [
+      'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
+      'Modo emojis: os emojis contam uma música e o gênero aparece como dica. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar.',
+      'Modo som (precisa de internet): escolha gênero e época. O celular toca 5 segundos e quem está na vez escolhe o nome entre 4 opções.',
+      'No modo som, acertar ouvindo 1 vez vale 3, 2 vezes vale 2, 3 vezes vale 1.'
+    ],
+    config: {
+      players: true,
+      rounds: true,
+      duration: true
+    }
   }
 ];
 

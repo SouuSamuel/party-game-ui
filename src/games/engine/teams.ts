@@ -5,20 +5,36 @@ import { shuffleWith, type RandomSource } from './types';
  * A team is a list of player names; its display name ("Ana & Bruno") is also its
  * scoreboard id, so the score ledger and ranking work the same as for single players.
  */
-export type PlayMode = 'solo' | 'duplas';
+export type PlayMode = 'solo' | 'duplas' | 'trios';
 
 export const PAIRS_MIN_PLAYERS = 4;
+export const TRIOS_MIN_PLAYERS = 6;
 
-/** Splits players in pairs, in the given order. With an odd count the last team has 3. */
-export function pairUp(players: readonly string[]): string[][] {
+export function groupSize(mode: PlayMode) {
+  return mode === 'trios' ? 3 : mode === 'duplas' ? 2 : 1;
+}
+
+/**
+ * Splits players in groups of `size`, in the given order. A single leftover player joins the
+ * last group; two leftovers (trios) become a pair.
+ */
+export function groupUp(players: readonly string[], size = 2): string[][] {
   const teams: string[][] = [];
-  for (let index = 0; index + 1 < players.length; index += 2) teams.push([players[index], players[index + 1]]);
-  if (players.length % 2 === 1 && teams.length > 0) teams[teams.length - 1].push(players[players.length - 1]);
+  const full = Math.floor(players.length / size) * size;
+  for (let index = 0; index < full; index += size) teams.push(players.slice(index, index + size));
+  const rest = players.slice(full);
+  if (rest.length === 1 && teams.length > 0) teams[teams.length - 1].push(rest[0]);
+  else if (rest.length >= 2) teams.push(rest);
   return teams;
 }
 
-export function randomPairs(players: readonly string[], random: RandomSource = Math.random) {
-  return pairUp(shuffleWith(players, random));
+/** Pairs in the given order. With an odd count the last team has 3. */
+export function pairUp(players: readonly string[]): string[][] {
+  return groupUp(players, 2);
+}
+
+export function randomPairs(players: readonly string[], random: RandomSource = Math.random, size = 2) {
+  return groupUp(shuffleWith(players, random), size);
 }
 
 export function teamName(members: readonly string[]) {

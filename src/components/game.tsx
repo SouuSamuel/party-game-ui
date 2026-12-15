@@ -290,7 +290,8 @@ export function PairsPicker({
   onShuffle,
   canPair,
   hint,
-  fixed
+  fixed,
+  canTrio
 }: {
   mode: PlayMode;
   onModeChange: (mode: PlayMode) => void;
@@ -300,6 +301,8 @@ export function PairsPicker({
   hint?: string;
   /** Pairs are already chosen elsewhere (e.g. a game mode): show only the pairs. */
   fixed?: boolean;
+  /** Also offer "Trios" (pass usePairs().canTrio). */
+  canTrio?: boolean;
 }) {
   return (
     <Card style={gameStyles.section}>
@@ -308,17 +311,18 @@ export function PairsPicker({
         <View style={gameStyles.chips}>
           <Chip label="Solo" icon="person-outline" selected={mode === 'solo'} onPress={() => onModeChange('solo')} />
           <Chip label="Duplas" icon="people-outline" selected={mode === 'duplas'} onPress={() => onModeChange('duplas')} />
+          {canTrio ? <Chip label="Trios" icon="people-circle-outline" selected={mode === 'trios'} onPress={() => onModeChange('trios')} /> : null}
         </View>
       ) : (
         <AppText variant="caption">{`Modo duplas a partir de ${PAIRS_MIN_PLAYERS} jogadores.`}</AppText>
       )}
-      {mode === 'duplas' ? (
+      {mode !== 'solo' ? (
         <>
           {hint ? <AppText variant="caption">{hint}</AppText> : null}
           {teams.map((team, index) => (
-            <AppText key={team.join('|')}>{`Dupla ${index + 1}: ${teamName(team)}`}</AppText>
+            <AppText key={team.join('|')}>{`${mode === 'trios' ? 'Trio' : 'Dupla'} ${index + 1}: ${teamName(team)}`}</AppText>
           ))}
-          <AppButton label="Sortear outras duplas" icon="shuffle-outline" variant="secondary" onPress={onShuffle} />
+          <AppButton label={mode === 'trios' ? 'Sortear outros trios' : 'Sortear outras duplas'} icon="shuffle-outline" variant="secondary" onPress={onShuffle} />
         </>
       ) : null}
     </Card>

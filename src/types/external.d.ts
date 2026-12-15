@@ -9,6 +9,7 @@ declare module 'expo-av' {
         sound: {
           setOnPlaybackStatusUpdate: (callback: (status: { isLoaded?: boolean; didJustFinish?: boolean }) => void) => void;
           unloadAsync: () => Promise<void>;
+          stopAsync: () => Promise<void>;
         };
       }>;
     };
