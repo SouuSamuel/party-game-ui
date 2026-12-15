@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, TextField } from '../components/ui';
-import { getGameById, validateGamePlayers } from '../games/registry';
+import { AppButton, AppText, Card, Chip, GameArt, GameScreen, TextField } from '../components/ui';
+import { getGameArt } from '../games/art';
+import { gameSections, getGameById, validateGamePlayers } from '../games/registry';
 import { hasPlayerName, playersParam } from '../games/players';
 import { usePlayerRoster } from '../hooks/usePlayerRoster';
-import { radii, spacing, useAppTheme } from '../styles/theme';
+import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 
 /** Shared setup for every game whose registry entry has setupRoute '/setup'. */
 export default function SetupScreen() {
@@ -48,7 +49,23 @@ export default function SetupScreen() {
 
   return (
     <GameScreen keyboard>
-      <AppHeader eyebrow="Preparar partida" title={game.name} icon={game.icon} onBack={() => router.back()} />
+      <View style={styles.hero}>
+        <GameArt source={getGameArt(game.id)} style={styles.heroArt} />
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          hitSlop={6}
+          style={[styles.back, { backgroundColor: 'rgba(14,16,21,0.6)' }]}
+        >
+          <Ionicons name="chevron-back" size={22} color={theme.colors.text} />
+        </Pressable>
+      </View>
+      <View style={styles.intro}>
+        <AppText variant="eyebrow">{gameSections.find((item) => item.id === game.section)?.title ?? 'Preparar partida'}</AppText>
+        <AppText variant="title">{game.name}</AppText>
+        <AppText>{game.description}</AppText>
+      </View>
 
       <Card style={styles.section}>
         <AppText variant="subtitle">Como funciona?</AppText>
@@ -127,8 +144,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: spacing.sm },
   ruleRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  ruleNumber: { width: 26, height: 26, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  ruleNumberText: { fontWeight: '900' },
+  hero: { borderRadius: radii.lg, overflow: 'hidden' },
+  heroArt: { borderRadius: 0 },
+  back: { position: 'absolute', top: spacing.sm, left: spacing.sm, width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  intro: { gap: 6 },
+  ruleNumber: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  ruleNumberText: { fontFamily: fonts.display },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   empty: { paddingVertical: spacing.md },
   playerList: { gap: spacing.xs },
@@ -141,5 +162,5 @@ const styles = StyleSheet.create({
     padding: spacing.sm
   },
   avatar: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  error: { fontWeight: '800' }
+  error: { fontFamily: fonts.bold }
 });

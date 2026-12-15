@@ -11,6 +11,7 @@ import { teamName } from '../games/engine/teams';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Mesma Onda';
 
@@ -29,7 +30,7 @@ export default function WaveScreen() {
   }
   if (!state) return <Config players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Pense igual ao grupo" title={NAME} icon="pulse-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Pense igual ao grupo" title={NAME} art={getGameArt('mesma-onda')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -136,7 +137,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const pairs = usePairs(players);
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="pulse-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('mesma-onda')} onBack={() => router.back()} />
       <PairsPicker
         mode={pairs.mode}
         onModeChange={pairs.setMode}

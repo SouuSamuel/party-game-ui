@@ -13,6 +13,7 @@ import { usePairs } from '../hooks/usePairs';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Complete a Música';
 type LoadedSound = Awaited<ReturnType<typeof Audio.Sound.createAsync>>['sound'];
@@ -79,7 +80,7 @@ export function SoundGameScreen({ onBack }: { onBack: () => void }) {
   }
   if (!state) return <Config players={players} onBack={onBack} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow={`Adivinhe pelo som · ${state.config.label}`} title={NAME} icon="musical-notes-outline" onBack={onBack} />;
+  const header = <AppHeader eyebrow={`Adivinhe pelo som · ${state.config.label}`} title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -203,7 +204,7 @@ function Config({ players, onBack, onStart }: { players: readonly string[]; onBa
 
   return (
     <GameScreen>
-      <AppHeader eyebrow="Adivinhe pelo som" title={NAME} icon="musical-notes-outline" onBack={onBack} />
+      <AppHeader eyebrow="Adivinhe pelo som" title={NAME} art={getGameArt('complete-a-musica')} onBack={onBack} />
       <AppText align="center">O celular toca 5 segundos de uma música e quem está na vez escolhe o nome entre 4 opções. Precisa de internet.</AppText>
       <Card style={styles.section}>
         <AppText variant="subtitle">Gênero</AppText>

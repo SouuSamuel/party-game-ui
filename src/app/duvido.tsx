@@ -11,6 +11,7 @@ import { usePairs } from '../hooks/usePairs';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Desafio do Duvido';
 
@@ -29,7 +30,7 @@ export default function DoubtScreen() {
   }
   if (!state) return <Config players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Aposte no que você sabe" title={NAME} icon="flame-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Aposte no que você sabe" title={NAME} art={getGameArt('duvido')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -143,7 +144,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const pairs = usePairs(players);
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="flame-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('duvido')} onBack={() => router.back()} />
       <AppText align="center">Na sua vez, aumente a aposta ou duvide de quem apostou por último. Cumpriu: quem apostou ganha os pontos. Falhou: quem duvidou ganha.</AppText>
       <PairsPicker
         mode={pairs.mode}

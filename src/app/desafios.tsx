@@ -11,9 +11,10 @@ import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { usePairs } from '../hooks/usePairs';
 import { teamName } from '../games/engine/teams';
-import { radii, spacing, useAppTheme } from '../styles/theme';
+import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Desafios';
 const MEMORIZE_SECONDS = 8;
@@ -33,7 +34,7 @@ export default function QuizScreen() {
   }
   if (!state) return <Config players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Quiz em grupo" title={NAME} icon="trophy-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Quiz em grupo" title={NAME} art={getGameArt('desafios')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -191,7 +192,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
 
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="trophy-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('desafios')} onBack={() => router.back()} />
       <Card style={styles.section}>
         <AppText variant="subtitle">Categorias</AppText>
         <AppText variant="caption">Nenhuma marcada = todas misturadas.</AppText>
@@ -233,5 +234,5 @@ const styles = StyleSheet.create({
   options: { gap: spacing.xs },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radii.md, padding: spacing.sm, minHeight: 56 },
   letter: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  letterText: { fontWeight: '900' }
+  letterText: { fontFamily: fonts.display }
 });

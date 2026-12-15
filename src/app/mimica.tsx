@@ -9,9 +9,10 @@ import { getCharadesTerms, initializeCharadesDatabase } from '../games/charades/
 import { playCorrectFeedback } from '../games/charades/feedback';
 import { charadesReducer, defaultCharadesSetup, initialCharadesState } from '../games/charades/state';
 import type { CharadesDifficulty, CharadesMode, CharadesTerm } from '../games/charades/types';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { usePlayerRoster } from '../hooks/usePlayerRoster';
+import { getGameArt } from '../games/art';
 
 const quickDurations = [45, 60, 90, 120];
 const quickRounds = [2, 4, 6, 8];
@@ -164,7 +165,7 @@ export default function MimicaScreen() {
   function renderIntro() {
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <AppHeader title="Mímica" eyebrow="Novo jogo" icon="body-outline" onBack={() => router.back()} description="Represente termos sem falar e faça seu time adivinhar antes do tempo acabar." />
+        <AppHeader title="Mímica" eyebrow="Novo jogo" art={getGameArt('mimica')} onBack={() => router.back()} description="Represente termos sem falar e faça seu time adivinhar antes do tempo acabar." />
         <Card style={styles.stack}>
           {['Escolha times ou todos jogam.', 'Selecione categorias e dificuldades.', 'Acertos valem 1, 2 ou 3 pontos.', 'Nenhuma palavra se repete na mesma partida.'].map((item, index) => (
             <View key={item} style={styles.ruleRow}>
@@ -484,7 +485,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', gap: spacing.sm },
   toolbarButton: { flex: 1 },
   ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  ruleNumber: { width: 28, height: 28, borderRadius: 10, textAlign: 'center', lineHeight: 28, overflow: 'hidden', fontWeight: '900' },
+  ruleNumber: { width: 28, height: 28, borderRadius: 10, textAlign: 'center', lineHeight: 28, overflow: 'hidden', fontFamily: fonts.display },
   ruleText: { ...typography.body, flex: 1 },
   optionCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   optionTitle: { ...typography.h3 },
@@ -496,19 +497,19 @@ const styles = StyleSheet.create({
   numberSetting: { gap: spacing.sm },
   sectionTitle: { ...typography.h3 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  numberInput: { minWidth: 96, minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: spacing.md, fontSize: 18, fontWeight: '900' },
+  numberInput: { minWidth: 96, minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: spacing.md, fontSize: 18, fontFamily: fonts.display },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  error: { ...typography.caption, fontWeight: '900', textAlign: 'center' },
+  error: { ...typography.caption, fontFamily: fonts.display, textAlign: 'center' },
   centerCard: { alignItems: 'center', gap: spacing.sm },
-  bigTitle: { fontSize: 32, fontWeight: '900', textAlign: 'center', letterSpacing: 0 },
+  bigTitle: { fontSize: 32, fontFamily: fonts.display, textAlign: 'center', letterSpacing: 0 },
   scoreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   activeRound: { flex: 1, padding: spacing.lg, gap: spacing.md, justifyContent: 'space-between' },
   activeTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   wordCard: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, minHeight: 260 },
-  word: { fontSize: 44, fontWeight: '900', textAlign: 'center', letterSpacing: 0 },
+  word: { fontSize: 44, fontFamily: fonts.display, textAlign: 'center', letterSpacing: 0 },
   actions: { gap: spacing.sm },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36 },
-  resultText: { ...typography.body, flex: 1, fontWeight: '800' },
-  place: { width: 34, fontSize: 18, fontWeight: '900' },
+  resultText: { ...typography.body, flex: 1, fontFamily: fonts.bold },
+  place: { width: 34, fontSize: 18, fontFamily: fonts.display },
 });

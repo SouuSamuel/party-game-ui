@@ -12,6 +12,7 @@ import { teamName } from '../games/engine/teams';
 import { radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Ranking Impossível';
 
@@ -30,7 +31,7 @@ export default function RankingScreen() {
   }
   if (!state) return <Config players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Coloque em ordem" title={NAME} icon="podium-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Coloque em ordem" title={NAME} art={getGameArt('ranking')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -159,7 +160,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const toggle = (id: ChallengeCategoryId) => setCategories((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="podium-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('ranking')} onBack={() => router.back()} />
       <ChoiceChips label="Rodadas" options={[4, 6, 8, 10] as const} value={rounds as 4 | 6 | 8 | 10} onChange={setRounds} />
       <Card style={styles.section}>
         <AppText variant="subtitle">Categorias</AppText>

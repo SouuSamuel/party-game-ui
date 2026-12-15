@@ -23,6 +23,7 @@ import { usePairs } from '../hooks/usePairs';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Quem Sou Eu?';
 
@@ -41,7 +42,7 @@ export default function WhoAmIScreen() {
   }
   if (!state) return <Config players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Celular na testa" title={NAME} icon="help-circle-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Celular na testa" title={NAME} art={getGameArt('quem-sou-eu')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -155,7 +156,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const toggle = (id: WhoAmICategory) => setCategories((current) => (current.includes(id) ? (current.length === 1 ? current : current.filter((item) => item !== id)) : [...current, id]));
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="help-circle-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('quem-sou-eu')} onBack={() => router.back()} />
       <ChoiceChips label="Tempo por vez" options={[60, 90, 120, 180] as const} value={seconds as 60 | 90 | 120 | 180} onChange={setSeconds} format={(value) => `${value / 60 >= 1 && value % 60 === 0 ? `${value / 60} min` : `${value} s`}`} />
       <ChoiceChips label="Vezes por jogador" options={[1, 2, 3] as const} value={turnsPerPlayer as 1 | 2 | 3} onChange={setTurns} />
       <Card style={styles.section}>

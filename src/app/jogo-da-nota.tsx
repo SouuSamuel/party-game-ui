@@ -12,6 +12,7 @@ import { findTeam, PAIRS_MIN_PLAYERS, teamName } from '../games/engine/teams';
 import { radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Jogo da Nota';
 
@@ -32,7 +33,7 @@ export default function RatingScreen() {
 
   const target = roundTarget(state);
   const pairsMode = state.config.mode === 'dupla';
-  const header = <AppHeader eyebrow={state.config.mode === 'amigo' ? 'Adivinhe a nota do amigo' : pairsMode ? 'Sintonia da dupla' : 'Média do grupo'} title={NAME} icon="star-half-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow={state.config.mode === 'amigo' ? 'Adivinhe a nota do amigo' : pairsMode ? 'Sintonia da dupla' : 'Média do grupo'} title={NAME} art={getGameArt('jogo-da-nota')} onBack={() => router.back()} />;
 
   if (state.phase === 'final') {
     return (
@@ -144,7 +145,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
 
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="star-half-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('jogo-da-nota')} onBack={() => router.back()} />
       <Card style={styles.section}>
         <AppText variant="subtitle">Modo</AppText>
         <OptionButton label="Média do grupo" description="Todos dão nota em segredo. Ponto para quem ficar perto da média." icon="people-outline" selected={mode === 'media'} onPress={() => setMode('media')} />

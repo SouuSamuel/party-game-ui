@@ -15,7 +15,9 @@ Checklist para colocar um jogo novo no GroupGames sem esquecer nada.
    - `supportsLocal: true` e `supportsOnline: false` até existir o modo online;
    - `validatePlayers` só se o jogo tiver regra extra (ex.: número par de jogadores).
 
-O menu de jogos, a tela de regras e a tela de preparar partida leem tudo do registro. Não precisa mexer nelas.
+3. **Arte do jogo** (obrigatório, o teste `game-art` confere): desenhe um SVG 320x240 no mesmo estilo das outras artes em `assets/games/src/` (fundo na cor do jogo, formas chapadas e grossas, só creme `#FFF3DF`, tinta `#15171E` e amarelo `#FFD23F` de apoio; sem texto além de letras ou números grandes). Exporte como PNG 640x480 em `assets/games/<id>.png` e adicione a linha em `src/games/art.ts`. Nada de emoji ou imagem baixada da internet.
+
+O menu de jogos, a tela de regras e a tela de preparar partida leem tudo do registro. Não precisa mexer nelas. No cabeçalho da tela do jogo, use `<AppHeader ... art={getGameArt('<id>')} />`.
 
 ## 2. Tela do jogo
 
@@ -32,7 +34,7 @@ Monte a tela só com os componentes de `src/components/ui.tsx`, para funcionar e
 - `AppText` com `variant` (`eyebrow`, `title`, `subtitle`, `body`, `caption`, `display`) e `tone` (`muted`, `accent`, `danger`, `success`);
 - `AppButton`, `OptionButton` (escolher jogador ou opção), `Chip`, `Card`, `HighlightCard` (palavra secreta, placar), `TimerBadge`, `ScorePill`, `EmptyState`, `TextField`.
 
-Não use cores fixas (`#...`) nem `LinearGradient` direto na tela. Se precisar de uma cor, use `useAppTheme().colors`.
+Não use cores fixas (`#...`) nem `LinearGradient` direto na tela. Se precisar de uma cor, use `useAppTheme().colors`. Para fontes, use `typography` ou `fonts` de `src/styles/theme.ts` (`fontFamily`), não `fontWeight`: no Android a fonte própria ignora o peso.
 
 ## 3. Conteúdo
 

@@ -1,61 +1,142 @@
+import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { AppButton, AppScreen, Card, Chip } from '../components/ui';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BOTTOM_NAV_SPACE, BottomNav, GameCard, openGame, playersLabel } from '../components/home';
+import { AppScreen, Chip, GameArt } from '../components/ui';
+import { getGameArt } from '../games/art';
+import { gameRegistry, gameSections } from '../games/registry';
+import type { GameSection } from '../games/types';
+import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
+
+const localGames = gameRegistry.filter((game) => game.supportsLocal && game.status !== 'planned');
+
+/** The featured game changes once a day. */
+function gameOfTheDay() {
+  const day = Math.floor(Date.now() / 86_400_000);
+  return localGames[day % localGames.length];
+}
 
 export default function HomeScreen() {
-  const theme = useAppTheme();
+  const { colors } = useAppTheme();
+  const [section, setSection] = useState<GameSection | 'all'>('all');
+  const featured = useMemo(gameOfTheDay, []);
+  const sections = section === 'all' ? gameSections : gameSections.filter((item) => item.id === section);
 
   return (
     <AppScreen>
-      <SafeAreaView style={homeStyles.container}>
-        <View style={homeStyles.hero}>
-          <View style={[homeStyles.mark, { backgroundColor: theme.colors.accent }]}>
-            <Ionicons name="people-outline" size={34} color={theme.colors.onAccent} />
+      <SafeAreaView style={styles.flex} edges={['top']}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+          <View style={styles.topBar}>
+            <View style={styles.brand}>
+              <View style={[styles.logo, { backgroundColor: colors.accent }]}>
+                <View style={[styles.logoDot, { backgroundColor: colors.onAccent }]} />
+                <View style={[styles.logoRing, { borderColor: colors.onAccent }]} />
+              </View>
+              <Text style={[styles.brandName, { color: colors.text }]}>GroupGames</Text>
+            </View>
+            <Pressable
+              onPress={() => router.push('/modes')}
+              accessibilityRole="button"
+              accessibilityLabel="Buscar jogo"
+              style={[styles.iconButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            >
+              <Ionicons name="search" size={20} color={colors.text} />
+            </Pressable>
           </View>
-          <View style={homeStyles.chips}>
-            <Chip label="Presencial" icon="phone-portrait-outline" />
-            <Chip label="Online" icon="globe-outline" />
+
+          <View>
+            <Text style={[styles.kicker, { color: colors.muted }]}>Hoje tem jogo</Text>
+            <Text style={[styles.headline, { color: colors.text }]} accessibilityRole="header">
+              Bora jogar{'\n'}com a galera?
+            </Text>
           </View>
-          <Text style={[homeStyles.title, { color: theme.colors.text }]}>GroupGames</Text>
-          <Text style={[homeStyles.subtitle, { color: theme.colors.mutedStrong }]}>
-            Jogos sociais para grupos, no mesmo celular ou cada um no seu, com regras rápidas e partidas leves.
-          </Text>
-        </View>
 
-        <Card style={homeStyles.menu}>
-          <AppButton label="Jogar" icon="play-outline" onPress={() => router.push('/modes')} />
-          <AppButton label="Jogar online" icon="globe-outline" variant="secondary" onPress={() => router.push('/online')} />
-          <AppButton label="Regras" icon="reader-outline" variant="secondary" onPress={() => router.push('/rules')} />
-          <AppButton label="Configurações" icon="settings-outline" variant="secondary" onPress={() => router.push('/settings')} />
-        </Card>
+          <Pressable onPress={() => openGame(featured)} accessibilityRole="button" accessibilityLabel={`Jogo da vez: ${featured.name}. Jogar`} style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
+            <GameArt source={getGameArt(featured.id)} style={styles.heroArt} />
+            <LinearGradient colors={['rgba(14,16,21,0)', 'rgba(14,16,21,0.8)', 'rgba(14,16,21,0.97)']} style={styles.heroShade}>
+              <Text style={[styles.heroKicker, { color: colors.accent }]}>Jogo da vez</Text>
+              <View style={styles.heroRow}>
+                <View style={styles.flex}>
+                  <Text style={[styles.heroTitle, { color: colors.text }]} numberOfLines={2}>
+                    {featured.name}
+                  </Text>
+                  <Text style={[styles.heroMeta, { color: colors.mutedStrong }]}>{playersLabel(featured)}</Text>
+                </View>
+                <View style={[styles.playButton, { backgroundColor: colors.accent }]}>
+                  <Ionicons name="play" size={16} color={colors.onAccent} />
+                  <Text style={[styles.playText, { color: colors.onAccent }]}>Jogar</Text>
+                </View>
+              </View>
+            </LinearGradient>
+          </Pressable>
 
-        <View>
-          <Text style={[homeStyles.footer, { color: theme.colors.muted }]}>Feito para uma rodada rápida, sem cadastro.</Text>
-          <Text style={[homeStyles.credit, { color: theme.colors.muted }]}>Feito por Samuel Nascimento</Text>
-        </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
+            <Chip label="Todos" selected={section === 'all'} onPress={() => setSection('all')} />
+            {gameSections.map((item) => (
+              <Chip key={item.id} label={item.title} selected={section === item.id} onPress={() => setSection(item.id)} />
+            ))}
+          </ScrollView>
+
+          {sections.map((item) => {
+            const games = localGames.filter((game) => game.section === item.id);
+            return (
+              <View key={item.id} style={styles.section}>
+                <View style={styles.sectionHead}>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+                    {item.title}
+                  </Text>
+                  <Pressable onPress={() => router.push({ pathname: '/modes', params: { section: item.id } })} accessibilityRole="link" hitSlop={10}>
+                    <Text style={[styles.seeAll, { color: colors.accent }]}>Ver todos</Text>
+                  </Pressable>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.bleed}>
+                  {games.map((game) => (
+                    <GameCard key={game.id} game={game} width={156} />
+                  ))}
+                </ScrollView>
+              </View>
+            );
+          })}
+
+          <Text style={[styles.credit, { color: colors.muted }]}>Feito por Samuel Nascimento</Text>
+        </ScrollView>
       </SafeAreaView>
+      <BottomNav />
     </AppScreen>
   );
 }
 
-const homeStyles = StyleSheet.create({
-  container: { flex: 1, padding: spacing.lg, justifyContent: 'space-between' },
-  hero: { alignItems: 'center', marginTop: 42 },
-  mark: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  chips: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.md },
-  title: { fontSize: 42, fontWeight: '900', textAlign: 'center', letterSpacing: 0 },
-  subtitle: { ...typography.body, textAlign: 'center', marginTop: spacing.sm, maxWidth: 360 },
-  menu: { gap: spacing.sm, marginBottom: spacing.md },
-  footer: { textAlign: 'center', fontWeight: '700', marginBottom: 8 },
-  credit: { textAlign: 'center', fontSize: 12, fontWeight: '800', opacity: 0.78, marginBottom: 8 },
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  content: { paddingHorizontal: spacing.lg - 4, paddingTop: spacing.md, paddingBottom: BOTTOM_NAV_SPACE, gap: spacing.lg },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 1 },
+  logoDot: { width: 11, height: 11, borderRadius: 6 },
+  logoRing: { width: 12, height: 12, borderRadius: 6, borderWidth: 2.5 },
+  brandName: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.3 },
+  iconButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  kicker: { fontFamily: fonts.medium, fontSize: 14 },
+  headline: { fontFamily: fonts.display, fontSize: 34, lineHeight: 37, letterSpacing: -0.8, marginTop: 6 },
+  hero: { borderRadius: 28, overflow: 'hidden' },
+  heroArt: { aspectRatio: 16 / 11, borderRadius: 0 },
+  heroShade: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 18, paddingBottom: 18, paddingTop: 48 },
+  heroKicker: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase' },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, marginTop: 4 },
+  heroTitle: { fontFamily: fonts.display, fontSize: 26, letterSpacing: -0.4 },
+  heroMeta: { fontFamily: fonts.medium, fontSize: 13, marginTop: 2 },
+  playButton: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingHorizontal: 20, borderRadius: radii.pill },
+  playText: { fontFamily: fonts.bold, fontSize: 15 },
+  bleed: { marginHorizontal: -(spacing.lg - 4) },
+  chips: { gap: spacing.xs, paddingHorizontal: spacing.lg - 4 },
+  section: { gap: 14 },
+  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  sectionTitle: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.3 },
+  seeAll: { fontFamily: fonts.semibold, fontSize: 13 },
+  row: { gap: 14, paddingHorizontal: spacing.lg - 4 },
+  credit: { textAlign: 'center', fontFamily: fonts.semibold, fontSize: 12, marginTop: spacing.sm },
+  pressed: { transform: [{ scale: 0.99 }], opacity: 0.92 }
 });

@@ -10,6 +10,7 @@ import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Mega Resenha';
 const modeLabels: Record<ClueMode, string> = { livre: 'Livre', proibida: 'Palavra Proibida', cinco: 'Descreva em 5' };
@@ -29,7 +30,7 @@ export default function ClueScreen() {
   }
   if (!state) return <Config onStart={match.start} playerCount={players.length} />;
 
-  const header = <AppHeader eyebrow={modeLabels[state.config.mode]} title={NAME} icon="chatbubbles-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow={modeLabels[state.config.mode]} title={NAME} art={getGameArt('mega-resenha')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -195,7 +196,7 @@ function Config({ onStart, playerCount }: { onStart: (config: ClueConfig) => voi
   const [skipPenalty, setSkipPenalty] = useState(false);
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="chatbubbles-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('mega-resenha')} onBack={() => router.back()} />
       <Card style={styles.section}>
         <AppText variant="subtitle">Modo</AppText>
         <OptionButton label="Livre" description="Explique como quiser, sem falar a palavra." icon="chatbubble-ellipses-outline" selected={mode === 'livre'} onPress={() => setMode('livre')} />

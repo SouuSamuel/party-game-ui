@@ -4,6 +4,7 @@ import { AppHeader, AppText, Card, GameScreen, OptionButton } from '../component
 import { EmojiGuessScreen } from '../components/EmojiGuessGame';
 import { SoundGameScreen } from '../components/SoundGame';
 import { songEmojiModule } from '../games/music/state';
+import { getGameArt } from '../games/art';
 
 type MusicMode = 'emoji' | 'som';
 
@@ -17,6 +18,7 @@ export default function SongScreen() {
         name="Complete a Música"
         eyebrow="Música em emojis"
         icon="musical-notes-outline"
+        art={getGameArt('complete-a-musica')}
         module={songEmojiModule}
         target="a música"
         onBack={back}
@@ -28,7 +30,7 @@ export default function SongScreen() {
 
   return (
     <GameScreen>
-      <AppHeader eyebrow="Escolha o modo" title="Complete a Música" icon="musical-notes-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Escolha o modo" title="Complete a Música" art={getGameArt('complete-a-musica')} onBack={() => router.back()} />
       <Card>
         <OptionButton label="Música em emojis" description="Os emojis contam a música, com o gênero de dica. Funciona sem internet." icon="happy-outline" onPress={() => setMode('emoji')} />
         <OptionButton label="Adivinhe pelo som" description="Escolha gênero e época. O celular toca 5 segundos e você escolhe o nome entre 4 opções. Precisa de internet." icon="headset-outline" onPress={() => setMode('som')} />

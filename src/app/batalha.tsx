@@ -12,6 +12,7 @@ import { teamName } from '../games/engine/teams';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 const NAME = 'Batalha de Categorias';
 
@@ -30,7 +31,7 @@ export default function BattleScreen() {
   }
   if (!state) return <Config players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Papel e caneta" title={NAME} icon="grid-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Papel e caneta" title={NAME} art={getGameArt('batalha')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -142,7 +143,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const [seconds, setSeconds] = useState(90);
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="grid-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('batalha')} onBack={() => router.back()} />
       <AppText align="center">Cada jogador precisa de papel e caneta (ou do bloco de notas do próprio celular).</AppText>
       <ChoiceChips label="Rodadas" options={[3, 5, 8] as const} value={rounds as 3 | 5 | 8} onChange={setRounds} />
       <ChoiceChips label="Categorias por rodada" options={[5, 6, 8] as const} value={categoriesPerRound as 5 | 6 | 8} onChange={setPer} />

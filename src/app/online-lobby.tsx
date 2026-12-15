@@ -8,7 +8,7 @@ import { AppButton, AppHeader, AppScreen, Card, Chip, EmptyState } from '../comp
 import { getGameById, getOnlineGames, normalizeGameId } from '../games/registry';
 import { getOnlineRoomService } from '../online/firebase';
 import type { OnlineGameId, OnlineRoomSnapshot } from '../online/types';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function OnlineLobbyScreen() {
   const theme = useAppTheme();
@@ -155,12 +155,12 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
   stack: { gap: spacing.sm },
   codeCard: { alignItems: 'center', gap: spacing.sm },
-  code: { fontSize: 42, fontWeight: '900', letterSpacing: 0 },
+  code: { fontSize: 42, fontFamily: fonts.display, letterSpacing: 0 },
   sectionTitle: { ...typography.h3 },
   participantRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  participantName: { ...typography.body, flex: 1, fontWeight: '900' },
+  participantName: { ...typography.body, flex: 1, fontFamily: fonts.display },
   gameRow: { minHeight: 74, borderWidth: 1, borderColor: 'transparent', borderRadius: 16, padding: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   caption: { ...typography.caption },
   flex: { flex: 1 },
-  error: { ...typography.caption, fontWeight: '900', textAlign: 'center' },
+  error: { ...typography.caption, fontFamily: fonts.display, textAlign: 'center' },
 });

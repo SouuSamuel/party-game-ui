@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppText, Card, Chip } from './ui';
 import { router } from 'expo-router';
-import { radii, spacing, useAppTheme } from '../styles/theme';
+import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
 import type { RankingRow } from '../games/engine/scoreboard';
@@ -105,7 +105,7 @@ export function Scoreboard({ rows, gained = {}, title = 'Placar' }: { rows: Rank
       {rows.map((row) => (
         <View key={row.playerId} style={[styles.scoreRow, { borderColor: colors.border, backgroundColor: colors.surfaceStrong }]}>
           <View style={[styles.position, { backgroundColor: row.position === 1 ? colors.accent : colors.accentSoft }]}>
-            <AppText variant="caption" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText, fontWeight: '900' }}>
+            <AppText variant="caption" style={{ color: row.position === 1 ? colors.onAccent : colors.accentText, fontFamily: fonts.display }}>
               {`${row.position}º`}
             </AppText>
           </View>
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   barRow: { gap: 6 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radii.md, padding: spacing.sm },
   position: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  gained: { fontWeight: '900' },
+  gained: { fontFamily: fonts.display },
   podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.sm, paddingTop: spacing.md },
   podiumColumn: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 120 },
   podiumName: { minHeight: 24 },

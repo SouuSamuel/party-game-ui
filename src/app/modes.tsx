@@ -1,76 +1,100 @@
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { AppHeader, AppScreen, Card, Chip } from '../components/ui';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BOTTOM_NAV_SPACE, BottomNav, GameCard } from '../components/home';
+import { AppScreen, Chip } from '../components/ui';
 import { gameRegistry, gameSections } from '../games/registry';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import type { GameSection } from '../games/types';
+import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
+
+const localGames = gameRegistry.filter((game) => game.supportsLocal && game.status !== 'planned');
+
+function normalize(text: string) {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
 
 export default function ModesScreen() {
-  const theme = useAppTheme();
+  const { colors } = useAppTheme();
+  const params = useLocalSearchParams<{ section?: string }>();
+  const initialSection = gameSections.some((item) => item.id === params.section) ? (params.section as GameSection) : 'all';
+  const [section, setSection] = useState<GameSection | 'all'>(initialSection);
+  const [query, setQuery] = useState('');
+
+  const games = useMemo(() => {
+    const search = normalize(query.trim());
+    return localGames.filter(
+      (game) =>
+        (section === 'all' || game.section === section) &&
+        (!search || normalize(`${game.name} ${game.description}`).includes(search))
+    );
+  }, [query, section]);
+
+  const sectionTitle = (id: GameSection) => gameSections.find((item) => item.id === id)?.title ?? '';
+  const rows: Array<typeof games> = [];
+  for (let index = 0; index < games.length; index += 2) rows.push(games.slice(index, index + 2));
 
   return (
-    <AppScreen variant="soft">
-      <SafeAreaView style={gameStyles.safe}>
-        <AppHeader eyebrow="Escolha um jogo" title="Modos do GroupGames" onBack={() => router.back()} />
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={gameStyles.list}>
-          {gameSections.map((section) => (
-            <View key={section.id} style={gameStyles.sectionBlock}>
-              <Text style={[gameStyles.sectionTitle, { color: theme.colors.text }]}>{section.title}</Text>
-              <Text style={[gameStyles.cardDescription, { color: theme.colors.mutedStrong }]}>{section.description}</Text>
-          {gameRegistry.filter((game) => game.section === section.id && game.supportsLocal && game.status !== 'planned').map((game) => (
-            <Pressable
-              key={game.id}
-              onPress={() => {
-                if (game.setupRoute === '/setup') {
-                  router.push({ pathname: '/setup', params: { modeId: game.id } });
-                  return;
-                }
-                router.push(game.setupRoute);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={`${game.name}. ${game.description}`}
-              style={({ pressed }) => [pressed && gameStyles.pressed]}
-            >
-              <Card style={gameStyles.card}>
-                <View style={[gameStyles.iconBox, { backgroundColor: `${game.color}1F` }]}>
-                  <Ionicons name={game.icon} size={25} color={game.color} />
-                </View>
-                <View style={gameStyles.cardContent}>
-                  <View style={gameStyles.cardTop}>
-                    <Text style={[gameStyles.cardTitle, { color: theme.colors.text }]}>{game.name}</Text>
-                    {game.status === 'beta' ? <Chip label="Beta" selected /> : null}
-                  </View>
-                  <Text style={[gameStyles.cardDescription, { color: theme.colors.mutedStrong }]}>{game.description}</Text>
-                  <View style={gameStyles.metaRow}>
-                    <Chip label={`mín. ${game.minPlayers}`} icon="people-outline" />
-                    {game.maxPlayers ? <Chip label={`máx. ${game.maxPlayers}`} icon="person-add-outline" /> : null}
-                    {game.supportsOnline ? <Chip label="Online" icon="globe-outline" /> : null}
-                  </View>
-                </View>
-                <Ionicons name="chevron-forward" size={22} color={theme.colors.muted} />
-              </Card>
-            </Pressable>
-          ))}
-            </View>
-          ))}
+    <AppScreen>
+      <SafeAreaView style={styles.flex} edges={['top']}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+            Jogos
+          </Text>
+          <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Ionicons name="search" size={18} color={colors.muted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={`Buscar entre ${localGames.length} jogos`}
+              placeholderTextColor={colors.muted}
+              accessibilityLabel="Buscar jogo"
+              style={[styles.searchInput, { color: colors.text }]}
+              returnKeyType="search"
+            />
+            {query ? <Ionicons name="close-circle" size={18} color={colors.muted} onPress={() => setQuery('')} accessibilityLabel="Limpar busca" /> : null}
+          </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
+            <Chip label="Todos" selected={section === 'all'} onPress={() => setSection('all')} />
+            {gameSections.map((item) => (
+              <Chip key={item.id} label={item.title} selected={section === item.id} onPress={() => setSection(item.id)} />
+            ))}
+          </ScrollView>
+
+          {section !== 'all' ? (
+            <Text style={[styles.sectionDescription, { color: colors.mutedStrong }]}>{gameSections.find((item) => item.id === section)?.description}</Text>
+          ) : null}
+
+          {rows.length === 0 ? (
+            <Text style={[styles.empty, { color: colors.muted }]}>Nenhum jogo encontrado.</Text>
+          ) : (
+            rows.map((row) => (
+              <View key={row.map((game) => game.id).join('-')} style={styles.row}>
+                {row.map((game) => (
+                  <GameCard key={game.id} game={game} meta={`${sectionTitle(game.section)} · ${game.maxPlayers ? `${game.minPlayers}–${game.maxPlayers}` : `${game.minPlayers}+`}`} />
+                ))}
+                {row.length === 1 ? <View style={styles.flex} /> : null}
+              </View>
+            ))
+          )}
         </ScrollView>
       </SafeAreaView>
+      <BottomNav />
     </AppScreen>
   );
 }
 
-const gameStyles = StyleSheet.create({
-  safe: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  list: { paddingBottom: spacing.xl, gap: spacing.sm },
-  sectionBlock: { gap: spacing.sm, marginBottom: spacing.md },
-  sectionTitle: { ...typography.h2 },
-  pressed: { transform: [{ scale: 0.99 }], opacity: 0.9 },
-  card: { minHeight: 132, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  iconBox: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  cardContent: { flex: 1, gap: spacing.xs },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  cardTitle: { ...typography.h3 },
-  cardDescription: { ...typography.caption },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 2 },
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  content: { paddingHorizontal: spacing.lg - 4, paddingTop: spacing.md, paddingBottom: BOTTOM_NAV_SPACE, gap: spacing.md + 4 },
+  title: { fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.6 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50, borderRadius: radii.md, borderWidth: 1, paddingHorizontal: spacing.md },
+  searchInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, paddingVertical: 0 },
+  bleed: { marginHorizontal: -(spacing.lg - 4) },
+  chips: { gap: spacing.xs, paddingHorizontal: spacing.lg - 4 },
+  sectionDescription: { fontFamily: fonts.regular, fontSize: 14, marginTop: -6 },
+  row: { flexDirection: 'row', gap: 14 },
+  empty: { fontFamily: fonts.medium, textAlign: 'center', paddingVertical: spacing.xl }
 });

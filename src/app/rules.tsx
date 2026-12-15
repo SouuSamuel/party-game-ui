@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { AppHeader, AppScreen, Card, Chip } from '../components/ui';
+import { AppHeader, AppScreen, Card, Chip, GameArt } from '../components/ui';
+import { getGameArt } from '../games/art';
 import { gameRegistry } from '../games/registry';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function RulesScreen() {
   const theme = useAppTheme();
@@ -17,9 +17,7 @@ export default function RulesScreen() {
           {gameRegistry.map((game) => (
             <Card key={game.id} style={ruleStyles.card}>
               <View style={ruleStyles.cardHeader}>
-                <View style={[ruleStyles.icon, { backgroundColor: `${game.color}1F` }]}>
-                  <Ionicons name={game.icon} size={22} color={game.color} />
-                </View>
+                <GameArt source={getGameArt(game.id)} style={ruleStyles.art} />
                 <View style={ruleStyles.flex}>
                   <Text style={[ruleStyles.gameTitle, { color: theme.colors.text }]}>{game.name}</Text>
                   <Text style={[ruleStyles.description, { color: theme.colors.mutedStrong }]}>{game.description}</Text>
@@ -50,13 +48,13 @@ const ruleStyles = StyleSheet.create({
   content: { gap: spacing.sm, paddingBottom: spacing.xl },
   card: { gap: spacing.sm },
   cardHeader: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  icon: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  art: { width: 72, height: 54, borderRadius: 14 },
   flex: { flex: 1 },
   gameTitle: { ...typography.h3 },
   description: { ...typography.caption, marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   rules: { gap: spacing.xs, marginTop: spacing.xs },
   ruleRow: { flexDirection: 'row', gap: spacing.sm },
-  ruleNumber: { width: 22, fontWeight: '900' },
+  ruleNumber: { width: 22, fontFamily: fonts.display },
   ruleText: { ...typography.caption, flex: 1 },
 });

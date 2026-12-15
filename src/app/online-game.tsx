@@ -10,7 +10,7 @@ import { createActionId } from '../games/online/types';
 import { normalizeGameId } from '../games/registry';
 import { getOnlineRoomService } from '../online/firebase';
 import type { OnlineGameAction, OnlineRoomSnapshot } from '../online/types';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 type NoteState = {
   stage: 'reveal' | 'guess' | 'roundResult' | 'gameOver';
@@ -381,12 +381,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sectionTitle: { ...typography.h3 },
   caption: { ...typography.caption },
-  body: { ...typography.body, fontWeight: '800' },
-  bigTitle: { fontSize: 31, fontWeight: '900', textAlign: 'center', letterSpacing: 0 },
-  secret: { fontSize: 36, fontWeight: '900', textAlign: 'center', letterSpacing: 0 },
-  error: { ...typography.caption, fontWeight: '900', textAlign: 'center' },
+  body: { ...typography.body, fontFamily: fonts.bold },
+  bigTitle: { fontSize: 31, fontFamily: fonts.display, textAlign: 'center', letterSpacing: 0 },
+  secret: { fontSize: 36, fontFamily: fonts.display, textAlign: 'center', letterSpacing: 0 },
+  error: { ...typography.caption, fontFamily: fonts.display, textAlign: 'center' },
   noteGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, justifyContent: 'center' },
   noteButton: { width: 48, height: 48, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  noteText: { fontSize: 18, fontWeight: '900' },
+  noteText: { fontSize: 18, fontFamily: fonts.display },
   scoreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

@@ -9,7 +9,7 @@ import { getOnlineRoomService } from '../online/firebase';
 import { getLastOnlineSession } from '../online/localSession';
 import { normalizeRoomCode } from '../online/model/roomRules';
 import type { LastOnlineSession } from '../online/types';
-import { spacing, typography, useAppTheme } from '../styles/theme';
+import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function OnlineHomeScreen() {
   const theme = useAppTheme();
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   stack: { gap: spacing.sm },
   sectionTitle: { ...typography.h3 },
   caption: { ...typography.caption },
-  input: { minHeight: 52, borderWidth: 1, borderRadius: 16, paddingHorizontal: spacing.md, ...typography.body, fontWeight: '800' },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 16, paddingHorizontal: spacing.md, ...typography.body, fontFamily: fonts.bold },
   resumeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  error: { ...typography.caption, fontWeight: '900', textAlign: 'center' },
+  error: { ...typography.caption, fontFamily: fonts.display, textAlign: 'center' },
 });

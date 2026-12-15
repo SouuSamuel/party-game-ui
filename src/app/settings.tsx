@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getSoundEnabled, playSoundEffect, setSoundEnabled } from '../utils/audio';
 import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
-import { spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
+import { fonts, spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
 import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
 
 export default function SettingsScreen() {
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
           </Card>
 
           <Card style={settingsStyles.card}>
-            <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>Tema</Text>
+            <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>Cor de destaque</Text>
             <View style={settingsStyles.themeGrid}>
               {themeNames.map((name) => (
                 <Pressable
@@ -51,11 +51,14 @@ export default function SettingsScreen() {
                     void playSoundEffect('click');
                     void setThemeName(name);
                   }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: name === themeName }}
                   style={[
                     settingsStyles.themeButton,
                     { backgroundColor: colors.surfaceStrong, borderColor: name === themeName ? colors.accent : colors.border },
                   ]}
                 >
+                  <View style={[settingsStyles.swatch, { backgroundColor: themes[name].colors.accent }]} />
                   <Text style={[settingsStyles.themeText, { color: colors.text }]}>{themes[name].label}</Text>
                 </Pressable>
               ))}
@@ -86,7 +89,8 @@ const settingsStyles = StyleSheet.create({
   statusButton: { minWidth: 126 },
   sectionTitle: { ...typography.h3 },
   themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  themeButton: { width: '48%', minHeight: 54, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm },
-  themeText: { fontWeight: '900', textAlign: 'center' },
-  credit: { textAlign: 'center', fontWeight: '800', marginBottom: 6 },
+  themeButton: { width: '48%', minHeight: 54, borderRadius: 16, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md },
+  swatch: { width: 20, height: 20, borderRadius: 10 },
+  themeText: { fontFamily: fonts.semibold },
+  credit: { textAlign: 'center', fontFamily: fonts.bold, marginBottom: 6 },
 });

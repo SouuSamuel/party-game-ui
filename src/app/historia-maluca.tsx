@@ -8,6 +8,7 @@ import { parsePlayersParam } from '../games/players';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { getGameArt } from '../games/art';
 
 const NAME = 'História Maluca';
 
@@ -26,7 +27,7 @@ export default function StoryScreen() {
   }
   if (!state) return <Config onStart={match.start} />;
 
-  const header = <AppHeader eyebrow="Escrita coletiva" title={NAME} icon="book-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow="Escrita coletiva" title={NAME} art={getGameArt('historia-maluca')} onBack={() => router.back()} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -107,7 +108,7 @@ function Config({ onStart }: { onStart: (config: StoryConfig) => void }) {
   const [laps, setLaps] = useState(2);
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={NAME} icon="book-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('historia-maluca')} onBack={() => router.back()} />
       <ChoiceChips label="Voltas na roda (frases por pessoa)" options={[1, 2, 3] as const} value={laps as 1 | 2 | 3} onChange={setLaps} />
       <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ laps })} />
     </GameScreen>

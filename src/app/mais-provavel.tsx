@@ -21,6 +21,7 @@ import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
+import { getGameArt } from '../games/art';
 
 function joinNames(names: string[]) {
   if (names.length <= 1) return names[0] ?? '';
@@ -44,7 +45,7 @@ export default function MostLikelyScreen() {
 
   if (!state) return <ConfigStep onStart={match.start} />;
 
-  const header = <AppHeader eyebrow={state.config.mode === 'quick' ? 'Modo rápido' : 'Votação secreta'} title="Quem é Mais Provável?" icon="hand-left-outline" onBack={() => router.back()} />;
+  const header = <AppHeader eyebrow={state.config.mode === 'quick' ? 'Modo rápido' : 'Votação secreta'} title="Quem é Mais Provável?" art={getGameArt('mais-provavel')} onBack={() => router.back()} />;
 
   if (state.phase === 'final') {
     return (
@@ -108,7 +109,7 @@ function ConfigStep({ onStart }: { onStart: (config: { rounds: number; mode: Mos
 
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title="Quem é Mais Provável?" icon="hand-left-outline" onBack={() => router.back()} />
+      <AppHeader eyebrow="Configurar partida" title="Quem é Mais Provável?" art={getGameArt('mais-provavel')} onBack={() => router.back()} />
 
       <Card style={styles.section}>
         <AppText variant="subtitle">Modo</AppText>

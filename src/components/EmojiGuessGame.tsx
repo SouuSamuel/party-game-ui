@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard } from './ui';
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PairsPicker, RoundBadge, Scoreboard } from './game';
@@ -21,6 +21,7 @@ export type EmojiGuessScreenProps = {
   name: string;
   eyebrow: string;
   icon: IconName;
+  art?: ImageSourcePropType;
   module: GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig>;
   /** What is being guessed, e.g. "o filme", "a música". */
   target: string;
@@ -45,7 +46,7 @@ export function EmojiGuessScreen(props: EmojiGuessScreenProps) {
   }
   if (!state) return <Config {...props} players={players} onStart={match.start} />;
 
-  const header = <AppHeader eyebrow={props.eyebrow} title={props.name} icon={props.icon} onBack={props.onBack ?? (() => router.back())} />;
+  const header = <AppHeader eyebrow={props.eyebrow} title={props.name} icon={props.icon} art={props.art} onBack={props.onBack ?? (() => router.back())} />;
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -187,13 +188,13 @@ function Answer({ state, onNext }: { state: EmojiGuessState; onNext: () => void 
   );
 }
 
-function Config({ name, icon, rulesText, onBack, players, onStart }: EmojiGuessScreenProps & { players: readonly string[]; onStart: (config: EmojiGuessConfig, units?: string[]) => void }) {
+function Config({ name, icon, art, rulesText, onBack, players, onStart }: EmojiGuessScreenProps & { players: readonly string[]; onStart: (config: EmojiGuessConfig, units?: string[]) => void }) {
   const [turnsEach, setTurns] = useState(3);
   const [seconds, setSeconds] = useState(45);
   const pairs = usePairs(players, 'solo', { trios: true });
   return (
     <GameScreen>
-      <AppHeader eyebrow="Configurar partida" title={name} icon={icon} onBack={onBack ?? (() => router.back())} />
+      <AppHeader eyebrow="Configurar partida" title={name} icon={icon} art={art} onBack={onBack ?? (() => router.back())} />
       <AppText align="center">{rulesText}</AppText>
       <PairsPicker
         mode={pairs.mode}

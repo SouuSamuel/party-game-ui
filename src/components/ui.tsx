@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,13 +10,14 @@ import {
   Text,
   TextInput,
   View,
+  type ImageSourcePropType,
   type StyleProp,
   type TextInputProps,
   type TextStyle,
   type ViewStyle
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { radii, shadows, spacing, typography, useAppTheme } from '../styles/theme';
+import { fonts, radii, spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -29,13 +30,9 @@ type ScreenProps = {
 
 export function AppScreen({ children, variant = 'default', style }: ScreenProps) {
   const theme = useAppTheme();
-  const colors = variant === 'default' ? theme.gradients.screen : theme.gradients.screenAlt;
+  const backgroundColor = variant === 'default' ? theme.colors.background : theme.colors.backgroundSoft;
 
-  return (
-    <LinearGradient colors={colors} style={style ? [styles.screen, style] : styles.screen}>
-      {children}
-    </LinearGradient>
-  );
+  return <View style={[styles.screen, { backgroundColor }, style]}>{children}</View>;
 }
 
 type HeaderProps = {
@@ -44,20 +41,24 @@ type HeaderProps = {
   description?: string;
   onBack?: () => void;
   icon?: IconName;
+  /** Game artwork shown instead of the icon. */
+  art?: ImageSourcePropType;
 };
 
-export function AppHeader({ eyebrow, title, description, onBack, icon }: HeaderProps) {
+export function AppHeader({ eyebrow, title, description, onBack, icon, art }: HeaderProps) {
   const theme = useAppTheme();
   const { colors } = theme;
 
   return (
     <View style={styles.header}>
       {onBack ? (
-        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" style={({ pressed }) => [styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && styles.pressed]}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} />
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={6} style={({ pressed }) => [styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }, pressed && styles.pressed]}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
       ) : null}
-      {icon ? (
+      {art ? (
+        <Image source={art} style={styles.headerArt} accessibilityIgnoresInvertColors />
+      ) : icon ? (
         <View style={[styles.headerIcon, { backgroundColor: colors.accentSoft }]}>
           <Ionicons name={icon} size={24} color={colors.accentText} />
         </View>
@@ -85,9 +86,9 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
   const { colors } = theme;
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
-  const backgroundColor = isPrimary ? colors.accent : isDanger ? colors.dangerSoft : colors.surface;
+  const backgroundColor = isPrimary ? colors.accent : isDanger ? colors.dangerSoft : colors.surfaceStrong;
   const textColor = isPrimary ? colors.onAccent : isDanger ? colors.danger : colors.text;
-  const borderColor = isPrimary ? colors.accent : isDanger ? colors.dangerSoft : colors.border;
+  const borderColor = isPrimary ? colors.accent : isDanger ? colors.dangerSoft : colors.surfaceStrong;
 
   function handlePress() {
     if (disabled) return;
@@ -103,7 +104,7 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
       style={({ pressed }) => [
         styles.button,
         { backgroundColor, borderColor },
-        variant === 'ghost' && { backgroundColor: 'transparent' },
+        variant === 'ghost' && { backgroundColor: 'transparent', borderColor: colors.border },
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
         style
@@ -119,7 +120,7 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const theme = useAppTheme();
-  return <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, shadows.card, style]}>{children}</View>;
+  return <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }, style]}>{children}</View>;
 }
 
 export function Chip({ label, selected, icon, onPress }: { label: string; selected?: boolean; icon?: IconName; onPress?: () => void }) {
@@ -128,7 +129,7 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
   const content = (
     <>
       {icon ? <Ionicons name={icon} size={15} color={selected ? colors.onAccent : colors.mutedStrong} /> : null}
-      <Text style={[styles.chipText, { color: selected ? colors.onAccent : colors.mutedStrong }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: selected ? colors.onAccent : colors.text }]}>{label}</Text>
     </>
   );
 
@@ -140,7 +141,7 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
         accessibilityState={{ selected: !!selected }}
         style={({ pressed }) => [
           styles.chip,
-          { backgroundColor: selected ? colors.accent : colors.surfaceStrong, borderColor: selected ? colors.accent : colors.border },
+          { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border },
           pressed && styles.pressed
         ]}
       >
@@ -149,7 +150,7 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
     );
   }
 
-  return <View style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.surfaceStrong, borderColor: selected ? colors.accent : colors.border }]}>{content}</View>;
+  return <View style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border }]}>{content}</View>;
 }
 
 export function EmptyState({ title, description, icon = 'information-circle-outline' }: { title: string; description: string; icon?: IconName }) {
@@ -336,9 +337,18 @@ export function HighlightCard({ label, value, tone = 'default', children }: { la
   );
 }
 
+/** A game's own illustration (see src/games/art.ts). 4:3 unless the style sets another size. */
+export function GameArt({ source, style, label }: { source: ImageSourcePropType; style?: StyleProp<ViewStyle>; label?: string }) {
+  return (
+    <View style={[styles.art, style]} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label}>
+      <Image source={source} resizeMode="cover" style={styles.artImage} />
+    </View>
+  );
+}
+
 const textVariants = StyleSheet.create({
   eyebrow: { ...typography.eyebrow, marginBottom: 4 },
-  display: { fontSize: 36, fontWeight: '900', letterSpacing: 0, lineHeight: 44 },
+  display: { fontSize: 38, fontFamily: fonts.display, letterSpacing: -0.8, lineHeight: 44 },
   title: { ...typography.h1 },
   subtitle: { ...typography.h3 },
   body: { ...typography.body },
@@ -363,8 +373,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    fontSize: 17,
-    fontWeight: '700'
+    fontSize: 16,
+    fontFamily: fonts.semibold
   },
   option: {
     minHeight: 60,
@@ -400,7 +410,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: 44,
     height: 44,
-    borderRadius: radii.md,
+    borderRadius: 14,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center'
@@ -411,6 +421,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  headerArt: {
+    width: 64,
+    height: 48,
+    borderRadius: 14
   },
   headerText: {
     flex: 1
@@ -428,7 +443,7 @@ const styles = StyleSheet.create({
   },
   button: {
     minHeight: 56,
-    borderRadius: radii.md,
+    borderRadius: radii.button,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -457,7 +472,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     borderRadius: radii.pill,
     borderWidth: 1,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 14,
     paddingVertical: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
@@ -465,7 +480,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '800'
+    fontFamily: fonts.semibold
   },
   emptyState: {
     alignItems: 'center',
@@ -506,7 +521,17 @@ const styles = StyleSheet.create({
   },
   timerText: {
     fontSize: 28,
-    fontWeight: '900',
+    fontFamily: fonts.display,
     letterSpacing: 0
+  },
+  art: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: radii.lg,
+    overflow: 'hidden'
+  },
+  artImage: {
+    width: '100%',
+    height: '100%'
   }
 });
