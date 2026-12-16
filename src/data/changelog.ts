@@ -4,6 +4,13 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Teclado não tampa mais o que você digita',
+    items: [
+      'Ao digitar um chute, uma palavra ou uma frase, a tela sobe e o campo fica logo acima do teclado, com o botão de enviar à vista.',
+      'Vale para Respostas sem Perguntas, Mesma Onda, História Maluca, link de playlist no Adivinhe a Música, nomes da Mímica e o modo online.'
+    ]
+  },
+  {
     title: 'Mais privacidade e segurança',
     items: [
       'Em Ajustes: Política de Privacidade, Termos de Uso, Licenças e um botão para apagar os dados salvos no aparelho.',

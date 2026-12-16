@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardScroll } from '../components/KeyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { isFirebaseConfigured } from '../config/firebase';
-import { AppButton, AppHeader, AppScreen, Card, Chip, EmptyState } from '../components/ui';
+import { AppButton, AppHeader, AppScreen, Card, Chip, EmptyState, TextField } from '../components/ui';
 import { getOnlineRoomService } from '../online/firebase';
 import { getLastOnlineSession } from '../online/localSession';
 import { normalizeRoomCode } from '../online/model/roomRules';
@@ -76,8 +77,7 @@ export default function OnlineHomeScreen() {
   return (
     <AppScreen variant="soft">
       <SafeAreaView style={styles.safe}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-          <ScrollView contentContainerStyle={styles.content}>
+        <KeyboardScroll contentContainerStyle={styles.content}>
             <AppHeader title="Jogar online" eyebrow="Multiplayer" icon="globe-outline" description="Crie uma sala pela internet ou entre usando um código compartilhado." />
 
             {!configured ? (
@@ -94,7 +94,7 @@ export default function OnlineHomeScreen() {
 
             <Card style={styles.stack}>
               <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Seu nome</Text>
-              <TextInput value={playerName} onChangeText={setPlayerName} placeholder="Ex.: Samuel" placeholderTextColor={theme.colors.muted} style={[styles.input, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceStrong }]} />
+              <TextField value={playerName} onChangeText={setPlayerName} placeholder="Ex.: Samuel" maxLength={24} returnKeyType="done" accessibilityLabel="Seu nome" />
             </Card>
 
             <Card style={styles.stack}>
@@ -105,7 +105,7 @@ export default function OnlineHomeScreen() {
 
             <Card style={styles.stack}>
               <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Entrar por código</Text>
-              <TextInput value={roomCode} onChangeText={setRoomCode} autoCapitalize="characters" placeholder="ABC234" placeholderTextColor={theme.colors.muted} style={[styles.input, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceStrong }]} />
+              <TextField value={roomCode} onChangeText={setRoomCode} autoCapitalize="characters" autoCorrect={false} placeholder="ABC234" returnKeyType="go" onSubmitEditing={() => { if (!loading && playerName.trim() && normalizedCode.length >= 4) void joinRoom(); }} accessibilityLabel="Código da sala" />
               <AppButton label="Entrar na sala" icon="log-in-outline" variant="secondary" disabled={loading || !playerName.trim() || normalizedCode.length < 4} onPress={joinRoom} />
             </Card>
             </>
@@ -125,8 +125,7 @@ export default function OnlineHomeScreen() {
             ) : null}
 
             {message ? <Text style={[styles.error, { color: theme.colors.danger }]}>{message}</Text> : null}
-          </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardScroll>
       </SafeAreaView>
     </AppScreen>
   );
@@ -139,7 +138,6 @@ const styles = StyleSheet.create({
   stack: { gap: spacing.sm },
   sectionTitle: { ...typography.h3 },
   caption: { ...typography.caption },
-  input: { minHeight: 52, borderWidth: 1, borderRadius: 16, paddingHorizontal: spacing.md, ...typography.body, fontFamily: fonts.bold },
   resumeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   error: { ...typography.caption, fontFamily: fonts.display, textAlign: 'center' },
 });

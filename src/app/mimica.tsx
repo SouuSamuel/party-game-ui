@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { KeyboardScroll, RevealTextInput } from '../components/KeyboardScroll';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppScreen, Card, Chip, EmptyState, ScorePill, TimerBadge } from '../components/ui';
@@ -247,13 +248,12 @@ export default function MimicaScreen() {
     }
 
     return (
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardScroll contentContainerStyle={styles.content}>
           <AppHeader title={isTeams ? 'Times' : 'Jogadores'} eyebrow="Etapa 2 de 4" onBack={() => dispatch({ type: 'START_SETUP' })} />
           <View style={styles.stack}>
             {list.map((name, index) => (
               <Card key={index} style={styles.nameRow}>
-                <TextInput value={name} onChangeText={(value) => updateName(list, setList, index, value)} placeholder={isTeams ? `Time ${index + 1}` : `Jogador ${index + 1}`} style={[styles.input, { color: theme.colors.text }]} placeholderTextColor={theme.colors.muted} />
+                <RevealTextInput value={name} onChangeText={(value) => updateName(list, setList, index, value)} placeholder={isTeams ? `Time ${index + 1}` : `Jogador ${index + 1}`} style={[styles.input, { color: theme.colors.text }]} placeholderTextColor={theme.colors.muted} />
                 <Pressable onPress={() => removeName(list, setList, index, min)}>
                   <Ionicons name="remove-circle-outline" size={24} color={theme.colors.danger} />
                 </Pressable>
@@ -263,8 +263,7 @@ export default function MimicaScreen() {
           <AppButton label={isTeams ? 'Adicionar time' : 'Adicionar jogador'} icon="add-outline" variant="secondary" disabled={list.length >= max} onPress={() => setList([...list, isTeams ? `Time ${list.length + 1}` : `Jogador ${list.length + 1}`])} />
           {error ? <Text style={[styles.error, { color: theme.colors.danger }]}>{error}</Text> : null}
           <AppButton label="Continuar" icon="arrow-forward-outline" onPress={continuePlayers} />
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScroll>
     );
   }
 
@@ -315,7 +314,7 @@ export default function MimicaScreen() {
 
   function renderRules() {
     return (
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardScroll contentContainerStyle={styles.content}>
         <AppHeader title="Configuração" eyebrow="Etapa 4 de 4" onBack={() => dispatch({ type: 'GO_TO_CATEGORIES' })} />
         <Card style={styles.stack}>
           <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Dificuldades</Text>
@@ -348,7 +347,7 @@ export default function MimicaScreen() {
         </Card>
         {error ? <Text style={[styles.error, { color: theme.colors.danger }]}>{error}</Text> : null}
         <AppButton label="Iniciar partida" icon="play-outline" onPress={confirmRules} />
-      </ScrollView>
+      </KeyboardScroll>
     );
   }
 
@@ -481,7 +480,7 @@ function NumberSetting({ label, value, setValue, suffix, options }: { label: str
     <View style={styles.numberSetting}>
       <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{label}</Text>
       <View style={styles.inputRow}>
-        <TextInput value={value} onChangeText={setValue} keyboardType="number-pad" style={[styles.numberInput, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceStrong }]} />
+        <RevealTextInput value={value} onChangeText={setValue} keyboardType="number-pad" style={[styles.numberInput, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceStrong }]} />
         {suffix ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{suffix}</Text> : null}
       </View>
       <View style={styles.wrap}>

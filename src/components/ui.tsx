@@ -3,8 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   Animated,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +17,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fonts, radii, spacing, typography, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
+import { KeyboardScroll, useKeyboardReveal } from './KeyboardScroll';
 import { FadeInUp, FlipIn, PressableScale, takeFlipIn } from './motion';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 
@@ -233,7 +232,7 @@ type GameScreenProps = {
   scroll?: boolean;
   /** Vertically centers the content, for short screens like "pass the phone". */
   center?: boolean;
-  /** Moves content above the keyboard, for screens with text fields. */
+  /** Keeps the focused text field above the keyboard (see KeyboardScroll). */
   keyboard?: boolean;
   variant?: ScreenProps['variant'];
 };
@@ -241,7 +240,9 @@ type GameScreenProps = {
 /** Standard page for every screen: themed background, safe area, padding and scroll. */
 export function GameScreen({ children, scroll = true, center = false, keyboard = false, variant = 'default' }: GameScreenProps) {
   const contentStyle = [styles.gameContent, center && styles.gameCenter];
-  const body = scroll ? (
+  const body = keyboard && scroll ? (
+    <KeyboardScroll contentContainerStyle={contentStyle}>{children}</KeyboardScroll>
+  ) : scroll ? (
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
       {children}
     </ScrollView>
@@ -257,13 +258,7 @@ export function GameScreen({ children, scroll = true, center = false, keyboard =
     <AppScreen variant={variant}>
       <SafeAreaView style={styles.flex}>
         <Enter style={styles.flex}>
-        {keyboard ? (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-            {body}
-          </KeyboardAvoidingView>
-        ) : (
-          body
-        )}
+        {body}
         </Enter>
       </SafeAreaView>
     </AppScreen>
@@ -311,10 +306,15 @@ export function AppText({
 /** Themed text input. */
 export function TextField(props: TextInputProps) {
   const { colors } = useAppTheme();
+  const reveal = useKeyboardReveal();
   return (
     <TextInput
       placeholderTextColor={colors.muted}
       {...props}
+      onFocus={(event) => {
+        reveal?.();
+        props.onFocus?.(event);
+      }}
       style={[styles.input, { color: colors.text, backgroundColor: colors.surfaceStrong, borderColor: colors.border }, props.style]}
     />
   );
