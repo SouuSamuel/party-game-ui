@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { getSoundEnabled, getSoundVolume, playSoundEffect, setSoundEnabled, setSoundVolume } from '../utils/audio';
 import { soundVolumes, volumeLabels, type SoundVolume } from '../utils/soundCues';
-import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
+import { AppHeader, AppScreen, Card } from '../components/ui';
 import { fonts, spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
 import { BrandMark } from '../components/brand';
 import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
@@ -16,6 +18,7 @@ export default function SettingsScreen() {
   const [soundsEnabled, setSoundsEnabled] = useState(true);
   const [volume, setVolume] = useState<SoundVolume>('medium');
   const update = currentUpdate();
+  const appVersion = Constants.expoConfig?.version ?? '';
 
   useEffect(() => {
     void getSoundEnabled().then(setSoundsEnabled);
@@ -38,8 +41,9 @@ export default function SettingsScreen() {
 
   return (
     <AppScreen variant="soft">
-      <SafeAreaView style={settingsStyles.safe}>
-        <AppHeader title="Configurações" eyebrow="GroupGames" onBack={() => router.back()} />
+      <SafeAreaView style={settingsStyles.safe} edges={['top']}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={settingsStyles.scroll}>
+        <AppHeader title="Ajustes" />
         <View style={settingsStyles.content}>
           <Card style={settingsStyles.card}>
             <View style={settingsStyles.optionRow}>
@@ -47,7 +51,14 @@ export default function SettingsScreen() {
                 <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>Sons do jogo</Text>
                 <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>Efeitos de toque, acerto, erro, relógio e vitória.</Text>
               </View>
-              <AppButton label={soundsEnabled ? 'Ativado' : 'Desativado'} variant={soundsEnabled ? 'primary' : 'secondary'} style={settingsStyles.statusButton} onPress={toggleSounds} />
+              <Switch
+                value={soundsEnabled}
+                onValueChange={toggleSounds}
+                accessibilityLabel="Sons do jogo"
+                trackColor={{ false: colors.surfaceStrong, true: colors.accent }}
+                thumbColor={soundsEnabled ? colors.onAccent : colors.mutedStrong}
+                ios_backgroundColor={colors.surfaceStrong}
+              />
             </View>
             {soundsEnabled ? (
               <View style={settingsStyles.volumeRow} accessibilityRole="radiogroup" accessibilityLabel="Volume dos sons">
@@ -59,10 +70,10 @@ export default function SettingsScreen() {
                     accessibilityState={{ selected: level === volume }}
                     style={[
                       settingsStyles.volumeButton,
-                      { backgroundColor: level === volume ? colors.accent : colors.surfaceStrong, borderColor: level === volume ? colors.accent : colors.border },
+                      { backgroundColor: level === volume ? colors.accentSoft : colors.surfaceStrong, borderColor: level === volume ? colors.accent : colors.border },
                     ]}
                   >
-                    <Text style={[settingsStyles.themeText, { color: level === volume ? colors.onAccent : colors.text }]}>{volumeLabels[level]}</Text>
+                    <Text style={[settingsStyles.themeText, { color: level === volume ? colors.accentText : colors.text }]}>{volumeLabels[level]}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -93,35 +104,49 @@ export default function SettingsScreen() {
             </View>
           </Card>
 
-          <Card style={settingsStyles.card}>
-            <View style={settingsStyles.optionRow}>
+          <Card style={settingsStyles.listCard}>
+            <Pressable onPress={() => router.push('/rules')} accessibilityRole="button" accessibilityLabel="Regras de todos os jogos" style={settingsStyles.linkRow}>
+              <Ionicons name="book-outline" size={20} color={colors.accentText} />
+              <View style={settingsStyles.flex}>
+                <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>Regras dos jogos</Text>
+                <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>Como joga cada um, em poucas linhas.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+            </Pressable>
+            <View style={[settingsStyles.divider, { backgroundColor: colors.border }]} />
+            <Pressable onPress={() => router.push('/intro')} accessibilityRole="button" accessibilityLabel="Ver a apresentação" style={settingsStyles.linkRow}>
+              <Ionicons name="sparkles-outline" size={20} color={colors.accentText} />
               <View style={settingsStyles.flex}>
                 <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>Apresentação</Text>
-                <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>A abertura que aparece na primeira vez que o app abre.</Text>
+                <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>A abertura da primeira vez que o app abre.</Text>
               </View>
-              <AppButton label="Ver" variant="secondary" style={settingsStyles.statusButton} onPress={() => router.push('/intro')} />
-            </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+            </Pressable>
           </Card>
 
-          <Card style={settingsStyles.card}>
-            <View style={settingsStyles.versionRow}>
-              <BrandMark size={44} />
-              <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>Versão do app</Text>
-            </View>
+          <View style={settingsStyles.about}>
+            <BrandMark size={44} />
+            <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>GroupGames {appVersion}</Text>
             <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>
-              {update ? `Atualização de ${formatUpdateDate(update.createdAt)}` : 'Versão instalada, sem atualização baixada.'}
+              {update ? `Atualizado em ${formatUpdateDate(update.createdAt)}` : 'Versão original da instalação'}
             </Text>
-          </Card>
+            <Text style={[settingsStyles.credit, { color: colors.muted }]}>Feito por Samuel Nascimento</Text>
+          </View>
         </View>
-        <Text style={[settingsStyles.credit, { color: colors.muted }]}>Feito por Samuel Nascimento</Text>
+        </ScrollView>
       </SafeAreaView>
     </AppScreen>
   );
 }
 
 const settingsStyles = StyleSheet.create({
-  safe: { flex: 1, padding: spacing.lg, paddingBottom: BOTTOM_NAV_SPACE },
-  content: { flex: 1, gap: spacing.md },
+  safe: { flex: 1 },
+  scroll: { padding: spacing.lg, paddingBottom: BOTTOM_NAV_SPACE },
+  content: { gap: spacing.md },
+  listCard: { paddingVertical: spacing.xs },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 64 },
+  divider: { height: 1, marginLeft: 32 },
+  about: { alignItems: 'center', gap: 4, paddingTop: spacing.md },
   card: { gap: spacing.sm },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   flex: { flex: 1 },
@@ -136,5 +161,5 @@ const settingsStyles = StyleSheet.create({
   themeButton: { width: '48%', minHeight: 54, borderRadius: 16, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: spacing.md },
   swatch: { width: 20, height: 20, borderRadius: 10 },
   themeText: { fontFamily: fonts.semibold },
-  credit: { textAlign: 'center', fontFamily: fonts.bold, marginBottom: 6 },
+  credit: { textAlign: 'center', fontFamily: fonts.semibold, fontSize: 12, marginTop: spacing.sm },
 });

@@ -1,3 +1,4 @@
+import { NotEnoughPlayers } from '../components/game';
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -76,8 +77,7 @@ export default function ImpostorGame() {
   if (players.length < 4) {
     return (
       <GameScreen center>
-        <EmptyState title="Jogadores insuficientes" description="Impostor precisa de pelo menos 4 jogadores." icon="people-outline" />
-        <AppButton label="Voltar" icon="arrow-back-outline" onPress={() => router.back()} />
+        <NotEnoughPlayers gameName="Impostor" gameId="impostor" minPlayers={4} />
       </GameScreen>
     );
   }

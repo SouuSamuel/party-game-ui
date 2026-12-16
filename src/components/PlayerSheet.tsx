@@ -140,6 +140,9 @@ export function PlayerSheet({ visible, players, onChange, onClose, hint }: Playe
   const [error, setError] = useState('');
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  // Last removal, so it can be undone for a few seconds.
+  const [undo, setUndo] = useState<{ players: string[]; text: string } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const progress = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
 
@@ -149,6 +152,7 @@ export function PlayerSheet({ visible, players, onChange, onClose, hint }: Playe
       setError('');
       setLastAdded(null);
       setConfirmClear(false);
+      setUndo(null);
       drag.setValue(0);
       if (reduced) {
         progress.setValue(1);
@@ -200,7 +204,26 @@ export function PlayerSheet({ visible, players, onChange, onClose, hint }: Playe
     inputRef.current?.focus();
   }
 
+  function offerUndo(previous: string[], text: string) {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    setUndo({ players: previous, text });
+    undoTimer.current = setTimeout(() => setUndo(null), 5000);
+  }
+
+  function undoRemoval() {
+    if (!undo) return;
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    onChange(undo.players);
+    setUndo(null);
+    void hapticTap();
+  }
+
+  useEffect(() => () => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+  }, []);
+
   function remove(index: number) {
+    offerUndo(players, `${players[index]} saiu da lista`);
     onChange(players.filter((_, itemIndex) => itemIndex !== index));
     setError('');
   }
@@ -210,6 +233,7 @@ export function PlayerSheet({ visible, players, onChange, onClose, hint }: Playe
       setConfirmClear(true);
       return;
     }
+    offerUndo(players, 'Lista limpa');
     onChange([]);
     setConfirmClear(false);
     inputRef.current?.focus();
@@ -275,6 +299,16 @@ export function PlayerSheet({ visible, players, onChange, onClose, hint }: Playe
             {error}
           </AppText>
         ) : null}
+        {undo ? (
+          <View style={[styles.undo, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]} accessibilityLiveRegion="polite">
+            <AppText variant="caption" style={[styles.flex, { color: colors.text }]}>
+              {undo.text}
+            </AppText>
+            <Pressable onPress={undoRemoval} accessibilityRole="button" accessibilityLabel="Desfazer" hitSlop={8} style={styles.undoButton}>
+              <AppText style={{ color: colors.accentText, fontFamily: fonts.display }}>Desfazer</AppText>
+            </Pressable>
+          </View>
+        ) : null}
 
         <ScrollView
           style={styles.flex}
@@ -336,9 +370,11 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 17, fontFamily: fonts.semibold, minHeight: 52, outlineWidth: 0 },
   addButton: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingTop: spacing.xs },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radii.pill, paddingLeft: 4, paddingRight: 6, minHeight: 36 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radii.pill, paddingLeft: 4, paddingRight: 4, minHeight: 40 },
   chipText: { fontFamily: fonts.semibold, fontSize: 15 },
-  chipRemove: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  chipRemove: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radii.md, paddingLeft: spacing.md, paddingRight: 4, minHeight: 48 },
+  undoButton: { minHeight: 44, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' },
   emptyText: { paddingVertical: spacing.md },
   clear: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: spacing.md }
 });

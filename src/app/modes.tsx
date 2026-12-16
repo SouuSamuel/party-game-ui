@@ -33,7 +33,6 @@ export default function ModesScreen() {
     );
   }, [query, section]);
 
-  const sectionTitle = (id: GameSection) => gameSections.find((item) => item.id === id)?.title ?? '';
   const rows: Array<typeof games> = [];
   for (let index = 0; index < games.length; index += 2) rows.push(games.slice(index, index + 2));
 
@@ -75,7 +74,7 @@ export default function ModesScreen() {
             rows.map((row, rowIndex) => (
               <FadeInUp key={row.map((game) => game.id).join('-')} delay={staggerDelay(rowIndex + 1)} style={styles.row}>
                 {row.map((game) => (
-                  <GameCard key={game.id} game={game} meta={`${sectionTitle(game.section)} · ${game.maxPlayers ? `${game.minPlayers}–${game.maxPlayers}` : `${game.minPlayers}+`}`} />
+                  <GameCard key={game.id} game={game}  />
                 ))}
                 {row.length === 1 ? <View style={styles.flex} /> : null}
               </FadeInUp>

@@ -4,14 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BOTTOM_NAV_SPACE, GameCard, openGame, playersLabel } from '../components/home';
+import { BOTTOM_NAV_SPACE, GameCard, fitsGroupSize, groupSizes, openGame, playersLabel, type GroupSizeId } from '../components/home';
 import { AppScreen, Chip, GameArt } from '../components/ui';
 import { FadeInUp, PressableScale } from '../components/motion';
 import { staggerDelay } from '../utils/motion';
 import { BrandMark } from '../components/brand';
 import { getGameArt } from '../games/art';
 import { gameRegistry, gameSections } from '../games/registry';
-import type { GameSection } from '../games/types';
 import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 
 const localGames = gameRegistry.filter((game) => game.supportsLocal && game.status !== 'planned');
@@ -24,9 +23,8 @@ function gameOfTheDay() {
 
 export default function HomeScreen() {
   const { colors } = useAppTheme();
-  const [section, setSection] = useState<GameSection | 'all'>('all');
+  const [groupSize, setGroupSize] = useState<GroupSizeId>('any');
   const featured = useMemo(gameOfTheDay, []);
-  const sections = section === 'all' ? gameSections : gameSections.filter((item) => item.id === section);
 
   return (
     <AppScreen>
@@ -76,16 +74,21 @@ export default function HomeScreen() {
           </FadeInUp>
 
           <FadeInUp delay={staggerDelay(3)}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
-            <Chip label="Todos" selected={section === 'all'} onPress={() => setSection('all')} />
-            {gameSections.map((item) => (
-              <Chip key={item.id} label={item.title} selected={section === item.id} onPress={() => setSection(item.id)} />
-            ))}
-          </ScrollView>
+          <View style={styles.sizeBlock}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+              Quantos vocês são?
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
+              {groupSizes.map((item) => (
+                <Chip key={item.id} label={item.label} selected={groupSize === item.id} onPress={() => setGroupSize(item.id)} />
+              ))}
+            </ScrollView>
+          </View>
           </FadeInUp>
 
-          {sections.map((item, sectionIndex) => {
-            const games = localGames.filter((game) => game.section === item.id);
+          {gameSections.map((item, sectionIndex) => {
+            const games = localGames.filter((game) => game.section === item.id && fitsGroupSize(game, groupSize));
+            if (games.length === 0) return null;
             return (
               <FadeInUp key={item.id} delay={staggerDelay(4 + sectionIndex)} style={styles.section}>
                 <View style={styles.sectionHead}>
@@ -135,6 +138,7 @@ const styles = StyleSheet.create({
   playText: { fontFamily: fonts.bold, fontSize: 15 },
   bleed: { marginHorizontal: -(spacing.lg - 4) },
   chips: { gap: spacing.xs, paddingHorizontal: spacing.lg - 4 },
+  sizeBlock: { gap: 12 },
   section: { gap: 14 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   sectionTitle: { fontFamily: fonts.display, fontSize: 20, letterSpacing: -0.3 },

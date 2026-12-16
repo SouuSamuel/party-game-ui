@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "hangout",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash.png",
@@ -14,7 +14,9 @@
       "backgroundColor": "#0E1015"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.sousamuel.hangout",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {

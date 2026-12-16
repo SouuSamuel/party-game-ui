@@ -4,6 +4,16 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'App mais fácil de usar',
+    items: [
+      'No Início, escolha "Quantos vocês são?" e veja só os jogos que servem para o grupo.',
+      'Antes do jogo, os jogadores vêm primeiro e as regras ficam em "Como joga?". O botão agora diz Continuar.',
+      'Opções escolhidas ficam com contorno verde, e o botão de começar se destaca de verdade.',
+      'Tirou alguém da lista sem querer? Toque em Desfazer.',
+      'Regras foram para Ajustes, o som tem um interruptor, e a abertura completa aparece só uma vez por dia.'
+    ]
+  },
+  {
     title: 'Lista de jogadores nova',
     items: [
       'Adicionar nomes ficou mais fácil: toque em Jogadores e sobe uma folha só para a lista.',

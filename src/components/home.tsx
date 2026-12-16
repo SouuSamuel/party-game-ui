@@ -26,6 +26,22 @@ export function openGame(game: GameDefinition, { silent = false }: { silent?: bo
   router.push(game.setupRoute);
 }
 
+/** Group sizes offered on the home screen ("Quantos vocês são?"). */
+export const groupSizes = [
+  { id: 'any', label: 'Qualquer', min: 0, max: Infinity },
+  { id: 'small', label: '2 a 3', min: 2, max: 3 },
+  { id: 'medium', label: '4 a 6', min: 4, max: 6 },
+  { id: 'large', label: '7 ou mais', min: 7, max: Infinity }
+] as const;
+export type GroupSizeId = (typeof groupSizes)[number]['id'];
+
+/** True when the game can be played by some group size inside the chosen range. */
+export function fitsGroupSize(game: GameDefinition, sizeId: GroupSizeId) {
+  const size = groupSizes.find((item) => item.id === sizeId) ?? groupSizes[0];
+  const gameMax = game.maxPlayers ?? Infinity;
+  return game.minPlayers <= size.max && gameMax >= size.min;
+}
+
 export function playersLabel(game: GameDefinition) {
   if (game.maxPlayers) return `${game.minPlayers}–${game.maxPlayers} jogadores`;
   return `${game.minPlayers}+ jogadores`;
@@ -61,13 +77,12 @@ export function GameCard({ game, width, meta }: { game: GameDefinition; width?: 
   );
 }
 
-type TabRoute = '/' | '/modes' | '/online' | '/rules' | '/settings';
+type TabRoute = '/' | '/modes' | '/online' | '/settings';
 
 const navItems: Array<{ label: string; icon: IconName; activeIcon: IconName; route: TabRoute }> = [
   { label: 'Início', icon: 'home-outline', activeIcon: 'home', route: '/' },
   { label: 'Jogos', icon: 'grid-outline', activeIcon: 'grid', route: '/modes' },
   { label: 'Online', icon: 'globe-outline', activeIcon: 'globe', route: '/online' },
-  { label: 'Regras', icon: 'book-outline', activeIcon: 'book', route: '/rules' },
   { label: 'Ajustes', icon: 'settings-outline', activeIcon: 'settings', route: '/settings' }
 ];
 

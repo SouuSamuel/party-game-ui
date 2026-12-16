@@ -2,7 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { fonts, useAppTheme } from '../styles/theme';
 import { iconMark, markSource } from './brand';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { playSoundEffect } from '../utils/audio';
+
+const SPLASH_DAY_KEY = '@groupgames:splash-day';
+
+/** The full opening plays once a day; later launches only fade the logo out, so returning players get in fast. */
+async function seenToday() {
+  const today = new Date().toDateString();
+  try {
+    const last = await AsyncStorage.getItem(SPLASH_DAY_KEY);
+    if (last === today) return true;
+    await AsyncStorage.setItem(SPLASH_DAY_KEY, today);
+  } catch {
+    // Storage failing should never block the app: just play the full opening.
+  }
+  return false;
+}
 
 /** Logo size on the first frame; matches assets/splash.png on a phone, so the native splash hands over without a jump. */
 export const SPLASH_MARK = 200;
@@ -19,7 +35,7 @@ export function SplashFrame() {
 }
 
 /**
- * Opening animation (about 2 s), drawn over the app:
+ * Opening animation (about 2 s, first launch of the day; later ones take about 0.3 s), drawn over the app:
  * the accent color floods from the logo, the logo pops, the name slides in beside it,
  * then the color closes into a circle and shows the screen underneath.
  */
@@ -39,14 +55,15 @@ export function AppSplash({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     let cancelled = false;
     const finish = () => !cancelled && onDone();
-    void playSoundEffect('splash');
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+    void Promise.all([AccessibilityInfo.isReduceMotionEnabled(), seenToday()]).then(([reduce, quick]) => {
       if (cancelled) return;
-      if (reduce) {
-        Animated.timing(base, { toValue: 0, duration: 250, delay: 400, useNativeDriver: native }).start(finish);
-        Animated.timing(fade, { toValue: 0, duration: 250, delay: 400, useNativeDriver: native }).start();
+      if (reduce || quick) {
+        const delay = quick ? 120 : 400;
+        Animated.timing(base, { toValue: 0, duration: 220, delay, useNativeDriver: native }).start(finish);
+        Animated.timing(fade, { toValue: 0, duration: 220, delay, useNativeDriver: native }).start();
         return;
       }
+      void playSoundEffect('splash');
       Animated.sequence([
         Animated.parallel([
           Animated.timing(flood, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: native }),

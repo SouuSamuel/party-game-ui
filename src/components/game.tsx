@@ -13,6 +13,7 @@ import { PAIRS_MIN_PLAYERS, teamName, type PlayMode } from '../games/engine/team
 import { useUrgentPulse } from './ui';
 import { Confetti, requestFlipIn, useCountUp, useFlipOut } from './motion';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { gameRegistry } from '../games/registry';
 import { durations, previousOrder, timeRatio } from '../utils/motion';
 
 /**
@@ -408,13 +409,22 @@ export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subt
   );
 }
 
-/** Shown when the player list is too short for the game. */
-export function NotEnoughPlayers({ gameName, minPlayers }: { gameName: string; minPlayers: number }) {
+/** Shown when the player list is too short for the game. Never a dead end: it leads back to the
+ * game's setup, where the player list opens right away. */
+export function NotEnoughPlayers({ gameName, minPlayers, gameId }: { gameName: string; minPlayers: number; gameId?: string }) {
+  const id = gameId ?? gameRegistry.find((game) => game.name === gameName)?.id;
   return (
     <Card style={gameStyles.section}>
       <AppText variant="subtitle">Faltam jogadores</AppText>
       <AppText>{`${gameName} precisa de pelo menos ${minPlayers} pessoas.`}</AppText>
-      <AppButton label="Voltar" icon="arrow-back-outline" variant="secondary" onPress={() => router.back()} />
+      {id ? (
+        <AppButton
+          label="Adicionar jogadores"
+          icon="person-add-outline"
+          onPress={() => router.replace({ pathname: '/setup', params: { modeId: id, addPlayers: '1' } })}
+        />
+      ) : null}
+      <AppButton label="Voltar" icon="arrow-back-outline" variant={id ? 'ghost' : 'secondary'} onPress={() => router.back()} />
     </Card>
   );
 }

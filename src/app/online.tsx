@@ -78,11 +78,19 @@ export default function OnlineHomeScreen() {
       <SafeAreaView style={styles.safe}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content}>
-            <AppHeader title="Jogar online" eyebrow="Multiplayer" icon="globe-outline" onBack={() => router.back()} description="Crie uma sala pela internet ou entre usando um código compartilhado." />
+            <AppHeader title="Jogar online" eyebrow="Multiplayer" icon="globe-outline" description="Crie uma sala pela internet ou entre usando um código compartilhado." />
 
             {!configured ? (
-              <EmptyState title="Configuração pendente" description="Defina as variáveis públicas do Firebase no EAS ou no ambiente local para ativar o multiplayer." icon="construct-outline" />
-            ) : null}
+              <>
+                <EmptyState
+                  title="Online chegando em breve"
+                  description="Enquanto isso, todos os jogos funcionam em um celular só: é só passar o aparelho de mão em mão."
+                  icon="phone-portrait-outline"
+                />
+                <AppButton label="Ver jogos" icon="grid-outline" onPress={() => router.navigate('/modes')} />
+              </>
+            ) : (
+            <>
 
             <Card style={styles.stack}>
               <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Seu nome</Text>
@@ -100,6 +108,8 @@ export default function OnlineHomeScreen() {
               <TextInput value={roomCode} onChangeText={setRoomCode} autoCapitalize="characters" placeholder="ABC234" placeholderTextColor={theme.colors.muted} style={[styles.input, { color: theme.colors.text, borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceStrong }]} />
               <AppButton label="Entrar na sala" icon="log-in-outline" variant="secondary" disabled={loading || !playerName.trim() || normalizedCode.length < 4} onPress={joinRoom} />
             </Card>
+            </>
+            )}
 
             {lastSession ? (
               <Pressable onPress={() => router.push({ pathname: '/online-lobby', params: { roomId: lastSession.roomId, code: lastSession.code, playerName: lastSession.playerName } })}>

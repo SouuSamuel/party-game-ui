@@ -51,23 +51,47 @@ export function AppHeader({ eyebrow, title, description, onBack, icon, art }: He
   const theme = useAppTheme();
   const { colors } = theme;
 
+  const hasTopBar = !!onBack;
+  const badge = art ? (
+    <Image source={art} style={hasTopBar ? styles.headerArtSmall : styles.headerArt} accessibilityIgnoresInvertColors />
+  ) : icon ? (
+    <View style={[hasTopBar ? styles.headerIconSmall : styles.headerIcon, { backgroundColor: colors.accentSoft }]}>
+      <Ionicons name={icon} size={hasTopBar ? 18 : 24} color={colors.accentText} />
+    </View>
+  ) : null;
+
+  // With a back button: a slim bar (back, small art, eyebrow) and the title on its own line below,
+  // like the iOS/Android large-title pattern. Without one (tab screens): art beside the text.
+  if (hasTopBar) {
+    return (
+      <View style={styles.headerStack}>
+        <View style={styles.headerBar}>
+          <PressableScale onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={6} scaleTo={0.9} style={[styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+            <Ionicons name="chevron-back" size={22} color={colors.text} />
+          </PressableScale>
+          {badge}
+          {eyebrow ? (
+            <Text style={[styles.eyebrow, styles.barEyebrow, { color: colors.accentText }]} numberOfLines={1}>
+              {eyebrow}
+            </Text>
+          ) : null}
+        </View>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: colors.text }]}>
+          {title}
+        </Text>
+        {description ? <Text style={[styles.description, { color: colors.mutedStrong }]}>{description}</Text> : null}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.header}>
-      {onBack ? (
-        <PressableScale onPress={onBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={6} scaleTo={0.9} style={[styles.backButton, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
-        </PressableScale>
-      ) : null}
-      {art ? (
-        <Image source={art} style={styles.headerArt} accessibilityIgnoresInvertColors />
-      ) : icon ? (
-        <View style={[styles.headerIcon, { backgroundColor: colors.accentSoft }]}>
-          <Ionicons name={icon} size={24} color={colors.accentText} />
-        </View>
-      ) : null}
+      {badge}
       <View style={styles.headerText}>
         {eyebrow ? <Text style={[styles.eyebrow, { color: colors.accentText }]}>{eyebrow}</Text> : null}
-        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[styles.title, { color: colors.text }]}>
+          {title}
+        </Text>
         {description ? <Text style={[styles.description, { color: colors.mutedStrong }]}>{description}</Text> : null}
       </View>
     </View>
@@ -101,6 +125,7 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
   return (
     <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       onPress={handlePress}
       haptic={!disabled}
@@ -114,7 +139,7 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
       ]}
     >
       {icon ? <Ionicons name={icon} size={20} color={textColor} /> : null}
-      <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={2}>
+      <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={2} maxFontSizeMultiplier={1.5}>
         {label}
       </Text>
     </PressableScale>
@@ -131,8 +156,8 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
   const { colors } = theme;
   const content = (
     <>
-      {icon ? <Ionicons name={icon} size={15} color={selected ? colors.onAccent : colors.mutedStrong} /> : null}
-      <Text style={[styles.chipText, { color: selected ? colors.onAccent : colors.text }]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={15} color={selected ? colors.accentText : colors.mutedStrong} /> : null}
+      <Text style={[styles.chipText, { color: selected ? colors.accentText : colors.text }]}>{label}</Text>
     </>
   );
 
@@ -142,15 +167,17 @@ export function Chip({ label, selected, icon, onPress }: { label: string; select
         onPress={onPress}
         accessibilityRole="button"
         accessibilityState={{ selected: !!selected }}
+        accessibilityLabel={label}
+        hitSlop={4}
         scaleTo={0.93}
-        style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border }]}
+        style={[styles.chip, { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.accent : colors.border }]}
       >
         {content}
       </PressableScale>
     );
   }
 
-  return <View style={[styles.chip, { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border }]}>{content}</View>;
+  return <View style={[styles.chip, styles.chipStatic, { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.accent : colors.border }]}>{content}</View>;
 }
 
 export function EmptyState({ title, description, icon = 'information-circle-outline' }: { title: string; description: string; icon?: IconName }) {
@@ -273,6 +300,7 @@ export function AppText({
   return (
     <Text
       accessibilityRole={variant === 'title' || variant === 'display' ? 'header' : undefined}
+      maxFontSizeMultiplier={variant === 'title' || variant === 'display' ? 1.4 : variant === 'eyebrow' ? 1.6 : undefined}
       style={[textVariants[variant], { color }, align ? { textAlign: align } : null, style]}
     >
       {children}
@@ -309,11 +337,12 @@ export function OptionButton({
   disabled?: boolean;
 }) {
   const { colors } = useAppTheme();
-  const textColor = selected ? colors.onAccent : colors.text;
+  const textColor = colors.text;
 
   return (
     <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={description ? `${label}. ${description}` : label}
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       disabled={disabled}
       haptic
@@ -324,16 +353,17 @@ export function OptionButton({
       }}
       style={[
         styles.option,
-        { backgroundColor: selected ? colors.accent : colors.surface, borderColor: selected ? colors.accent : colors.border },
+        { backgroundColor: selected ? colors.accentSoft : colors.surface, borderColor: selected ? colors.accent : colors.border },
+        selected && styles.optionSelected,
         disabled && styles.disabled
       ]}
     >
-      {icon ? <Ionicons name={icon} size={20} color={selected ? colors.onAccent : colors.accentText} /> : null}
+      {icon ? <Ionicons name={icon} size={20} color={colors.accentText} /> : null}
       <View style={styles.flex}>
         <Text style={[styles.optionLabel, { color: textColor }]}>{label}</Text>
-        {description ? <Text style={[styles.optionDescription, { color: selected ? colors.onAccent : colors.mutedStrong }]}>{description}</Text> : null}
+        {description ? <Text style={[styles.optionDescription, { color: colors.mutedStrong }]}>{description}</Text> : null}
       </View>
-      {selected ? <Ionicons name="checkmark-circle" size={22} color={colors.onAccent} /> : null}
+      <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? colors.accent : colors.borderStrong} />
     </PressableScale>
   );
 }
@@ -406,6 +436,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm
   },
+  optionSelected: {
+    borderWidth: 1.5
+  },
   optionLabel: {
     ...typography.h3
   },
@@ -447,6 +480,32 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 14
   },
+  headerStack: {
+    gap: spacing.xs,
+    marginBottom: spacing.lg
+  },
+  headerBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.xs
+  },
+  headerArtSmall: {
+    width: 40,
+    height: 30,
+    borderRadius: 9
+  },
+  headerIconSmall: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  barEyebrow: {
+    flex: 1,
+    marginBottom: 0
+  },
   headerText: {
     flex: 1
   },
@@ -485,7 +544,7 @@ const styles = StyleSheet.create({
     padding: spacing.md
   },
   chip: {
-    minHeight: 36,
+    minHeight: 44,
     borderRadius: radii.pill,
     borderWidth: 1,
     paddingHorizontal: 14,
@@ -493,6 +552,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6
+  },
+  chipStatic: {
+    minHeight: 32
   },
   chipText: {
     ...typography.caption,

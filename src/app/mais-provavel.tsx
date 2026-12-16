@@ -1,3 +1,4 @@
+import { NotEnoughPlayers } from '../components/game';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -36,8 +37,7 @@ export default function MostLikelyScreen() {
   if (players.length < MOST_LIKELY_MIN_PLAYERS) {
     return (
       <GameScreen center>
-        <EmptyState title="Faltam jogadores" description={`Quem é Mais Provável precisa de pelo menos ${MOST_LIKELY_MIN_PLAYERS} pessoas.`} icon="people-outline" />
-        <AppButton label="Voltar" icon="arrow-back-outline" variant="secondary" onPress={() => router.back()} />
+        <NotEnoughPlayers gameName="Quem é Mais Provável?" gameId="mais-provavel" minPlayers={MOST_LIKELY_MIN_PLAYERS} />
       </GameScreen>
     );
   }

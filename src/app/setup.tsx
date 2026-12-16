@@ -13,11 +13,12 @@ import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 /** Shared setup for every game whose registry entry has setupRoute '/setup'. */
 export default function SetupScreen() {
   const theme = useAppTheme();
-  const { modeId } = useLocalSearchParams();
+  const { modeId, addPlayers } = useLocalSearchParams();
   const game = useMemo(() => getGameById(modeId), [modeId]);
   const { players, setPlayers } = usePlayerRoster();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(addPlayers === '1');
   const [error, setError] = useState('');
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   function start() {
     const problem = validateGamePlayers(game, players);
@@ -54,21 +55,6 @@ export default function SetupScreen() {
       </View>
 
       <Card style={styles.section}>
-        <AppText variant="subtitle">Como funciona?</AppText>
-        {game.rules.map((rule, index) => (
-          <View key={index} style={styles.ruleRow}>
-            <View style={[styles.ruleNumber, { backgroundColor: theme.colors.accentSoft }]}>
-              <AppText variant="caption" tone="accent" style={styles.ruleNumberText}>
-                {index + 1}
-              </AppText>
-            </View>
-            <AppText style={styles.flex}>{rule}</AppText>
-          </View>
-        ))}
-        <Chip label={limits} icon="people-outline" />
-      </Card>
-
-      <Card style={styles.section}>
         <View style={styles.rowBetween}>
           <AppText variant="subtitle">Jogadores</AppText>
           {players.length > 0 ? <Chip label={String(players.length)} selected /> : null}
@@ -82,12 +68,41 @@ export default function SetupScreen() {
         />
       </Card>
 
+      <Card style={styles.section}>
+        <Pressable
+          onPress={() => setRulesOpen((open) => !open)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: rulesOpen }}
+          accessibilityLabel="Como joga?"
+          style={styles.rulesToggle}
+        >
+          <Ionicons name="book-outline" size={20} color={theme.colors.accentText} />
+          <AppText variant="subtitle" style={styles.flex}>
+            Como joga?
+          </AppText>
+          <AppText variant="caption">{limits}</AppText>
+          <Ionicons name={rulesOpen ? 'chevron-up' : 'chevron-down'} size={20} color={theme.colors.mutedStrong} />
+        </Pressable>
+        {rulesOpen
+          ? game.rules.map((rule, index) => (
+              <View key={index} style={styles.ruleRow}>
+                <View style={[styles.ruleNumber, { backgroundColor: theme.colors.accentSoft }]}>
+                  <AppText variant="caption" tone="accent" style={styles.ruleNumberText}>
+                    {index + 1}
+                  </AppText>
+                </View>
+                <AppText style={styles.flex}>{rule}</AppText>
+              </View>
+            ))
+          : null}
+      </Card>
+
       {error ? (
         <AppText tone="danger" align="center" style={styles.error}>
           {error}
         </AppText>
       ) : null}
-      <AppButton label="Começar" icon="play-outline" onPress={start} />
+      <AppButton label="Continuar" icon="arrow-forward-outline" onPress={start} />
       <PlayerSheet
         visible={sheetOpen}
         players={players}
@@ -112,6 +127,7 @@ const styles = StyleSheet.create({
   intro: { gap: 6 },
   ruleNumber: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   ruleNumberText: { fontFamily: fonts.display },
+  rulesToggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   error: { fontFamily: fonts.bold }
 });

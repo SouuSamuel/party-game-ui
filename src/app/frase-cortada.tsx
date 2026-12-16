@@ -1,3 +1,4 @@
+import { NotEnoughPlayers } from '../components/game';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -86,8 +87,7 @@ export default function FraseCortadaGame() {
   if (players.length < 3) {
     return (
       <GameScreen center>
-        <EmptyState title="Jogadores insuficientes" description="Frase Cortada precisa de pelo menos 3 jogadores." icon="people-outline" />
-        <AppButton label="Voltar" icon="arrow-back-outline" onPress={() => router.back()} />
+        <NotEnoughPlayers gameName="Frase Cortada" gameId="frase" minPlayers={3} />
       </GameScreen>
     );
   }

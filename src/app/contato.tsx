@@ -1,3 +1,4 @@
+import { NotEnoughPlayers } from '../components/game';
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -55,8 +56,7 @@ export default function ContatoGame() {
   if (players.length < 3) {
     return (
       <GameScreen center>
-        <EmptyState title="Jogadores insuficientes" description="Contato precisa de pelo menos 3 jogadores." icon="people-outline" />
-        <AppButton label="Voltar" icon="arrow-back-outline" onPress={() => router.back()} />
+        <NotEnoughPlayers gameName="Contato" gameId="contato" minPlayers={3} />
       </GameScreen>
     );
   }
