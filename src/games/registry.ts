@@ -221,7 +221,7 @@ export const gameRegistry: GameDefinition[] = [
     id: 'desafios',
     name: 'Desafios',
     shortName: 'Desafios',
-    description: 'Quiz em grupo por categoria: verdadeiro ou falso, qual não combina, frases famosas, respostas sem perguntas e quem falta.',
+    description: 'Quiz em grupo por categoria: verdadeiro ou falso, qual não combina, frases famosas e quem falta.',
     icon: 'trophy-outline',
     emoji: '',
     color: '#0D9488',

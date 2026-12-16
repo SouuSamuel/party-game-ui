@@ -4,6 +4,14 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Modo online mais firme',
+    items: [
+      'Contato online voltou a funcionar e agora dá para sortear uma nova palavra depois de mostrar a resposta.',
+      'Adivinhe a Nota online voltou a começar normalmente.',
+      'Na Mímica e na Frase Cortada online o cronômetro anda no tempo certo e os toques em Acertou não se perdem mais.'
+    ]
+  },
+  {
     title: 'App mais fácil de usar',
     items: [
       'No Início, escolha "Quantos vocês são?" e veja só os jogos que servem para o grupo.',

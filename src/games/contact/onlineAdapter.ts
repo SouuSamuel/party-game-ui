@@ -52,7 +52,7 @@ export const onlineContactAdapter: OnlineGameAdapter<ContactPublicState, Contact
   },
   applyAction(state, action, actor, context): OnlineGameApplyResult<ContactPublicState, ContactPrivateState> {
     const current = state.publicState;
-    if (duplicateAction(state, action.id) || current.stage === 'finished') return { ok: false, code: 'invalid-action', message: 'Ação duplicada ou jogo encerrado.' };
+    if (duplicateAction(state, action.id) || (current.stage === 'finished' && action.type !== 'NEW_WORD')) return { ok: false, code: 'invalid-action', message: 'Ação duplicada ou jogo encerrado.' };
     const isHost = actor.uid === context.hostUid;
     const isMaster = actor.uid === current.masterUid;
     if (action.type === 'CHOOSE_MASTER') {
@@ -74,7 +74,7 @@ export const onlineContactAdapter: OnlineGameAdapter<ContactPublicState, Contact
       return { ok: true, nextState: rememberAction(state, action.id, { ...current, revealedLetters, maskedWord: mask(secretWord, revealedLetters) }, 'playing') };
     }
     if (action.type === 'SHOW_ANSWER') {
-      return { ok: true, nextState: rememberAction(state, action.id, { ...current, revealedLetters: secretWord.length, maskedWord: mask(secretWord, secretWord.length), answer: secretWord, stage: 'finished' }, 'finished') };
+      return { ok: true, nextState: rememberAction(state, action.id, { ...current, revealedLetters: secretWord.length, maskedWord: mask(secretWord, secretWord.length), answer: secretWord, stage: 'finished' }, 'playing') };
     }
     if (action.type === 'NEW_WORD') {
       const nextWord = randomWord();
@@ -86,7 +86,8 @@ export const onlineContactAdapter: OnlineGameAdapter<ContactPublicState, Contact
   getStateForPlayer(state, privateState) {
     return { ...state.publicState, privateState };
   },
-  isGameFinished(state) {
-    return state.phase === 'finished' || state.publicState.stage === 'finished';
+  // Showing the answer ends a word, not the match: the master or host can draw a new word.
+  isGameFinished() {
+    return false;
   },
 };

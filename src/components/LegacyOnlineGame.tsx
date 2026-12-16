@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -32,6 +32,7 @@ type CharadesState = {
   activeParticipantIndex: number;
   currentRound: number;
   timeLeft: number;
+  endsAt?: number;
   turnItems: Array<{ term: string; points: number; result: 'correct' | 'skipped' }>;
   turnScore: number;
   winnerUids: string[];
@@ -68,6 +69,7 @@ type PhraseState = {
   clockOwnerUid?: string;
   timeLimit: number;
   timeLeft: number;
+  endsAt?: number;
   score: number;
   correctWords: string[];
 };
@@ -80,6 +82,25 @@ function asRecord(value: unknown) {
 
 function playerName(snapshot: OnlineRoomSnapshot | undefined, uid: string) {
   return snapshot?.participants.find((participant) => participant.uid === uid)?.name ?? 'Jogador';
+}
+
+/** The running timer of Mímica or Frase Cortada, if any, and whether this phone owns it. */
+function timedTurn(snapshot: OnlineRoomSnapshot | undefined, uid: string) {
+  const gameState = snapshot?.room.gameState;
+  const none = { running: false, ownsClock: false, endsAt: undefined as number | undefined, timeLeft: 0 };
+  if (!gameState || !uid) return none;
+  const currentGameId = normalizeGameId(String(gameState.gameId));
+  if (currentGameId === 'mimica') {
+    const state = gameState.publicState as CharadesState;
+    const running = state.stage === 'ACTIVE_ROUND';
+    return { running, ownsClock: state.participants[state.activeParticipantIndex]?.uid === uid, endsAt: running ? state.endsAt : undefined, timeLeft: state.timeLeft };
+  }
+  if (currentGameId === 'frase') {
+    const state = gameState.publicState as PhraseState;
+    const running = state.stage === 'playing';
+    return { running, ownsClock: state.clockOwnerUid === uid, endsAt: running ? state.endsAt : undefined, timeLeft: state.timeLeft };
+  }
+  return none;
 }
 
 /** Online mode of the 5 original games (Mímica, Contato, Adivinhe a Nota, Impostor, Frase Cortada). */
@@ -123,28 +144,28 @@ export function LegacyOnlineGame() {
     setBusy(false);
   }
 
+  // Timed games count down from `endsAt` on every phone. Only the phone that owns the clock tells
+  // the room when time is up, so taps never collide with a per-second timer write.
+  const timed = timedTurn(snapshot, uid);
+  const [now, setNow] = useState(() => Date.now());
+  const expiredSentRef = useRef<{ endsAt: number; at: number } | undefined>(undefined);
   useEffect(() => {
-    if (!uid || !snapshot?.room.gameState || busy) return undefined;
-    const currentGameId = normalizeGameId(String(snapshot.room.gameState.gameId));
-    if (currentGameId === 'mimica') {
-      const state = snapshot.room.gameState.publicState as CharadesState;
-      const activeUid = state.participants[state.activeParticipantIndex]?.uid;
-      if (state.stage !== 'ACTIVE_ROUND' || activeUid !== uid || state.timeLeft <= 0) return undefined;
-      const timer = setInterval(() => {
-        void send('TICK');
-      }, 1000);
-      return () => clearInterval(timer);
-    }
-    if (currentGameId === 'frase') {
-      const state = snapshot.room.gameState.publicState as PhraseState;
-      if (state.stage !== 'playing' || state.clockOwnerUid !== uid || state.timeLeft <= 0) return undefined;
-      const timer = setInterval(() => {
-        void send('TICK');
-      }, 1000);
-      return () => clearInterval(timer);
-    }
-    return undefined;
-  }, [busy, snapshot?.room.gameState, uid]);
+    if (!timed.running) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [timed.running]);
+  const secondsLeft = timed.endsAt ? Math.max(0, Math.ceil((timed.endsAt - now) / 1000)) : timed.timeLeft;
+
+  useEffect(() => {
+    if (!timed.running || !timed.ownsClock || !timed.endsAt || secondsLeft > 0 || busy) return;
+    const last = expiredSentRef.current;
+    // Retry every 2 s in case the first message did not go through.
+    if (last && last.endsAt === timed.endsAt && now - last.at < 2000) return;
+    expiredSentRef.current = { endsAt: timed.endsAt, at: now };
+    void send('TICK', { expired: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, now, secondsLeft, timed.endsAt, timed.ownsClock, timed.running]);
 
   if (!snapshot || !snapshot.room.gameState) {
     return (
@@ -246,7 +267,7 @@ export function LegacyOnlineGame() {
         <Card style={styles.center}>
           <Text style={[styles.caption, { color: theme.colors.muted }]}>Vez de</Text>
           <Text style={[styles.bigTitle, { color: theme.colors.text }]}>{active?.name}</Text>
-          {state.stage === 'ACTIVE_ROUND' ? <TimerBadge seconds={state.timeLeft} urgent={state.timeLeft <= 10} /> : null}
+          {state.stage === 'ACTIVE_ROUND' ? <TimerBadge seconds={secondsLeft} urgent={secondsLeft <= 10} /> : null}
         </Card>
         {state.stage === 'ROUND_READY' && isActive ? <AppButton label="Comecar turno" icon="timer-outline" disabled={busy} onPress={() => send('START_TURN')} /> : null}
         {state.stage === 'ACTIVE_ROUND' && isActive ? (
@@ -325,7 +346,7 @@ export function LegacyOnlineGame() {
             {(isMaster || isHost) ? <><AppButton label="Revelar proxima letra" icon="add-outline" disabled={busy} onPress={() => send('REVEAL_NEXT')} /><AppButton label="Mostrar resposta" icon="eye-outline" variant="secondary" disabled={busy} onPress={() => send('SHOW_ANSWER')} /><AppButton label="Nova palavra" icon="refresh-outline" variant="secondary" disabled={busy} onPress={() => send('NEW_WORD')} /></> : null}
           </Card>
         ) : null}
-        {state.stage === 'finished' ? <Card style={styles.center}><Text style={[styles.bigTitle, { color: theme.colors.text }]}>{state.answer}</Text></Card> : null}
+        {state.stage === 'finished' ? <Card style={styles.center}><Text style={[styles.bigTitle, { color: theme.colors.text }]}>{state.answer}</Text>{(isMaster || isHost) ? <AppButton label="Nova palavra" icon="refresh-outline" disabled={busy} onPress={() => send('NEW_WORD')} /> : null}</Card> : null}
       </>
     ));
   }
@@ -346,7 +367,7 @@ export function LegacyOnlineGame() {
         {state.stage === 'playing' ? (
           <>
             <Card style={styles.center}>
-              <TimerBadge seconds={state.timeLeft} urgent={state.timeLeft <= 10} />
+              <TimerBadge seconds={secondsLeft} urgent={secondsLeft <= 10} />
               <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Adivinhador: {playerName(snapshot, state.guesserUid ?? '')}</Text>
               {isGuesser ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Aguarde as dicas dos outros jogadores.</Text> : <><Text style={[styles.caption, { color: theme.colors.muted }]}>{mine?.currentWord?.category}</Text><Text style={[styles.secret, { color: theme.colors.text }]}>{mine?.currentWord?.word}</Text></>}
             </Card>

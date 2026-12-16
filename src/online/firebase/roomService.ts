@@ -61,6 +61,33 @@ function toMillis(value: { toMillis: () => number } | undefined) {
   return value?.toMillis() ?? Date.now();
 }
 
+/**
+ * Game states of the older 5 online games are stored as JSON text. Firestore refuses `undefined`
+ * values and nested arrays (e.g. Adivinhe a Nota's pairs), which those states use.
+ * Reading also accepts states written before as plain maps.
+ */
+function packState(value: unknown) {
+  return JSON.stringify(value ?? null);
+}
+
+function unpackState(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function packGameState(gameState: OnlineGameEnvelope) {
+  return { ...gameState, publicState: packState(gameState.publicState) };
+}
+
+function unpackGameState(gameState: OnlineGameEnvelope | null | undefined): OnlineGameEnvelope | undefined {
+  if (!gameState) return undefined;
+  return { ...gameState, publicState: unpackState(gameState.publicState) };
+}
+
 function mapRoom(id: string, data: FirestoreRoom): OnlineRoom {
   return {
     id,
@@ -72,7 +99,7 @@ function mapRoom(id: string, data: FirestoreRoom): OnlineRoom {
     createdAt: toMillis(data.createdAt),
     updatedAt: toMillis(data.updatedAt),
     endedAt: data.endedAt ? toMillis(data.endedAt) : undefined,
-    gameState: data.gameState ?? undefined,
+    gameState: unpackGameState(data.gameState),
     gameConfig: data.gameConfig,
     match: data.match ?? undefined,
   };
@@ -96,7 +123,7 @@ async function getRoomParticipants(db: Firestore, roomId: string) {
 
 async function getPrivateStateByPlayer(db: Firestore, roomId: string) {
   const snapshot = await getDocs(collection(db, 'rooms', roomId, 'privateStates'));
-  return Object.fromEntries(snapshot.docs.map((privateDoc) => [privateDoc.id, privateDoc.data().state as unknown]));
+  return Object.fromEntries(snapshot.docs.map((privateDoc) => [privateDoc.id, unpackState(privateDoc.data().state)]));
 }
 
 async function createUniqueCode(db: Firestore) {
@@ -285,13 +312,13 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       transaction.update(roomRef, {
         status: 'playing',
         selectedGameId: normalizedGameId,
-        gameState,
+        gameState: packGameState(gameState),
         gameConfig: config ?? null,
         match: null,
         updatedAt: serverTimestamp(),
       });
       Object.entries(initial.privateStateByPlayer ?? {}).forEach(([uid, state]) => {
-        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state, updatedAt: serverTimestamp() });
+        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state: packState(state), updatedAt: serverTimestamp() });
       });
       return { ok: true as const };
     });
@@ -328,12 +355,12 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       if (!result.ok) return result;
       const finished = adapter.isGameFinished(result.nextState);
       transaction.update(roomRef, {
-        gameState: result.nextState,
+        gameState: packGameState(result.nextState),
         status: finished ? 'finished' : 'playing',
         updatedAt: serverTimestamp(),
       });
       Object.entries(result.privateStateByPlayer ?? {}).forEach(([uid, state]) => {
-        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state, updatedAt: serverTimestamp() });
+        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state: packState(state), updatedAt: serverTimestamp() });
       });
       transaction.set(actionRef, { uid: action.uid, type: action.type, sequence: result.nextState.sequence, createdAt: serverTimestamp() });
       return { ok: true as const };
@@ -367,7 +394,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
 
   function watchPrivateState(roomId: string, uid: string, callback: (state?: unknown) => void) {
     return onSnapshot(doc(db, 'rooms', roomId, 'privateStates', uid), (privateSnapshot) => {
-      callback(privateSnapshot.exists() ? privateSnapshot.data().state : undefined);
+      callback(privateSnapshot.exists() ? unpackState(privateSnapshot.data().state) : undefined);
     });
   }
 

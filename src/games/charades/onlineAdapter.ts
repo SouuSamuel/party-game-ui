@@ -19,6 +19,8 @@ type CharadesOnlinePublicState = {
   activeParticipantIndex: number;
   currentRound: number;
   timeLeft: number;
+  /** When the running turn ends (clock of the phone that started it). Phones count down from it. */
+  endsAt?: number;
   turnDuration: number;
   maxRounds: number;
   targetScore: number;
@@ -35,7 +37,7 @@ type CharadesOnlinePrivateState = {
   currentTerm?: CharadesTerm;
 };
 
-type CharadesOnlineAction = OnlineGameAction<'START_TURN' | 'TICK' | 'CORRECT' | 'SKIP' | 'END_TURN' | 'NEXT_TURN'>;
+type CharadesOnlineAction = OnlineGameAction<'START_TURN' | 'TICK' | 'CORRECT' | 'SKIP' | 'END_TURN' | 'NEXT_TURN', { expired?: boolean }>;
 
 function shuffle<T>(items: T[]) {
   const result = [...items];
@@ -116,11 +118,12 @@ export const onlineCharadesAdapter: OnlineGameAdapter<CharadesOnlinePublicState,
 
     if (action.type === 'START_TURN') {
       if (!actorIsActive || current.stage !== 'ROUND_READY') return { ok: false, code: 'invalid-action', message: 'Apenas quem está na vez pode começar.' };
-      return { ok: true, nextState: rememberAction(state, action.id, { ...current, stage: 'ACTIVE_ROUND', timeLeft: current.turnDuration }, 'playing') };
+      return { ok: true, nextState: rememberAction(state, action.id, { ...current, stage: 'ACTIVE_ROUND', timeLeft: current.turnDuration, endsAt: Date.now() + current.turnDuration * 1000 }, 'playing') };
     }
     if (action.type === 'TICK') {
       if (!actorIsActive || current.stage !== 'ACTIVE_ROUND') return { ok: false, code: 'invalid-action', message: 'Cronômetro fora da vez.' };
-      const nextTime = Math.max(0, current.timeLeft - 1);
+      // `expired`: the turn's time is up (sent once by the active phone). Without it, one second passes.
+      const nextTime = action.payload?.expired ? 0 : Math.max(0, current.timeLeft - 1);
       const nextPublic = nextTime === 0 ? completeTurn({ ...current, timeLeft: 0 }) : { ...current, timeLeft: nextTime };
       return { ok: true, nextState: rememberAction(state, action.id, nextPublic, nextPublic.stage === 'GAME_OVER' ? 'finished' : 'playing') };
     }

@@ -12,6 +12,8 @@ type PhraseCutPublicState = {
   clockOwnerUid?: string;
   timeLimit: number;
   timeLeft: number;
+  /** When the round ends (clock of the phone that started it). Phones count down from it. */
+  endsAt?: number;
   score: number;
   correctWords: string[];
   skipped?: number;
@@ -19,7 +21,7 @@ type PhraseCutPublicState = {
 
 type PhraseCutPrivateState = { currentWord?: PhraseWord };
 
-type PhraseCutAction = OnlineGameAction<'SET_GUESSER' | 'SET_TIME' | 'START' | 'TICK' | 'CORRECT' | 'SKIP' | 'FINISH', { guesserUid?: string; timeLimit?: number }>;
+type PhraseCutAction = OnlineGameAction<'SET_GUESSER' | 'SET_TIME' | 'START' | 'TICK' | 'CORRECT' | 'SKIP' | 'FINISH', { guesserUid?: string; timeLimit?: number; expired?: boolean }>;
 
 function activePlayers(players: RoomPlayer[]) {
   return players.filter((player) => player.status !== 'left');
@@ -76,12 +78,12 @@ export const onlinePhraseCutAdapter: OnlineGameAdapter<PhraseCutPublicState, Phr
     if (action.type === 'START') {
       if (!isHost || current.stage !== 'setup' || !current.guesserUid) return { ok: false, code: 'invalid-state', message: 'Escolha quem vai adivinhar antes de começar.' };
       const word = nextWord();
-      const publicState = { ...current, stage: 'playing' as const, clockOwnerUid: current.players.find((player) => player.uid !== current.guesserUid)?.uid, timeLeft: current.timeLimit, score: 0, skipped: 0, correctWords: [] };
+      const publicState = { ...current, stage: 'playing' as const, clockOwnerUid: current.players.find((player) => player.uid !== current.guesserUid)?.uid, timeLeft: current.timeLimit, endsAt: Date.now() + current.timeLimit * 1000, score: 0, skipped: 0, correctWords: [] };
       return { ok: true, nextState: rememberAction(state, action.id, publicState, 'playing'), privateStateByPlayer: privateForClueGivers(current.players, current.guesserUid, word) };
     }
     if (action.type === 'TICK') {
       if (current.stage !== 'playing' || actor.uid !== current.clockOwnerUid) return { ok: false, code: 'invalid-action', message: 'Cronômetro fora de jogo.' };
-      const timeLeft = Math.max(0, current.timeLeft - 1);
+      const timeLeft = action.payload?.expired ? 0 : Math.max(0, current.timeLeft - 1);
       const publicState = timeLeft === 0 ? { ...current, timeLeft, stage: 'finished' as const } : { ...current, timeLeft };
       return { ok: true, nextState: rememberAction(state, action.id, publicState, timeLeft === 0 ? 'finished' : 'playing') };
     }
