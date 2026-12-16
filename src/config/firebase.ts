@@ -1,5 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, signInAnonymously, type Auth, type User } from 'firebase/auth';
+import * as firebaseAuth from 'firebase/auth';
+import { connectAuthEmulator, getAuth, signInAnonymously, type Auth, type Persistence, type User } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
 
 export type FirebaseClient = {
@@ -29,6 +31,23 @@ export function isFirebaseConfigured() {
   return Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
 }
 
+type ReactNativeAuth = { getReactNativePersistence?: (storage: typeof AsyncStorage) => Persistence };
+
+/**
+ * On phones, keep the anonymous sign-in between app launches (otherwise every launch creates a new
+ * anonymous user). Only the React Native build of Firebase Auth has getReactNativePersistence;
+ * the web build falls back to getAuth, which already remembers the user.
+ */
+function createAuth(app: FirebaseApp): Auth {
+  const getReactNativePersistence = (firebaseAuth as unknown as ReactNativeAuth).getReactNativePersistence;
+  if (typeof getReactNativePersistence !== 'function') return getAuth(app);
+  try {
+    return firebaseAuth.initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+  } catch {
+    return getAuth(app);
+  }
+}
+
 export function getFirebaseClient(): FirebaseClient {
   if (!isFirebaseConfigured()) {
     throw new Error('Firebase não configurado. Defina as variáveis EXPO_PUBLIC_FIREBASE_* no ambiente EAS/local.');
@@ -37,7 +56,7 @@ export function getFirebaseClient(): FirebaseClient {
   const config = readFirebaseConfig();
   const fresh = getApps().length === 0;
   const app = fresh ? initializeApp(config) : getApps()[0];
-  const auth = getAuth(app);
+  const auth = fresh ? createAuth(app) : getAuth(app);
   const db = getFirestore(app);
   // Development only: EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=127.0.0.1 points the app at the local Firebase emulators.
   const emulatorHost = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { SkeletonRows } from './motion';
 import { Audio } from 'expo-av';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton, TextField } from './ui';
@@ -159,6 +159,12 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
           {state.gained === 0 && state.chosen ? <AppText variant="caption" align="center">{`Resposta dada: ${state.chosen}`}</AppText> : null}
         </HighlightCard>
         <AppButton label="Ouvir de novo" icon="play-outline" variant="secondary" onPress={() => void snippet.play(round.track, round.startMs)} />
+        <AppButton
+          label="Ouvir completa no Deezer"
+          icon="open-outline"
+          variant="ghost"
+          onPress={() => void Linking.openURL(`https://www.deezer.com/track/${encodeURIComponent(round.track.id)}`).catch(() => undefined)}
+        />
         <Scoreboard rows={soundRanking(state)} gained={state.gained > 0 ? { [player]: state.gained } : {}} />
         <AppButton
           label={isLast ? 'Ver resultado final' : 'Próxima música'}
@@ -188,6 +194,9 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
             {snippet.error}
           </AppText>
         ) : null}
+        <AppText variant="caption" align="center">
+          Trechos fornecidos pelo Deezer
+        </AppText>
         <AppButton
           label={state.listens === 0 ? 'Tocar trecho' : state.listens < MAX_LISTENS ? `Ouvir de novo (passa a valer ${listenPoints(state.listens + 1)})` : 'Sem mais repetições'}
           icon={snippet.playing ? 'pause-outline' : 'play-outline'}

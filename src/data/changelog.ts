@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Mais privacidade e segurança',
+    items: [
+      'Em Ajustes: Política de Privacidade, Termos de Uso, Licenças e um botão para apagar os dados salvos no aparelho.',
+      'Salas online agora são apagadas sozinhas cerca de 1 dia depois de usadas, e ninguém consegue listar as salas dos outros.',
+      'O Adivinhe a Música mostra que os trechos vêm do Deezer e tem um atalho para ouvir a música completa.',
+      'O modo online lembra você entre uma abertura e outra do app.'
+    ]
+  },
+  {
     title: 'Modo online mais firme',
     items: [
       'Contato online voltou a funcionar e agora dá para sortear uma nova palavra depois de mostrar a resposta.',

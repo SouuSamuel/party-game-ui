@@ -8,6 +8,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
   type Firestore,
@@ -56,6 +57,13 @@ export type OnlineRoomService = {
   /** Takes over as host when the host has been gone for a while. */
   claimHostIfNeeded: (roomId: string) => Promise<boolean>;
 };
+
+/** Rooms are temporary: every document expires a day after its last write, and a Firestore TTL policy deletes it. */
+export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function roomExpiry(now = Date.now()) {
+  return Timestamp.fromMillis(now + ROOM_TTL_MS);
+}
 
 function toMillis(value: { toMillis: () => number } | undefined) {
   return value?.toMillis() ?? Date.now();
@@ -155,11 +163,13 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
         maxParticipants: DEFAULT_MAX_ONLINE_PARTICIPANTS,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       });
       transaction.set(codeRef, {
         roomId: roomRef.id,
         status: 'waiting',
         createdAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       });
       transaction.set(doc(db, 'rooms', roomRef.id, 'participants', identity.uid), {
         name: cleanName,
@@ -167,6 +177,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
         status: 'online',
         joinedAt: serverTimestamp(),
         lastSeenAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       });
     });
 
@@ -200,8 +211,10 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
           name: cleanName,
           isHost: existingParticipant?.isHost ?? false,
           status: 'online',
-          joinedAt: existingParticipant ? existingParticipant.joinedAt : serverTimestamp(),
+          // Rejoining keeps the original joinedAt (rules don't let it change).
+          ...(existingParticipant ? {} : { joinedAt: serverTimestamp() }),
           lastSeenAt: serverTimestamp(),
+          expiresAt: roomExpiry(),
         },
         { merge: true }
       );
@@ -230,6 +243,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
         name: cleanPlayerName(playerName),
         status: 'online',
         lastSeenAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       },
       { merge: true }
     );
@@ -245,12 +259,12 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       const participants = await getRoomParticipants(db, roomId);
       const nextHostUid = room.hostUid === identity.uid ? chooseNextHost(participants, identity.uid) : room.hostUid;
-      transaction.set(doc(db, 'rooms', roomId, 'participants', identity.uid), { status: 'left', isHost: false, lastSeenAt: serverTimestamp() }, { merge: true });
+      transaction.set(doc(db, 'rooms', roomId, 'participants', identity.uid), { status: 'left', isHost: false, lastSeenAt: serverTimestamp(), expiresAt: roomExpiry() }, { merge: true });
       if (!nextHostUid) {
-        transaction.update(roomRef, { status: 'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        transaction.update(roomRef, { status: 'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       } else if (nextHostUid !== room.hostUid) {
-        transaction.update(roomRef, { hostUid: nextHostUid, updatedAt: serverTimestamp() });
-        transaction.set(doc(db, 'rooms', roomId, 'participants', nextHostUid), { isHost: true, lastSeenAt: serverTimestamp() }, { merge: true });
+        transaction.update(roomRef, { hostUid: nextHostUid, updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
+        transaction.set(doc(db, 'rooms', roomId, 'participants', nextHostUid), { isHost: true, lastSeenAt: serverTimestamp(), expiresAt: roomExpiry() }, { merge: true });
       }
     });
     await clearLastOnlineSession();
@@ -264,8 +278,8 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       if (!roomSnapshot.exists()) return { ok: false as const, code: 'not-found' as const, message: 'Sala nao encontrada.' };
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       if (room.hostUid !== identity.uid) return { ok: false as const, code: 'not-host' as const, message: 'Somente o anfitriao pode encerrar.' };
-      transaction.update(roomRef, { status: 'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp() });
-      transaction.set(doc(db, 'roomCodes', room.code), { status: 'ended', updatedAt: serverTimestamp() }, { merge: true });
+      transaction.update(roomRef, { status: 'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
+      transaction.set(doc(db, 'roomCodes', room.code), { status: 'ended', updatedAt: serverTimestamp(), expiresAt: roomExpiry() }, { merge: true });
       return { ok: true as const };
     });
   }
@@ -279,7 +293,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       if (room.hostUid !== identity.uid) return { ok: false as const, code: 'not-host' as const, message: 'Somente o anfitriao escolhe o jogo.' };
       if (room.status !== 'waiting' && room.status !== 'lobby' && room.status !== 'configuring') return { ok: false as const, code: 'already-started' as const, message: 'A partida ja comecou.' };
-      transaction.update(roomRef, { selectedGameId: normalizeGameId(gameId), status: 'lobby', updatedAt: serverTimestamp() });
+      transaction.update(roomRef, { selectedGameId: normalizeGameId(gameId), status: 'lobby', updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       return { ok: true as const };
     });
   }
@@ -316,9 +330,10 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
         gameConfig: config ?? null,
         match: null,
         updatedAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       });
       Object.entries(initial.privateStateByPlayer ?? {}).forEach(([uid, state]) => {
-        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state: packState(state), updatedAt: serverTimestamp() });
+        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state: packState(state), updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       });
       return { ok: true as const };
     });
@@ -358,11 +373,12 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
         gameState: packGameState(result.nextState),
         status: finished ? 'finished' : 'playing',
         updatedAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       });
       Object.entries(result.privateStateByPlayer ?? {}).forEach(([uid, state]) => {
-        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state: packState(state), updatedAt: serverTimestamp() });
+        transaction.set(doc(db, 'rooms', roomId, 'privateStates', uid), { state: packState(state), updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       });
-      transaction.set(actionRef, { uid: action.uid, type: action.type, sequence: result.nextState.sequence, createdAt: serverTimestamp() });
+      transaction.set(actionRef, { uid: action.uid, type: action.type, sequence: result.nextState.sequence, createdAt: serverTimestamp(), expiresAt: roomExpiry() });
       return { ok: true as const };
     });
   }
@@ -403,6 +419,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     await updateDoc(doc(db, 'rooms', roomId, 'participants', identity.uid), {
       status: 'online',
       lastSeenAt: serverTimestamp(),
+      expiresAt: roomExpiry(),
     });
   }
 
@@ -411,6 +428,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     await updateDoc(doc(db, 'rooms', roomId, 'participants', identity.uid), {
       status: 'offline',
       lastSeenAt: serverTimestamp(),
+      expiresAt: roomExpiry(),
     });
   }
 
@@ -433,6 +451,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
         gameState: null,
         gameConfig: null,
         updatedAt: serverTimestamp(),
+        expiresAt: roomExpiry(),
       });
       return { ok: true as const };
     });
@@ -451,7 +470,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       if (result.status !== 'committed') {
         return result.status === 'stale' ? { ok: false as const, code: 'stale' as const, message: 'Outra pessoa foi mais rapida.' } : { ok: true as const };
       }
-      transaction.update(roomRef, { match: result.match, updatedAt: serverTimestamp() });
+      transaction.update(roomRef, { match: result.match, updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       return { ok: true as const };
     });
   }
@@ -465,7 +484,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       if (room.hostUid !== identity.uid) return { ok: false as const, code: 'not-host' as const, message: 'Somente o anfitriao pode encerrar a partida.' };
       if (room.status === 'ended') return { ok: false as const, code: 'ended' as const, message: 'Esta sala ja foi encerrada.' };
-      transaction.update(roomRef, { status: 'lobby', match: null, gameState: null, gameConfig: null, updatedAt: serverTimestamp() });
+      transaction.update(roomRef, { status: 'lobby', match: null, gameState: null, gameConfig: null, updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       return { ok: true as const };
     });
   }
@@ -480,8 +499,8 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       if (room.status === 'ended' || room.hostUid === identity.uid) return false;
       if (nextHostCandidate(participants, room.hostUid, Date.now()) !== identity.uid) return false;
-      transaction.update(roomRef, { hostUid: identity.uid, updatedAt: serverTimestamp() });
-      transaction.set(doc(db, 'rooms', roomId, 'participants', identity.uid), { isHost: true, lastSeenAt: serverTimestamp() }, { merge: true });
+      transaction.update(roomRef, { hostUid: identity.uid, updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
+      transaction.set(doc(db, 'rooms', roomId, 'participants', identity.uid), { isHost: true, lastSeenAt: serverTimestamp(), expiresAt: roomExpiry() }, { merge: true });
       return true;
     });
   }

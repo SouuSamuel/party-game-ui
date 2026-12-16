@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { getSoundEnabled, getSoundVolume, playSoundEffect, setSoundEnabled, setSoundVolume } from '../utils/audio';
 import { soundVolumes, volumeLabels, type SoundVolume } from '../utils/soundCues';
-import { AppHeader, AppScreen, Card } from '../components/ui';
+import { AppButton, AppHeader, AppScreen, Card } from '../components/ui';
 import { fonts, spacing, themeNames, themes, typography, useThemeController } from '../styles/theme';
 import { BrandMark } from '../components/brand';
 import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
@@ -19,6 +20,7 @@ export default function SettingsScreen() {
   const [volume, setVolume] = useState<SoundVolume>('medium');
   const update = currentUpdate();
   const appVersion = Constants.expoConfig?.version ?? '';
+  const [wipe, setWipe] = useState<'idle' | 'confirm' | 'done'>('idle');
 
   useEffect(() => {
     void getSoundEnabled().then(setSoundsEnabled);
@@ -38,6 +40,18 @@ export default function SettingsScreen() {
     await setSoundVolume(next);
     void playSoundEffect('correct');
   }
+
+  /** Deletes everything the app saved on this phone (names, playlists, preferences, last room, online sign-in). */
+  async function wipeDeviceData() {
+    await AsyncStorage.clear().catch(() => undefined);
+    setWipe('done');
+  }
+
+  const legalLinks = [
+    { route: '/privacidade', icon: 'shield-checkmark-outline', title: 'Política de Privacidade', description: 'Quais dados o app usa e por quanto tempo.' },
+    { route: '/termos', icon: 'document-text-outline', title: 'Termos de Uso', description: 'As regras de uso, em poucas linhas.' },
+    { route: '/licencas', icon: 'ribbon-outline', title: 'Licenças', description: 'Bibliotecas, fontes e músicas do Deezer.' },
+  ] as const;
 
   return (
     <AppScreen variant="soft">
@@ -124,6 +138,45 @@ export default function SettingsScreen() {
             </Pressable>
           </Card>
 
+          <Card style={settingsStyles.listCard}>
+            {legalLinks.map((link) => (
+              <View key={link.route}>
+                <Pressable onPress={() => router.push(link.route)} accessibilityRole="button" accessibilityLabel={link.title} style={settingsStyles.linkRow}>
+                  <Ionicons name={link.icon} size={20} color={colors.accentText} />
+                  <View style={settingsStyles.flex}>
+                    <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>{link.title}</Text>
+                    <Text style={[settingsStyles.optionDescription, { color: colors.mutedStrong }]}>{link.description}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+                </Pressable>
+                <View style={[settingsStyles.divider, { backgroundColor: colors.border }]} />
+              </View>
+            ))}
+            <Pressable
+              onPress={() => setWipe((current) => (current === 'idle' ? 'confirm' : current))}
+              accessibilityRole="button"
+              accessibilityLabel="Apagar dados deste aparelho"
+              disabled={wipe === 'done'}
+              style={settingsStyles.linkRow}
+            >
+              <Ionicons name="trash-outline" size={20} color={colors.danger} />
+              <View style={settingsStyles.flex}>
+                <Text style={[settingsStyles.optionTitle, { color: colors.text }]}>Apagar dados deste aparelho</Text>
+                <Text style={[settingsStyles.optionDescription, { color: wipe === 'done' ? colors.success : colors.mutedStrong }]}>
+                  {wipe === 'done'
+                    ? 'Pronto, apagado. Feche e abra o app para começar do zero.'
+                    : 'Nomes salvos, playlists recentes, preferências e a última sala online.'}
+                </Text>
+              </View>
+            </Pressable>
+            {wipe === 'confirm' ? (
+              <View style={settingsStyles.confirmRow}>
+                <AppButton label="Cancelar" variant="secondary" style={settingsStyles.flex} onPress={() => setWipe('idle')} />
+                <AppButton label="Apagar" icon="trash-outline" variant="danger" style={settingsStyles.flex} onPress={() => void wipeDeviceData()} />
+              </View>
+            ) : null}
+          </Card>
+
           <View style={settingsStyles.about}>
             <BrandMark size={44} />
             <Text style={[settingsStyles.sectionTitle, { color: colors.text }]}>GroupGames {appVersion}</Text>
@@ -146,6 +199,7 @@ const settingsStyles = StyleSheet.create({
   listCard: { paddingVertical: spacing.xs },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 64 },
   divider: { height: 1, marginLeft: 32 },
+  confirmRow: { flexDirection: 'row', gap: spacing.sm, paddingBottom: spacing.sm },
   about: { alignItems: 'center', gap: 4, paddingTop: spacing.md },
   card: { gap: spacing.sm },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
