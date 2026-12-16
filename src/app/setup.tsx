@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppButton, AppText, Card, Chip, GameArt, GameScreen, TextField } from '../components/ui';
+import { AppButton, AppText, Card, Chip, GameArt, GameScreen } from '../components/ui';
+import { PlayerSheet, PlayerSummary } from '../components/PlayerSheet';
 import { getGameArt } from '../games/art';
 import { gameSections, getGameById, validateGamePlayers } from '../games/registry';
-import { hasPlayerName, playersParam } from '../games/players';
+import { playersParam } from '../games/players';
 import { usePlayerRoster } from '../hooks/usePlayerRoster';
 import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 
@@ -15,30 +16,15 @@ export default function SetupScreen() {
   const { modeId } = useLocalSearchParams();
   const game = useMemo(() => getGameById(modeId), [modeId]);
   const { players, setPlayers } = usePlayerRoster();
-  const [playerName, setPlayerName] = useState('');
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [error, setError] = useState('');
-
-  function addPlayer() {
-    const cleanName = playerName.trim();
-    if (!cleanName) return;
-    if (hasPlayerName(players, cleanName)) {
-      setError(`"${cleanName}" já está na lista.`);
-      return;
-    }
-    setPlayers((current) => [...current, cleanName]);
-    setPlayerName('');
-    setError('');
-  }
-
-  function removePlayer(index: number) {
-    setPlayers((current) => current.filter((_, itemIndex) => itemIndex !== index));
-    setError('');
-  }
 
   function start() {
     const problem = validateGamePlayers(game, players);
     if (problem) {
       setError(problem);
+      // Not enough names: open the list right away instead of only showing the message.
+      if (players.length < game.minPlayers) setSheetOpen(true);
       return;
     }
     setError('');
@@ -48,7 +34,7 @@ export default function SetupScreen() {
   const limits = game.maxPlayers ? `${game.minPlayers} a ${game.maxPlayers} jogadores` : `Mínimo de ${game.minPlayers} jogadores`;
 
   return (
-    <GameScreen keyboard>
+    <GameScreen>
       <View style={styles.hero}>
         <GameArt source={getGameArt(game.id)} style={styles.heroArt} />
         <Pressable
@@ -85,49 +71,15 @@ export default function SetupScreen() {
       <Card style={styles.section}>
         <View style={styles.rowBetween}>
           <AppText variant="subtitle">Jogadores</AppText>
-          <Chip label={String(players.length)} selected />
+          {players.length > 0 ? <Chip label={String(players.length)} selected /> : null}
         </View>
-        <AppText variant="caption">A lista fica salva e vale para todos os jogos.</AppText>
-        <TextField
-          value={playerName}
-          onChangeText={setPlayerName}
-          placeholder="Nome do jogador"
-          returnKeyType="done"
-          onSubmitEditing={addPlayer}
-          blurOnSubmit={false}
-          accessibilityLabel="Nome do jogador"
+        <PlayerSummary
+          players={players}
+          onPress={() => {
+            setError('');
+            setSheetOpen(true);
+          }}
         />
-        <AppButton label="Adicionar jogador" icon="person-add-outline" variant="secondary" onPress={addPlayer} />
-
-        {players.length === 0 ? (
-          <AppText variant="caption" align="center" style={styles.empty}>
-            Adicione os nomes para começar a rodada.
-          </AppText>
-        ) : (
-          <View style={styles.playerList}>
-            {players.map((player, index) => (
-              <View key={`${player}-${index}`} style={[styles.playerRow, { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceStrong }]}>
-                <View style={[styles.avatar, { backgroundColor: theme.colors.accent }]}>
-                  <AppText variant="subtitle" style={{ color: theme.colors.onAccent }}>
-                    {player[0]?.toUpperCase()}
-                  </AppText>
-                </View>
-                <AppText variant="subtitle" style={styles.flex}>
-                  {player}
-                </AppText>
-                <Pressable
-                  onPress={() => removePlayer(index)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remover ${player}`}
-                  hitSlop={8}
-                >
-                  <Ionicons name="close-circle-outline" size={26} color={theme.colors.danger} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        )}
-        {players.length > 0 ? <AppButton label="Limpar lista" icon="trash-outline" variant="ghost" onPress={() => setPlayers([])} /> : null}
       </Card>
 
       {error ? (
@@ -136,6 +88,16 @@ export default function SetupScreen() {
         </AppText>
       ) : null}
       <AppButton label="Começar" icon="play-outline" onPress={start} />
+      <PlayerSheet
+        visible={sheetOpen}
+        players={players}
+        onChange={(next) => {
+          setPlayers(next);
+          setError('');
+        }}
+        onClose={() => setSheetOpen(false)}
+        hint={limits}
+      />
     </GameScreen>
   );
 }
@@ -151,16 +113,5 @@ const styles = StyleSheet.create({
   ruleNumber: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   ruleNumberText: { fontFamily: fonts.display },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  empty: { paddingVertical: spacing.md },
-  playerList: { gap: spacing.xs },
-  playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.md,
-    padding: spacing.sm
-  },
-  avatar: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   error: { fontFamily: fonts.bold }
 });

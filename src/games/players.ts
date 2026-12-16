@@ -33,3 +33,24 @@ export function hasPlayerName(players: string[], name: string) {
   const key = name.trim().toLowerCase();
   return players.some((player) => player.trim().toLowerCase() === key);
 }
+
+/** Splits the roster for the overlapping avatar stack: the first `max` names and how many are left. */
+export function avatarStack(players: string[], max = 5) {
+  const shown = players.slice(0, max);
+  return { shown, extra: Math.max(0, players.length - shown.length) };
+}
+
+/** Short text for the roster summary, e.g. "Ana, Bia e mais 3". */
+export function rosterSummary(players: string[], named = 2) {
+  if (players.length === 0) return 'Ninguém ainda';
+  if (players.length === 1) return players[0];
+  if (players.length <= named + 1) return `${players.slice(0, -1).join(', ')} e ${players[players.length - 1]}`;
+  return `${players.slice(0, named).join(', ')} e mais ${players.length - named}`;
+}
+
+/** Stable color slot for a name, so each person keeps the same avatar color. */
+export function playerColorIndex(name: string, slots: number) {
+  let sum = 0;
+  for (const char of name.trim().toLowerCase()) sum = (sum * 31 + char.charCodeAt(0)) >>> 0;
+  return slots > 0 ? sum % slots : 0;
+}

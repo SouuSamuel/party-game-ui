@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Lista de jogadores nova',
+    items: [
+      'Adicionar nomes ficou mais fácil: toque em Jogadores e sobe uma folha só para a lista.',
+      'O campo fica no topo e os nomes aparecem logo abaixo, então o teclado não esconde mais nada.',
+      'Dá para adicionar todo mundo em sequência apertando Enter, e tirar alguém tocando no X.',
+      'Na tela do jogo a lista vira uma fileira de bolinhas com as iniciais, para não poluir.'
+    ]
+  },
+  {
     title: 'Adivinhe a Música com a sua playlist',
     items: [
       'O Complete a Música agora se chama Adivinhe a Música.',
