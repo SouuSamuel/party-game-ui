@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Jogo novo: Monte seu Time',
+    items: [
+      'Sorteie o técnico, escolha a formação e monte o seu time de futebol na roleta, com 160 craques atuais e 49 lendas raras.',
+      'Cada jogador tem posição e overall: fora da posição ele perde nota, então pense bem onde colocar cada um.',
+      'Modo mistério: esconda o overall dos jogadores durante a montagem e descubra o time de verdade só no fim.',
+      'Solo: veja o overall do seu time. Com amigos, os times se enfrentam numa partida narrada, com pênaltis, ou num campeonato de pontos corridos.'
+    ]
+  },
+  {
     title: 'Sons mais suaves',
     items: [
       'Todos os efeitos sonoros foram refeitos: saem os bipes de videogame, entram tons de marimba mais graves, curtos e baixos.',

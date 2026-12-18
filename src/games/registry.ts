@@ -569,6 +569,35 @@ export const gameRegistry: GameDefinition[] = [
       teams: true
     }
   },
+  {
+    id: 'monte-time',
+    name: 'Monte seu Time',
+    shortName: 'Monte seu Time',
+    description: 'Sorteie o técnico, escolha a formação e monte o time na roleta com craques atuais e lendas. Depois os times se enfrentam.',
+    icon: 'football-outline',
+    emoji: '',
+    color: '#16A34A',
+    gradient: ['#16A34A', '#0F766E'],
+    minPlayers: 1,
+    maxPlayers: 12,
+    setupRoute: '/setup',
+    playRoute: '/monte-time',
+    status: 'beta',
+    section: 'festa',
+    supportsLocal: true,
+    supportsOnline: true,
+    rules: [
+      'Cada um sorteia um técnico e escolhe a formação. Jogando na formação favorita do técnico, o time ganha +2 de overall.',
+      'Na sua vez, gire a roleta: sai um jogador com posição e overall, e você escolhe em qual vaga do campo ele entra. Depois não dá para trocar.',
+      'Fora da posição dele, o jogador perde nota. Goleiro na linha (ou jogador de linha no gol) cai para 30.',
+      'Dá para pular alguns sorteios na partida. As lendas são raras de sair na roleta.',
+      'No modo mistério, o overall de cada jogador fica escondido durante a montagem e só aparece no fim.',
+      'Solo: no fim você vê o overall do seu time. Com 2 jogadores, os times fazem uma partida (empate vai para os pênaltis). Com 3 ou mais, vira um campeonato de pontos corridos.'
+    ],
+    config: {
+      players: true
+    }
+  },
 ];
 
 export const gameSections: Array<{ id: GameDefinition['section']; title: string; description: string }> = [

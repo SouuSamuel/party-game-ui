@@ -22,6 +22,8 @@ O modo online precisa de internet e funciona no melhor esforço: salas podem cai
 
 Os nomes e as imagens dos personagens do Monte o Personagem pertencem aos seus criadores e editoras. O app não é ligado a eles; as imagens vêm do AniList (animes) e da base pública superhero-api (super-heróis) e só servem para identificar cada personagem. As notas de cada atributo são opinião do app, feitas para a brincadeira.
 
+No Monte seu Time, os nomes de jogadores e técnicos aparecem só para identificar cada um. O app não é ligado a eles, a clubes, seleções, ligas ou jogos oficiais. As fotos vêm da Wikimedia Commons, publicadas pelos autores sob licenças livres (créditos em commons.wikimedia.org). Os overalls são opinião do app, criados para a brincadeira, e não vêm de nenhum jogo oficial.
+
 ## Músicas
 
 Os trechos de músicas vêm da API pública do Deezer e pertencem aos seus titulares. O app só toca prévias curtas e mostra de onde elas vêm; para ouvir a música inteira, use o Deezer.

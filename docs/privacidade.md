@@ -30,6 +30,8 @@ Deezer: os jogos de música buscam trechos de 30 segundos e playlists na API pú
 
 AniList e jsDelivr: no Monte o Personagem, as imagens dos personagens são baixadas desses servidores na hora em que aparecem. Eles recebem o endereço IP e qual imagem foi pedida.
 
+Wikimedia: no Monte seu Time, as fotos dos jogadores e técnicos são baixadas dos servidores da Wikimedia na hora em que aparecem. Eles recebem o endereço IP e qual foto foi pedida.
+
 Expo (EAS Update): entrega as atualizações do app. Recebe o endereço IP e dados técnicos do aparelho, como versão do app e do sistema.
 
 Esses serviços podem guardar os dados em servidores fora do Brasil, com as proteções previstas nos seus próprios termos e políticas.

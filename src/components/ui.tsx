@@ -273,13 +273,15 @@ export function AppText({
   variant = 'body',
   tone,
   align,
-  style
+  style,
+  numberOfLines
 }: {
   children: ReactNode;
   variant?: TextVariant;
   tone?: TextTone;
   align?: TextStyle['textAlign'];
   style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
 }) {
   const { colors } = useAppTheme();
   const resolvedTone = tone ?? (variant === 'eyebrow' ? 'accent' : variant === 'body' || variant === 'caption' ? 'muted' : 'default');
@@ -295,6 +297,7 @@ export function AppText({
     <Text
       accessibilityRole={variant === 'title' || variant === 'display' ? 'header' : undefined}
       maxFontSizeMultiplier={variant === 'title' || variant === 'display' ? 1.4 : variant === 'eyebrow' ? 1.6 : undefined}
+      numberOfLines={numberOfLines}
       style={[textVariants[variant], { color }, align ? { textAlign: align } : null, style]}
     >
       {children}
