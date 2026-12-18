@@ -4,6 +4,13 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Monte o Personagem: 48 animes novos',
+    items: [
+      'Agora são 120 personagens de anime na roleta, todos com imagem.',
+      'Chegaram Bills, Broly, Minato, Jiraiya, Ace, Law, Kaido, Byakuya, Toji, Akaza, Kokushibo, Netero, Sung Jinwoo, Frieren, Guts, Gintoki e muitos outros.'
+    ]
+  },
+  {
     title: 'Jogo novo: Monte o Personagem',
     items: [
       'Gire a roleta, saia um personagem e decida se ele entra em Força, Habilidade, QI, Velocidade ou Durabilidade. Depois não dá para trocar!',

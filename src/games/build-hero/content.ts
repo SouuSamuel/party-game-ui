@@ -16,7 +16,7 @@ export const buildStats: readonly BuildStat[] = [
 ];
 
 export const buildUniverses: readonly { id: BuildUniverse; name: string; description: string }[] = [
-  { id: 'animes', name: 'Animes', description: 'Dragon Ball, Naruto, One Piece, Jujutsu, Demon Slayer e muito mais.' },
+  { id: 'animes', name: 'Animes', description: 'Mais de 100 personagens: Dragon Ball, Naruto, One Piece, Jujutsu, Demon Slayer e muito mais.' },
   { id: 'herois', name: 'Super-heróis', description: 'Vingadores, Liga da Justiça, X-Men e outros.' }
 ];
 
@@ -112,7 +112,55 @@ const animeRows: Row[] = [
   ['pikachu', 'Pikachu', 'Pokémon', 6, 8, 5, 9, 6],
   ['jotaro', 'Jotaro', 'JoJo', 9, 9, 8, 9, 8],
   ['dio', 'Dio', 'JoJo', 9, 9, 9, 10, 9],
-  ['seiya', 'Seiya', 'Cavaleiros do Zodíaco', 8, 7, 5, 8, 9]
+  ['seiya', 'Seiya', 'Cavaleiros do Zodíaco', 8, 7, 5, 8, 9],
+  ['trunks', 'Trunks', 'Dragon Ball', 8, 8, 7, 9, 8],
+  ['bills', 'Bills', 'Dragon Ball', 10, 10, 8, 10, 10],
+  ['broly', 'Broly', 'Dragon Ball', 10, 6, 3, 8, 10],
+  ['minato', 'Minato', 'Naruto', 7, 10, 9, 10, 6],
+  ['jiraiya', 'Jiraiya', 'Naruto', 8, 9, 8, 7, 7],
+  ['pain', 'Pain', 'Naruto', 8, 10, 9, 7, 8],
+  ['hinata', 'Hinata', 'Naruto', 5, 8, 7, 7, 5],
+  ['sakura', 'Sakura', 'Naruto', 8, 8, 8, 6, 7],
+  ['obito', 'Obito', 'Naruto', 8, 9, 8, 9, 8],
+  ['ace', 'Ace', 'One Piece', 8, 8, 6, 8, 8],
+  ['law', 'Trafalgar Law', 'One Piece', 7, 10, 9, 8, 7],
+  ['usopp', 'Usopp', 'One Piece', 3, 8, 6, 5, 4],
+  ['kaido', 'Kaido', 'One Piece', 10, 8, 5, 7, 10],
+  ['nico-robin', 'Nico Robin', 'One Piece', 5, 8, 10, 5, 5],
+  ['chopper', 'Chopper', 'One Piece', 6, 6, 9, 6, 7],
+  ['byakuya', 'Byakuya', 'Bleach', 7, 10, 8, 9, 7],
+  ['rukia', 'Rukia', 'Bleach', 5, 8, 7, 7, 5],
+  ['yamamoto', 'Yamamoto', 'Bleach', 10, 10, 8, 7, 9],
+  ['toji', 'Toji', 'Jujutsu Kaisen', 9, 10, 7, 10, 8],
+  ['nobara', 'Nobara', 'Jujutsu Kaisen', 5, 8, 6, 6, 5],
+  ['maki', 'Maki', 'Jujutsu Kaisen', 8, 9, 6, 9, 7],
+  ['shinobu', 'Shinobu', 'Demon Slayer', 2, 10, 9, 9, 3],
+  ['giyu', 'Giyu', 'Demon Slayer', 8, 9, 7, 9, 8],
+  ['akaza', 'Akaza', 'Demon Slayer', 9, 9, 6, 9, 10],
+  ['kokushibo', 'Kokushibo', 'Demon Slayer', 9, 10, 8, 9, 9],
+  ['endeavor', 'Endeavor', 'My Hero Academia', 9, 8, 7, 8, 8],
+  ['shigaraki', 'Shigaraki', 'My Hero Academia', 8, 8, 8, 7, 8],
+  ['uraraka', 'Uraraka', 'My Hero Academia', 4, 7, 7, 6, 5],
+  ['reiner', 'Reiner', 'Attack on Titan', 9, 6, 6, 5, 10],
+  ['erwin', 'Erwin', 'Attack on Titan', 5, 8, 10, 5, 5],
+  ['kurapika', 'Kurapika', 'Hunter x Hunter', 7, 9, 9, 8, 7],
+  ['netero', 'Netero', 'Hunter x Hunter', 8, 10, 9, 10, 7],
+  ['sailor-moon', 'Sailor Moon', 'Sailor Moon', 5, 8, 5, 6, 7],
+  ['inuyasha', 'Inuyasha', 'Inuyasha', 8, 8, 4, 8, 8],
+  ['yusuke', 'Yusuke', 'Yu Yu Hakusho', 8, 8, 5, 8, 8],
+  ['hiei', 'Hiei', 'Yu Yu Hakusho', 7, 10, 8, 10, 6],
+  ['jinwoo', 'Sung Jinwoo', 'Solo Leveling', 9, 10, 8, 9, 9],
+  ['frieren', 'Frieren', 'Frieren', 3, 10, 10, 6, 5],
+  ['okarun', 'Okarun', 'Dandadan', 6, 7, 6, 9, 6],
+  ['guts', 'Guts', 'Berserk', 9, 10, 6, 7, 10],
+  ['thorfinn', 'Thorfinn', 'Vinland Saga', 7, 10, 7, 9, 7],
+  ['kafka', 'Kafka Hibino', 'Kaiju No. 8', 9, 7, 5, 7, 9],
+  ['spike', 'Spike Spiegel', 'Cowboy Bebop', 6, 10, 7, 9, 6],
+  ['yugi', 'Yugi', 'Yu-Gi-Oh!', 2, 8, 8, 3, 3],
+  ['sakamoto', 'Taro Sakamoto', 'Sakamoto Days', 8, 10, 9, 8, 8],
+  ['ainz', 'Ainz', 'Overlord', 8, 10, 10, 7, 9],
+  ['kirito', 'Kirito', 'Sword Art Online', 6, 10, 7, 9, 6],
+  ['gintoki', 'Gintoki', 'Gintama', 8, 10, 6, 9, 8]
 ];
 
 const heroRows: Row[] = [
