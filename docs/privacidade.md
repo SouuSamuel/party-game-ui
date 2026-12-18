@@ -28,6 +28,8 @@ Firebase, do Google: salas online e login anônimo. Recebe também o endereço I
 
 Deezer: os jogos de música buscam trechos de 30 segundos e playlists na API pública do Deezer, sem login. O Deezer recebe o endereço IP e a playlist ou o gênero pedidos.
 
+AniList e jsDelivr: no Monte o Personagem, as imagens dos personagens são baixadas desses servidores na hora em que aparecem. Eles recebem o endereço IP e qual imagem foi pedida.
+
 Expo (EAS Update): entrega as atualizações do app. Recebe o endereço IP e dados técnicos do aparelho, como versão do app e do sistema.
 
 Esses serviços podem guardar os dados em servidores fora do Brasil, com as proteções previstas nos seus próprios termos e políticas.

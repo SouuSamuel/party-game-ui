@@ -18,6 +18,10 @@ Não use apelidos ofensivos ou que se passem por outra pessoa no modo online. Os
 
 O modo online precisa de internet e funciona no melhor esforço: salas podem cair, e partidas e salas são apagadas automaticamente depois de cerca de 1 dia. Não tente interferir em salas de outras pessoas nem sobrecarregar o serviço.
 
+## Personagens
+
+Os nomes e as imagens dos personagens do Monte o Personagem pertencem aos seus criadores e editoras. O app não é ligado a eles; as imagens vêm do AniList (animes) e da base pública superhero-api (super-heróis) e só servem para identificar cada personagem. As notas de cada atributo são opinião do app, feitas para a brincadeira.
+
 ## Músicas
 
 Os trechos de músicas vêm da API pública do Deezer e pertencem aos seus titulares. O app só toca prévias curtas e mostra de onde elas vêm; para ouvir a música inteira, use o Deezer.
