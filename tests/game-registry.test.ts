@@ -29,7 +29,7 @@ test('every game is complete enough to show and play', () => {
   for (const game of gameRegistry) {
     ok(game.name.trim() && game.shortName.trim() && game.description.trim(), `${game.id} needs name, shortName and description.`);
     ok(game.rules.length >= 2, `${game.id} needs at least 2 rules.`);
-    ok(game.minPlayers >= 2, `${game.id} needs minPlayers >= 2.`);
+    ok(game.minPlayers >= 1, `${game.id} needs minPlayers >= 1.`);
     ok(!game.maxPlayers || game.maxPlayers >= game.minPlayers, `${game.id} has maxPlayers < minPlayers.`);
     ok(/^#[0-9A-Fa-f]{6}$/.test(game.color), `${game.id} color must be a #RRGGBB hex.`);
     ok(existsSync(routeFile(game.playRoute)), `${game.id} playRoute ${game.playRoute} has no screen in src/app.`);

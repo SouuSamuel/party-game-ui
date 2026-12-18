@@ -540,6 +540,35 @@ export const gameRegistry: GameDefinition[] = [
       rounds: true
     }
   },
+  {
+    id: 'monte-personagem',
+    name: 'Monte o Personagem',
+    shortName: 'Monte o Personagem',
+    description: 'A roleta sorteia personagens de anime ou super-heróis e você decide em qual atributo cada um entra. Quem montar o mais forte vence.',
+    icon: 'body-outline',
+    emoji: '',
+    color: '#EA580C',
+    gradient: ['#EA580C', '#DC2626'],
+    minPlayers: 1,
+    maxPlayers: 12,
+    setupRoute: '/setup',
+    playRoute: '/monte-personagem',
+    status: 'beta',
+    section: 'festa',
+    supportsLocal: true,
+    supportsOnline: true,
+    rules: [
+      'Escolha o universo: Animes ou Super-heróis. Jogue Solo ou em Dupla, Trio ou Quarteto.',
+      'Na sua vez, gire a roleta: sai um personagem e você escolhe em qual atributo ele entra (Força, Habilidade, QI, Velocidade ou Durabilidade).',
+      'Cada atributo recebe um personagem só, e depois de escolhido não dá para trocar. Em time, os membros revezam quem escolhe.',
+      'Se combinarem, dá para descartar o sorteado e girar de novo algumas vezes na partida.',
+      'Com os 5 atributos preenchidos, cada personagem vale a nota dele naquele atributo (1 a 10). Maior soma vence.'
+    ],
+    config: {
+      players: true,
+      teams: true
+    }
+  },
 ];
 
 export const gameSections: Array<{ id: GameDefinition['section']; title: string; description: string }> = [

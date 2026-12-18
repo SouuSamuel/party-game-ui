@@ -169,6 +169,7 @@ export const ENGINE_ONLINE_GAMES: readonly GameId[] = [
   'imagem-misteriosa',
   'complete-a-musica',
   'respostas-sem-perguntas',
+  'monte-personagem',
 ];
 
 export function isEngineOnlineGame(gameId: GameId) {

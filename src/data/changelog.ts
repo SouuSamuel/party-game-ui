@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Jogo novo: Monte o Personagem',
+    items: [
+      'Gire a roleta, saia um personagem e decida se ele entra em Força, Habilidade, QI, Velocidade ou Durabilidade. Depois não dá para trocar!',
+      'Dois universos: Animes e Super-heróis.',
+      'Jogue Solo (até sozinho, só para ver o que sai) ou em Dupla, Trio e Quarteto.',
+      'No fim, os personagens são revelados do último para o primeiro com a nota de cada atributo.'
+    ]
+  },
+  {
     title: 'Teclado não tampa mais o que você digita',
     items: [
       'Ao digitar um chute, uma palavra ou uma frase, a tela sobe e o campo fica logo acima do teclado, com o botão de enviar à vista.',

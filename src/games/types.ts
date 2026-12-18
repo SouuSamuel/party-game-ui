@@ -5,7 +5,7 @@ export type GameStatus = 'ready' | 'beta' | 'planned';
 /** Menu group shown on the games screen. */
 export type GameSection = 'festa' | 'votacao' | 'desafios' | 'escrita';
 // To add a game: put its id here, add an entry in registry.ts and a screen in src/app/.
-export const gameIds = ['mimica', 'contato', 'nota', 'impostor', 'frase', 'mais-provavel', 'jogo-da-nota', 'desafios', 'ranking', 'mega-resenha', 'quem-sou-eu', 'batalha', 'mesma-onda', 'duvido', 'historia-maluca', 'imagem-misteriosa', 'complete-a-musica', 'respostas-sem-perguntas'] as const;
+export const gameIds = ['mimica', 'contato', 'nota', 'impostor', 'frase', 'mais-provavel', 'jogo-da-nota', 'desafios', 'ranking', 'mega-resenha', 'quem-sou-eu', 'batalha', 'mesma-onda', 'duvido', 'historia-maluca', 'imagem-misteriosa', 'complete-a-musica', 'respostas-sem-perguntas', 'monte-personagem'] as const;
 export type GameId = (typeof gameIds)[number];
 // Expo Router path of a screen in src/app (e.g. '/contato' for src/app/contato.tsx).
 export type GameRoute = `/${string}`;
