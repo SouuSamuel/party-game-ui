@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { introSlides } from '../data/intro';
 import { getGameArt } from '../games/art';
 import { fonts, useAppTheme } from '../styles/theme';
-import { playSoundEffect } from '../utils/audio';
 import { BrandMark } from './brand';
 
 const SLIDE_MS = 2600;
@@ -92,7 +91,6 @@ export function WelcomeIntro({ onDone, delay = 0 }: { onDone: () => void; /** ms
   function finish() {
     if (leaving) return;
     setLeaving(true);
-    void playSoundEffect('tap');
     Animated.timing(exit, { toValue: 1, duration: 450, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start(onDone);
   }
 

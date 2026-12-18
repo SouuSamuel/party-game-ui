@@ -101,7 +101,6 @@ export default function SettingsScreen() {
                 <Pressable
                   key={name}
                   onPress={() => {
-                    void playSoundEffect('tap');
                     void setThemeName(name);
                   }}
                   accessibilityRole="button"

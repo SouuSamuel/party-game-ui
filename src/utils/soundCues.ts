@@ -10,7 +10,7 @@ export type SoundVolume = (typeof soundVolumes)[number];
 export const DEFAULT_SOUND_VOLUME: SoundVolume = 'medium';
 
 export const volumeLabels: Record<SoundVolume, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto' };
-const volumeLevels: Record<SoundVolume, number> = { low: 0.35, medium: 0.65, high: 1 };
+const volumeLevels: Record<SoundVolume, number> = { low: 0.25, medium: 0.5, high: 0.8 };
 
 /** Per-effect mix, so a tap never sounds louder than a victory. */
 const effectGain: Record<SoundEffect, number> = {

@@ -169,6 +169,42 @@ def arc_splash():
     place(b, arc_seq([79,84,91],0.06,decay=0.12), 0.62)
     return finish(b,0.7)
 
+
+# ================= PACK SOFT (gentle: sine/marimba only, low-passed, slow attack, short) =================
+def soft_tone(f, d, a=0.006, decay=None):
+    x = t(d); s = np.sin(2*np.pi*f*x) + 0.12*np.sin(2*np.pi*f*2*x)
+    return s*env(len(x), a, decay or d*0.35)
+def soft_mallet(f, d=0.3):
+    x = t(d)
+    s = np.sin(2*np.pi*f*x)*env(len(x),0.004,d*0.4) + 0.12*np.sin(2*np.pi*f*3.99*x)*env(len(x),0.003,d*0.06)
+    return lp(s, 2600)
+def soft_seq(notes, step, d=0.3, gain=1.0):
+    b = silence(step*len(notes)+d)
+    for i,n in enumerate(notes): place(b, soft_mallet(note(n), d)*gain, i*step)
+    return b
+def soft_tap(): return finish(lp(soft_tone(520,0.05,0.004,0.012),1500), 0.22)
+def soft_select(): return finish(soft_seq([72,79],0.06,0.18), 0.35)
+def soft_start(): return finish(reverb(soft_seq([67,72,76],0.09,0.35),0.15), 0.5)
+def soft_correct(): return finish(reverb(soft_seq([76,83],0.09,0.4),0.18), 0.55)
+def soft_wrong():
+    b = silence(0.5)
+    for i,n in enumerate([60,55]): place(b, lp(soft_tone(note(n),0.25,0.008,0.09),1200), i*0.13)
+    return finish(b, 0.5)
+def soft_tick(): return finish(lp(soft_tone(880,0.04,0.002,0.008),2500), 0.2)
+def soft_tick_final(): return finish(lp(soft_tone(1046,0.05,0.002,0.012),2800), 0.28)
+def soft_time_up():
+    b = silence(0.9)
+    for i,n in enumerate([69,65]): place(b, soft_mallet(note(n),0.5), i*0.18)
+    return finish(reverb(b,0.15), 0.55)
+def soft_turn(): return finish(soft_seq([72,76],0.08,0.25), 0.4)
+def soft_reveal(): return finish(reverb(soft_seq([67,71,74,79],0.07,0.4,0.8),0.2), 0.55)
+def soft_victory():
+    b = silence(1.6)
+    place(b, soft_seq([67,72,76,79],0.11,0.4), 0)
+    for n in [72,76,79]: place(b, soft_mallet(note(n),0.9)*0.4, 0.46)
+    return finish(reverb(b,0.22), 0.6)
+def soft_splash(): return finish(reverb(soft_seq([72,76,79],0.08,0.45),0.2), 0.45)
+
 NAMES = ['tap','select','start','correct','wrong','tick','tick_final','time_up','turn','reveal','victory','splash']
 PACKS = {'pop': globals(), 'arcade': globals()}
 def write(path, x):
@@ -177,7 +213,7 @@ def write(path, x):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
 if __name__ == '__main__':
     out = sys.argv[1]
-    for pack, prefix in [('pop','pop_'),('arcade','arc_')]:
+    for pack, prefix in [('pop','pop_'),('arcade','arc_'),('soft','soft_')]:
         os.makedirs(f'{out}/{pack}', exist_ok=True)
         for n in NAMES:
             x = globals()[prefix+n](); write(f'{out}/{pack}/{n}.wav', x)

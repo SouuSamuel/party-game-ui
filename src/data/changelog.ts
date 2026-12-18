@@ -4,6 +4,14 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Sons mais suaves',
+    items: [
+      'Todos os efeitos sonoros foram refeitos: saem os bipes de videogame, entram tons de marimba mais graves, curtos e baixos.',
+      'Os níveis de volume ficaram um pouco mais baixos.',
+      'Os botões comuns não fazem mais som ao tocar, só vibram. Os sons ficam para o que importa no jogo.'
+    ]
+  },
+  {
     title: 'Monte o Personagem: 48 animes novos',
     items: [
       'Agora são 120 personagens de anime na roleta, todos com imagem.',

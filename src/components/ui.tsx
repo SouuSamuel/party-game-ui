@@ -117,7 +117,6 @@ export function AppButton({ label, onPress, icon, variant = 'primary', disabled,
 
   function handlePress() {
     if (disabled) return;
-    void playSoundEffect('tap');
     onPress?.();
   }
 

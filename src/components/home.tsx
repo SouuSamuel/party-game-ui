@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getGameArt } from '../games/art';
 import type { GameDefinition } from '../games/types';
 import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
-import { playSoundEffect } from '../utils/audio';
 import { hapticTap } from '../utils/haptics';
 import { bouncy } from '../utils/motion';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -18,7 +17,6 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Opens a game's setup: the shared '/setup' screen or the game's own. */
 export function openGame(game: GameDefinition, { silent = false }: { silent?: boolean } = {}) {
-  if (!silent) void playSoundEffect('tap');
   if (game.setupRoute === '/setup') {
     router.push({ pathname: '/setup', params: { modeId: game.id } });
     return;
@@ -57,7 +55,6 @@ export function GameCard({ game, width, meta }: { game: GameDefinition; width?: 
     <PressableScale
       haptic
       onPress={() => {
-        void playSoundEffect('tap');
         openFromCard(artRef.current, art, () => openGame(game, { silent: true }));
       }}
       accessibilityRole="button"
@@ -138,7 +135,6 @@ export function BottomNav() {
           active={index === activeIndex}
           onPress={() => {
             if (pathname === item.route) return;
-            void playSoundEffect('tap');
             void hapticTap();
             if (item.route === '/') {
               router.dismissAll();
