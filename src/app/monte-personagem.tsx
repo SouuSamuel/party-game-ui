@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { FinalPanel, ResultBars, RoundBadge } from '../components/game';
 import { buildStats, buildUniverses, type BuildCharacter, type BuildUniverse } from '../games/build-hero/content';
-import { buildCharacterImages } from '../games/build-hero/images';
+import { buildCharacterImages, SHOW_CHARACTER_IMAGES } from '../games/build-hero/images';
 import {
   BUILD_REROLL_OPTIONS,
   BUILD_SLOT_COUNT,
@@ -184,7 +184,7 @@ function initials(name: string) {
 function Portrait({ character, size }: { character?: BuildCharacter; size: number }) {
   const { colors } = useAppTheme();
   const [failed, setFailed] = useState(false);
-  const uri = character ? buildCharacterImages[character.id] : undefined;
+  const uri = character && SHOW_CHARACTER_IMAGES ? buildCharacterImages[character.id] : undefined;
   useEffect(() => setFailed(false), [uri]);
   const frame = { width: size, height: size, borderRadius: size * 0.22, borderColor: colors.border, backgroundColor: colors.surfaceStrong };
   if (!character) return <View style={[styles.portrait, frame]} />;
@@ -287,7 +287,7 @@ function useRoulette(state: BuildState) {
 
   useEffect(() => {
     setRolling(true);
-    const uri = state.current ? buildCharacterImages[state.current.id] : undefined;
+    const uri = state.current && SHOW_CHARACTER_IMAGES ? buildCharacterImages[state.current.id] : undefined;
     if (uri) Image.prefetch(uri).catch(() => undefined);
     let ticks = 0;
     timer.current = setInterval(() => {

@@ -4,6 +4,9 @@
  * Characters without a picture show their initials instead.
  * The images belong to their owners; see docs for the App Store note before relying on them.
  */
+/** Turn off (false) before an App Store submission: then every character shows its initials. */
+export const SHOW_CHARACTER_IMAGES = true;
+
 export const buildCharacterImages: Record<string, string> = {
   'animes:goku': 'https://s4.anilist.co/file/anilistcdn/character/large/246-wsRRr6z1kii8.png',
   'animes:vegeta': 'https://s4.anilist.co/file/anilistcdn/character/large/b913-NIFkKazWM8VO.png',
