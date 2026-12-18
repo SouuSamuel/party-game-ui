@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { FinalPanel, ResultBars, RoundBadge } from '../components/game';
-import { buildStats, buildUniverses, type BuildUniverse } from '../games/build-hero/content';
+import { buildStats, buildUniverses, type BuildCharacter, type BuildUniverse } from '../games/build-hero/content';
+import { buildCharacterImages } from '../games/build-hero/images';
 import {
   BUILD_REROLL_OPTIONS,
   BUILD_SLOT_COUNT,
@@ -170,6 +171,51 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
   );
 }
 
+function initials(name: string) {
+  return name
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+}
+
+/** Character picture from the internet; initials when there is none or it fails to load. */
+function Portrait({ character, size }: { character?: BuildCharacter; size: number }) {
+  const { colors } = useAppTheme();
+  const [failed, setFailed] = useState(false);
+  const uri = character ? buildCharacterImages[character.id] : undefined;
+  useEffect(() => setFailed(false), [uri]);
+  const frame = { width: size, height: size, borderRadius: size * 0.22, borderColor: colors.border, backgroundColor: colors.surfaceStrong };
+  if (!character) return <View style={[styles.portrait, frame]} />;
+  if (!uri || failed) {
+    return (
+      <View style={[styles.portrait, frame, { backgroundColor: colors.accentSoft }]}>
+        <AppText variant={size >= 80 ? 'display' : 'subtitle'} tone="accent">
+          {initials(character.name)}
+        </AppText>
+      </View>
+    );
+  }
+  return <Image source={{ uri }} onError={() => setFailed(true)} style={[styles.portrait, frame]} resizeMode="cover" accessibilityLabel={character.name} />;
+}
+
+/** Five pictures side by side with the attribute under each. */
+function PortraitStrip({ slots }: { slots: BuildSlots | undefined }) {
+  return (
+    <View style={styles.strip}>
+      {buildStats.map((stat) => (
+        <View key={stat.id} style={styles.stripItem}>
+          <Portrait character={slots?.[stat.id]} size={56} />
+          <AppText variant="caption" align="center">
+            {stat.name}
+          </AppText>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** The team's character so far. With `scores`, shows each rating as a bar (reveal). */
 function BuildCard({ slots, title, scores }: { slots: BuildSlots | undefined; title: string; scores?: boolean }) {
   const { colors } = useAppTheme();
@@ -192,7 +238,7 @@ function BuildCard({ slots, title, scores }: { slots: BuildSlots | undefined; ti
         const character = slots?.[stat.id];
         return (
           <View key={stat.id} style={styles.slotRow}>
-            <Ionicons name={stat.icon} size={18} color={character ? colors.accentText : colors.borderStrong} />
+            {character ? <Portrait character={character} size={32} /> : <Ionicons name={stat.icon} size={18} color={colors.borderStrong} style={styles.slotIcon} />}
             <AppText variant="caption" style={styles.slotLabel}>
               {stat.name}
             </AppText>
@@ -241,6 +287,8 @@ function useRoulette(state: BuildState) {
 
   useEffect(() => {
     setRolling(true);
+    const uri = state.current ? buildCharacterImages[state.current.id] : undefined;
+    if (uri) Image.prefetch(uri).catch(() => undefined);
     let ticks = 0;
     timer.current = setInterval(() => {
       ticks += 1;
@@ -272,6 +320,11 @@ function PlaceStep({ state, onPlace, onReroll }: { state: BuildState; onPlace: (
   return (
     <>
       <HighlightCard label={roulette.rolling ? 'Girando...' : 'Saiu'} value={roulette.rolling ? roulette.name : character?.name ?? ''} tone="accent">
+        {!roulette.rolling && character ? (
+          <View style={styles.center}>
+            <Portrait character={character} size={140} />
+          </View>
+        ) : null}
         {!roulette.rolling && character ? (
           <AppText variant="caption" align="center">
             {character.origin}
@@ -332,6 +385,7 @@ function RevealStep({ state, onNext }: { state: BuildState; onNext: () => void }
       <HighlightCard label={state.players.length > 1 ? `${position}º lugar` : 'Total'} value={team} tone="accent">
         <AppText variant="title" align="center">{`${buildTotal(state.builds[team])} de ${BUILD_SLOT_COUNT * 10} pontos`}</AppText>
       </HighlightCard>
+      <PortraitStrip slots={state.builds[team]} />
       <BuildCard slots={state.builds[team]} title="Notas de cada atributo" scores />
       <AppButton label={isLast ? 'Ver resultado final' : 'Próximo personagem'} icon="arrow-forward-outline" onPress={onNext} />
     </>
@@ -344,6 +398,7 @@ function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: BuildState
   const solo = state.players.length === 1;
   return (
     <FinalPanel rows={solo ? undefined : rows} onPlayAgain={onPlayAgain} onChangeSettings={onChangeSettings} subtitle={solo ? undefined : 'Quem montou o personagem mais forte:'}>
+      {champion ? <PortraitStrip slots={state.builds[champion]} /> : null}
       {champion ? <BuildCard slots={state.builds[champion]} title={solo ? `Seu personagem: ${buildTotal(state.builds[champion])} pontos` : `Personagem campeão: ${champion}`} /> : null}
     </FinalPanel>
   );
@@ -355,5 +410,10 @@ const styles = StyleSheet.create({
   spinCard: { gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.lg },
   slotRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   slotLabel: { width: 96 },
+  slotIcon: { width: 32, textAlign: 'center' },
+  portrait: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  strip: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
+  stripItem: { alignItems: 'center', gap: 4, flex: 1 },
+  center: { alignItems: 'center', paddingVertical: spacing.xs },
   flex: { flex: 1 }
 });

@@ -46,6 +46,7 @@ export const privacyPolicy: LegalDocument = {
       paragraphs: [
         'Firebase, do Google: salas online e login anônimo. Recebe também o endereço IP e dados técnicos do aparelho, como qualquer serviço de internet.',
         'Deezer: os jogos de música buscam trechos de 30 segundos e playlists na API pública do Deezer, sem login. O Deezer recebe o endereço IP e a playlist ou o gênero pedidos.',
+        'AniList e jsDelivr: no Monte o Personagem, as imagens dos personagens são baixadas desses servidores na hora em que aparecem. Eles recebem o endereço IP e qual imagem foi pedida.',
         'Expo (EAS Update): entrega as atualizações do app. Recebe o endereço IP e dados técnicos do aparelho, como versão do app e do sistema.',
         'Esses serviços podem guardar os dados em servidores fora do Brasil, com as proteções previstas nos seus próprios termos e políticas.',
       ],
@@ -106,6 +107,12 @@ export const termsOfUse: LegalDocument = {
       ],
     },
     {
+      title: 'Personagens',
+      paragraphs: [
+        'Os nomes e as imagens dos personagens do Monte o Personagem pertencem aos seus criadores e editoras. O app não é ligado a eles; as imagens vêm do AniList (animes) e da base pública superhero-api (super-heróis) e só servem para identificar cada personagem. As notas de cada atributo são opinião do app, feitas para a brincadeira.',
+      ],
+    },
+    {
       title: 'Músicas',
       paragraphs: [
         'Os trechos de músicas vêm da API pública do Deezer e pertencem aos seus titulares. O app só toca prévias curtas e mostra de onde elas vêm; para ouvir a música inteira, use o Deezer.',
@@ -148,5 +155,7 @@ export const licenses: LicenseEntry[] = [
   { name: 'Ionicons (via @expo/vector-icons)', license: 'MIT', use: 'Ícones' },
   { name: 'Space Grotesk', license: 'SIL Open Font License 1.1', use: 'Fonte dos títulos' },
   { name: 'Inter', license: 'SIL Open Font License 1.1', use: 'Fonte dos textos' },
+  { name: 'AniList', license: 'Termos de uso do AniList', use: 'Imagens dos personagens de anime no Monte o Personagem' },
+  { name: 'akabab/superhero-api (via jsDelivr)', license: 'MIT (código); imagens dos seus titulares', use: 'Imagens dos super-heróis no Monte o Personagem' },
   { name: 'Deezer API', license: 'Termos de uso da API do Deezer', use: 'Trechos de 30 s e playlists nos jogos de música' },
 ];

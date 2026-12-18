@@ -2,6 +2,7 @@ import test from 'node:test';
 import { buildCharacters, buildStats, charactersFor } from '../src/games/build-hero/content';
 import { BUILD_SLOT_COUNT, buildHeroModule, buildTotal, currentChooser, currentTeam, finalRanking, type BuildState } from '../src/games/build-hero/state';
 import { teamName } from '../src/games/engine/teams';
+import { buildCharacterImages } from '../src/games/build-hero/images';
 
 function ok(value: unknown, message: string) {
   if (!value) throw new Error(message);
@@ -92,4 +93,13 @@ test('build-hero: team members take turns choosing', () => {
   }
   equal(choosers.slice(0, 6).join(','), 'Ana,Caio,Bia,Duda,Ana,Edu');
   equal(finalRanking(state).length, 2);
+});
+
+test('build-hero: pictures point to known characters over https', () => {
+  const ids = new Set(buildCharacters.map((character) => character.id));
+  for (const [id, url] of Object.entries(buildCharacterImages)) {
+    ok(ids.has(id), `Picture for unknown character ${id}.`);
+    ok(/^https:\/\//.test(url), `${id} picture must be https.`);
+  }
+  ok(Object.keys(buildCharacterImages).length >= 120, 'Most characters should have a picture.');
 });
