@@ -21,7 +21,10 @@ export type OnlineMatchValue = {
   /** Player names in the room, in join order: the roster every game screen uses online. */
   players: string[];
   canAct: boolean;
-  mutate: (mutation: MatchMutation) => void;
+  /** `parallel`: the change is valid even if somebody else changed the match meanwhile. */
+  mutate: (mutation: MatchMutation, parallel?: boolean) => void;
+  /** True when that player left the room or has not been seen for a while. */
+  isAway: (player: string) => boolean;
   registerTurn: (turn: TurnFn | undefined) => void;
   /** Called when someone taps while it isn't their turn. */
   notifyBlocked: () => void;
@@ -117,8 +120,8 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
     });
 
   const mutate = useCallback(
-    (mutation: MatchMutation) => {
-      const seen = seqRef.current;
+    (mutation: MatchMutation, parallel = false) => {
+      const seen = parallel ? null : seqRef.current;
       queueRef.current = queueRef.current.then(async () => {
         try {
           const result = await service.mutateMatch(roomId, seen, mutation);
@@ -131,12 +134,14 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
     [roomId, service]
   );
 
+  const isAway = useCallback((player: string) => !participants.some((participant) => participant.name === player && isPresent(participant, now)), [now, participants]);
+
   const registerTurn = useCallback((turn: TurnFn | undefined) => setTurnFn(() => turn), []);
   const notifyBlocked = useCallback(() => setToast(actorNames.length > 0 ? `Agora é a vez de ${joinNames(actorNames)}.` : 'Aguarde a sua vez.'), [actorNames]);
 
   const value = useMemo<OnlineMatchValue>(
-    () => ({ roomId, uid, myName, isHost, match, players, canAct, mutate, registerTurn, notifyBlocked }),
-    [canAct, isHost, match, mutate, myName, notifyBlocked, players, registerTurn, roomId, uid]
+    () => ({ roomId, uid, myName, isHost, match, players, canAct, mutate, isAway, registerTurn, notifyBlocked }),
+    [canAct, isAway, isHost, match, mutate, myName, notifyBlocked, players, registerTurn, roomId, uid]
   );
 
   return (

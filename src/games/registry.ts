@@ -563,7 +563,8 @@ export const gameRegistry: GameDefinition[] = [
       'Na sua vez, gire a roleta: sai um personagem e você escolhe em qual atributo ele entra (Força, Habilidade, QI, Velocidade ou Durabilidade).',
       'Cada atributo recebe um personagem só, e depois de escolhido não dá para trocar. Em time, os membros revezam quem escolhe.',
       'Se combinarem, dá para descartar o sorteado e girar de novo algumas vezes na partida.',
-      'Com os 5 atributos preenchidos, cada personagem vale a nota dele naquele atributo (1 a 10). Maior soma vence.'
+      'Com os 5 atributos preenchidos, cada personagem vale a nota dele naquele atributo (1 a 10). Maior soma vence.',
+      'Online, todo mundo gira e escolhe ao mesmo tempo, cada um no seu celular. No fim tem o confronto, atributo por atributo.'
     ],
     config: {
       players: true,

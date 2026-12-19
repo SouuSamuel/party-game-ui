@@ -26,6 +26,7 @@ import {
   type MatchMutation,
   type OnlineMatch,
 } from '../src/online/match/sync';
+import { buildHeroModule, type BuildState } from '../src/games/build-hero/state';
 import { gameRegistry } from '../src/games/registry';
 
 function ok(value: unknown, message: string) {
@@ -175,4 +176,20 @@ test('a present player takes over when the host is gone', () => {
 test('every game can be played online', () => {
   for (const game of gameRegistry) ok(game.supportsOnline, `${game.id} online`);
   for (const id of ENGINE_ONLINE_GAMES) ok(gameRegistry.some((game) => game.id === id), `${id} exists`);
+});
+
+test('parallel actions: two phones spin on the same view and both count', () => {
+  const players = ['Ana', 'Bia'];
+  const config = { universe: 'animes' as const, rerolls: 0, teams: [['Ana'], ['Bia']], together: true };
+  let match = run(emptyMatch('monte-personagem'), 'host', startMutation(buildHeroModule, config, players));
+  for (const team of players) {
+    const action = { type: 'TEAM' as const, team, step: 0, move: { type: 'SPIN' as const } };
+    ok(buildHeroModule.isParallel?.(action), 'team moves are parallel');
+    const result = applyMutation(match, team, null, dispatchMutation(buildHeroModule, action));
+    if (result.status !== 'committed') throw new Error(`Expected commit, got ${result.status}`);
+    match = result.match;
+    equal(applyMutation(match, team, null, dispatchMutation(buildHeroModule, action)).status, 'unchanged', 'repeated tap');
+  }
+  const state = stateOf<BuildState>(match);
+  ok(state.hands.Ana && state.hands.Bia && state.hands.Ana.id !== state.hands.Bia.id, 'each one has their own character');
 });
