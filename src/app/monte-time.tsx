@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { FinalPanel, RoundBadge } from '../components/game';
@@ -13,7 +13,7 @@ import {
   type FootballPlayer,
   type FormationId
 } from '../games/build-team/content';
-import { footballImages, PLAYER_IMAGES_CREDIT, SHOW_PLAYER_IMAGES } from '../games/build-team/images';
+import { footballImages, PLAYER_IMAGES_CREDIT, PLAYER_IMAGES_HEADERS, SHOW_PLAYER_IMAGES } from '../games/build-team/images';
 import {
   buildTeamModule,
   currentRound,
@@ -131,6 +131,11 @@ function initials(name: string) {
     .join('');
 }
 
+/** Browsers send their own User-Agent and do not let a page change it. */
+function photoSource(uri: string) {
+  return Platform.OS === 'web' ? { uri } : { uri, headers: PLAYER_IMAGES_HEADERS };
+}
+
 /** Photo from the internet; initials when there is none or it fails to load. */
 function Portrait({ id, name, size, label }: { id?: string; name?: string; size: number; label?: string }) {
   const { colors } = useAppTheme();
@@ -158,7 +163,12 @@ function Portrait({ id, name, size, label }: { id?: string; name?: string; size:
       </View>
     );
   }
-  return <Image source={{ uri }} onError={() => setFailed(true)} style={[styles.portrait, frame]} resizeMode="cover" accessibilityLabel={name} />;
+  // Taller than the circle and aligned to the top, so the crop keeps the face and loses the shirt.
+  return (
+    <View style={[styles.portrait, frame, styles.photoFrame]}>
+      <Image source={photoSource(uri)} onError={() => setFailed(true)} style={{ width: size, height: size * 1.3 }} resizeMode="cover" accessibilityLabel={name} />
+    </View>
+  );
 }
 
 function shortName(name: string) {
@@ -290,7 +300,8 @@ function useRoulette(key: string | number, prefetch?: string) {
   useEffect(() => {
     setRolling(true);
     const uri = prefetch && SHOW_PLAYER_IMAGES ? footballImages[prefetch] : undefined;
-    if (uri) Image.prefetch(uri).catch(() => undefined);
+    // Prefetch cannot send headers, so on Android Wikimedia would refuse it.
+    if (uri && Platform.OS !== 'android') Image.prefetch(uri).catch(() => undefined);
     let ticks = 0;
     timer.current = setInterval(() => {
       ticks += 1;
@@ -722,6 +733,7 @@ const styles = StyleSheet.create({
   spinCard: { gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.lg },
   center: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   portrait: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photoFrame: { justifyContent: 'flex-start' },
   pitch: { borderWidth: 1, borderRadius: 16, paddingVertical: spacing.sm, gap: spacing.sm, overflow: 'hidden' },
   pitchLine: { position: 'absolute', left: 0, right: 0, top: '50%', height: 1 },
   pitchRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-start' },

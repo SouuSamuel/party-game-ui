@@ -4,6 +4,13 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Monte seu Time: fotos corrigidas',
+    items: [
+      'As fotos dos jogadores e técnicos agora aparecem no Android. Antes só saíam as iniciais.',
+      'O corte das fotos foi ajustado para mostrar melhor o rosto.'
+    ]
+  },
+  {
     title: 'Jogo novo: Monte seu Time',
     items: [
       'Sorteie o técnico, escolha a formação e monte o seu time de futebol na roleta, com 160 craques atuais e 49 lendas raras.',
