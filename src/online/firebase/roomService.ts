@@ -51,7 +51,7 @@ export type OnlineRoomService = {
   /** Engine games: opens the match (host); the host then picks the settings inside the game. */
   startMatch: (roomId: string, gameId: OnlineGameId) => Promise<OnlineCommandResult>;
   /** Engine games: applies a change to the match in a transaction (any player). */
-  mutateMatch: (roomId: string, seenSeq: number, mutation: MatchMutation) => Promise<OnlineCommandResult>;
+  mutateMatch: (roomId: string, seenSeq: number | null, mutation: MatchMutation) => Promise<OnlineCommandResult>;
   /** Ends the current match and brings everyone back to the lobby. */
   backToLobby: (roomId: string) => Promise<OnlineCommandResult>;
   /** Takes over as host when the host has been gone for a while. */
@@ -457,7 +457,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     });
   }
 
-  async function mutateMatch(roomId: string, seenSeq: number, mutation: MatchMutation) {
+  async function mutateMatch(roomId: string, seenSeq: number | null, mutation: MatchMutation) {
     const identity = await getAnonymousIdentity();
     return runTransaction(db, async (transaction) => {
       const roomRef = doc(db, 'rooms', roomId);

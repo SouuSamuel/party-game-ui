@@ -4,29 +4,38 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { FinalPanel, ResultBars, RoundBadge } from '../components/game';
+import { BuildShowdown } from '../components/BuildShowdown';
+import { CharacterPortrait } from '../components/CharacterPortrait';
 import { PerfectCelebration } from '../components/PerfectCelebration';
-import { buildStats, buildUniverses, type BuildCharacter, type BuildUniverse } from '../games/build-hero/content';
+import { buildStats, buildUniverses, type BuildCharacter, type BuildStatId, type BuildUniverse } from '../games/build-hero/content';
 import { buildCharacterImages, SHOW_CHARACTER_IMAGES } from '../games/build-hero/images';
 import {
   BUILD_MAX_TOTAL,
   BUILD_REROLL_OPTIONS,
   BUILD_SLOT_COUNT,
+  buildDuels,
   buildHeroModule,
   buildTotal,
   currentChooser,
   currentRound,
   currentTeam,
+  emptySlots,
   finalRanking,
+  isBuildComplete,
   isPerfectBuild,
   revealedTeam,
+  teamChooser,
+  teamOf,
   type BuildConfig,
   type BuildSlots,
   type BuildState,
+  type BuildTeamMove,
   type BuildTeamSize
 } from '../games/build-hero/state';
 import { groupUp, randomPairs, teamName } from '../games/engine/teams';
 import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
+import { useOnlineMatch } from '../online/match/OnlineMatchContext';
 import { spacing, useAppTheme } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
@@ -54,6 +63,24 @@ export default function BuildHeroScreen() {
 
   const header = <AppHeader eyebrow={universeName(state.config.universe)} title={NAME} art={getGameArt('monte-personagem')} onBack={() => router.back()} />;
 
+  if (state.phase === 'together') {
+    return (
+      <GameScreen>
+        {header}
+        <TogetherStep state={state} onMove={(team, step, move) => match.dispatch({ type: 'TEAM', team, step, move })} />
+      </GameScreen>
+    );
+  }
+
+  if (state.phase === 'final' && state.config.together) {
+    return (
+      <GameScreen>
+        {header}
+        <TogetherFinal state={state} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
+      </GameScreen>
+    );
+  }
+
   if (state.phase === 'final') {
     return (
       <GameScreen>
@@ -80,15 +107,24 @@ export default function BuildHeroScreen() {
       <RoundBadge round={currentRound(state) + 1} total={BUILD_SLOT_COUNT} label={`Vez de ${team}`} />
       {!solo ? <AppText align="center">{`Quem escolhe agora: ${currentChooser(state)}`}</AppText> : null}
       {state.phase === 'spin' ? (
-        <SpinStep state={state} onSpin={() => match.dispatch({ type: 'SPIN' })} />
+        <SpinStep slots={state.builds[team]} team={team} onSpin={() => match.dispatch({ type: 'SPIN' })} />
       ) : (
-        <PlaceStep state={state} onPlace={(stat) => match.dispatch({ type: 'PLACE', stat })} onReroll={() => match.dispatch({ type: 'REROLL' })} />
+        <PlaceStep
+          slots={state.builds[team]}
+          character={state.current}
+          deck={state.deck}
+          rollKey={state.deckIndex}
+          rerollsLeft={state.rerollsLeft[team] ?? 0}
+          onPlace={(stat) => match.dispatch({ type: 'PLACE', stat })}
+          onReroll={() => match.dispatch({ type: 'REROLL' })}
+        />
       )}
     </GameScreen>
   );
 }
 
 function ConfigStep({ players, onStart }: { players: string[]; onStart: (config: BuildConfig, units: readonly string[]) => void }) {
+  const online = useOnlineMatch();
   const [universe, setUniverse] = useState<BuildUniverse>('animes');
   const [size, setSize] = useState<BuildTeamSize>(1);
   const [rerolls, setRerolls] = useState<number>(1);
@@ -151,6 +187,8 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
         {players.length < 4 ? <AppText variant="caption">{`Dupla precisa de 2 jogadores, Trio de 3 e Quarteto de 4.`}</AppText> : null}
       </Card>
 
+      {online ? <AppText align="center">Cada um gira e escolhe no próprio celular, todos ao mesmo tempo. No fim tem o confronto.</AppText> : null}
+
       <Card style={styles.section}>
         <AppText variant="subtitle">Girar de novo</AppText>
         <AppText variant="caption">Quantas vezes cada um pode descartar o personagem sorteado e girar outra vez.</AppText>
@@ -167,40 +205,11 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
         disabled={players.length === 0}
         onPress={() => {
           void playSoundEffect('start');
-          onStart({ universe, rerolls, teams }, teams.map(teamName));
+          onStart({ universe, rerolls, teams, together: Boolean(online) }, teams.map(teamName));
         }}
       />
     </GameScreen>
   );
-}
-
-function initials(name: string) {
-  return name
-    .split(/[\s-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
-}
-
-/** Character picture from the internet; initials when there is none or it fails to load. */
-function Portrait({ character, size }: { character?: BuildCharacter; size: number }) {
-  const { colors } = useAppTheme();
-  const [failed, setFailed] = useState(false);
-  const uri = character && SHOW_CHARACTER_IMAGES ? buildCharacterImages[character.id] : undefined;
-  useEffect(() => setFailed(false), [uri]);
-  const frame = { width: size, height: size, borderRadius: size * 0.22, borderColor: colors.border, backgroundColor: colors.surfaceStrong };
-  if (!character) return <View style={[styles.portrait, frame]} />;
-  if (!uri || failed) {
-    return (
-      <View style={[styles.portrait, frame, { backgroundColor: colors.accentSoft }]}>
-        <AppText variant={size >= 80 ? 'display' : 'subtitle'} tone="accent">
-          {initials(character.name)}
-        </AppText>
-      </View>
-    );
-  }
-  return <Image source={{ uri }} onError={() => setFailed(true)} style={[styles.portrait, frame]} resizeMode="cover" accessibilityLabel={character.name} />;
 }
 
 /** Five pictures side by side with the attribute under each. */
@@ -209,7 +218,7 @@ function PortraitStrip({ slots }: { slots: BuildSlots | undefined }) {
     <View style={styles.strip}>
       {buildStats.map((stat) => (
         <View key={stat.id} style={styles.stripItem}>
-          <Portrait character={slots?.[stat.id]} size={56} />
+          <CharacterPortrait character={slots?.[stat.id]} size={56} />
           <AppText variant="caption" align="center">
             {stat.name}
           </AppText>
@@ -241,7 +250,7 @@ function BuildCard({ slots, title, scores }: { slots: BuildSlots | undefined; ti
         const character = slots?.[stat.id];
         return (
           <View key={stat.id} style={styles.slotRow}>
-            {character ? <Portrait character={character} size={32} /> : <Ionicons name={stat.icon} size={18} color={colors.borderStrong} style={styles.slotIcon} />}
+            {character ? <CharacterPortrait character={character} size={32} /> : <Ionicons name={stat.icon} size={18} color={colors.borderStrong} style={styles.slotIcon} />}
             <AppText variant="caption" style={styles.slotLabel}>
               {stat.name}
             </AppText>
@@ -255,8 +264,7 @@ function BuildCard({ slots, title, scores }: { slots: BuildSlots | undefined; ti
   );
 }
 
-function SpinStep({ state, onSpin }: { state: BuildState; onSpin: () => void }) {
-  const team = currentTeam(state);
+function SpinStep({ slots, team, busy, onSpin }: { slots: BuildSlots | undefined; team: string; busy?: boolean; onSpin: () => void }) {
   const { colors } = useAppTheme();
   return (
     <>
@@ -268,34 +276,34 @@ function SpinStep({ state, onSpin }: { state: BuildState; onSpin: () => void }) 
         <AppText align="center">Saiu um personagem? Escolha em qual atributo ele entra. Depois não dá para trocar.</AppText>
       </Card>
       <AppButton
-        label="Girar a roleta"
+        label={busy ? 'Girando...' : 'Girar a roleta'}
         icon="sync-outline"
+        disabled={busy}
         onPress={() => {
           void hapticTap();
           void playSoundEffect('start');
           onSpin();
         }}
       />
-      <BuildCard slots={state.builds[team]} title={`Personagem de ${team}`} />
+      <BuildCard slots={slots} title={`Personagem de ${team}`} />
     </>
   );
 }
 
 /** Cycles through names for a moment, then lands on the drawn character. */
-function useRoulette(state: BuildState) {
+function useRoulette(character: BuildCharacter | undefined, deck: readonly BuildCharacter[], key: number) {
   const [rolling, setRolling] = useState(true);
   const [name, setName] = useState('');
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
-  const key = state.deckIndex;
 
   useEffect(() => {
     setRolling(true);
-    const uri = state.current && SHOW_CHARACTER_IMAGES ? buildCharacterImages[state.current.id] : undefined;
+    const uri = character && SHOW_CHARACTER_IMAGES ? buildCharacterImages[character.id] : undefined;
     if (uri) Image.prefetch(uri).catch(() => undefined);
     let ticks = 0;
     timer.current = setInterval(() => {
       ticks += 1;
-      const pick = state.deck[Math.floor(Math.random() * state.deck.length)];
+      const pick = deck[Math.floor(Math.random() * deck.length)];
       setName(pick?.name ?? '');
       if (ticks >= 12) {
         if (timer.current) clearInterval(timer.current);
@@ -313,19 +321,30 @@ function useRoulette(state: BuildState) {
   return { rolling, name };
 }
 
-function PlaceStep({ state, onPlace, onReroll }: { state: BuildState; onPlace: (stat: (typeof buildStats)[number]['id']) => void; onReroll: () => void }) {
-  const team = currentTeam(state);
-  const slots = state.builds[team] ?? {};
-  const roulette = useRoulette(state);
-  const character = state.current;
-  const rerollsLeft = state.rerollsLeft[team] ?? 0;
+type PlaceStepProps = {
+  slots: BuildSlots | undefined;
+  character?: BuildCharacter;
+  deck: readonly BuildCharacter[];
+  /** Changes on every draw: the roulette spins again. */
+  rollKey: number;
+  rerollsLeft: number;
+  busy?: boolean;
+  /** Set when a team mate is the one choosing: the screen only shows what is going on. */
+  chooser?: string;
+  onPlace: (stat: BuildStatId) => void;
+  onReroll: () => void;
+};
+
+function PlaceStep({ slots = {}, character, deck, rollKey, rerollsLeft, busy, chooser, onPlace, onReroll }: PlaceStepProps) {
+  const roulette = useRoulette(character, deck, rollKey);
+  const locked = roulette.rolling || Boolean(busy) || Boolean(chooser);
 
   return (
     <>
       <HighlightCard label={roulette.rolling ? 'Girando...' : 'Saiu'} value={roulette.rolling ? roulette.name : character?.name ?? ''} tone="accent">
         {!roulette.rolling && character ? (
           <View style={styles.center}>
-            <Portrait character={character} size={140} />
+            <CharacterPortrait character={character} size={140} />
           </View>
         ) : null}
         {!roulette.rolling && character ? (
@@ -336,7 +355,7 @@ function PlaceStep({ state, onPlace, onReroll }: { state: BuildState; onPlace: (
       </HighlightCard>
 
       <Card style={styles.section}>
-        <AppText variant="subtitle">Em qual atributo ele entra?</AppText>
+        <AppText variant="subtitle">{chooser ? `${chooser} está escolhendo o atributo` : 'Em qual atributo ele entra?'}</AppText>
         {buildStats.map((stat) => {
           const filled = slots[stat.id];
           return (
@@ -345,19 +364,19 @@ function PlaceStep({ state, onPlace, onReroll }: { state: BuildState; onPlace: (
               label={stat.name}
               description={filled ? `Já tem: ${filled.name}` : 'Livre'}
               icon={stat.icon}
-              disabled={Boolean(filled) || roulette.rolling}
+              disabled={Boolean(filled) || locked}
               onPress={() => onPlace(stat.id)}
             />
           );
         })}
       </Card>
 
-      {rerollsLeft > 0 ? (
+      {rerollsLeft > 0 && !chooser ? (
         <AppButton
           label={`Girar de novo (${rerollsLeft} ${rerollsLeft === 1 ? 'restante' : 'restantes'})`}
           icon="refresh-outline"
           variant="secondary"
-          disabled={roulette.rolling}
+          disabled={locked}
           onPress={() => {
             void playSoundEffect('start');
             onReroll();
@@ -365,6 +384,205 @@ function PlaceStep({ state, onPlace, onReroll }: { state: BuildState; onPlace: (
         />
       ) : null}
     </>
+  );
+}
+
+/** Online: every team plays at its own pace; whoever finishes waits here for the others. */
+function TogetherStep({ state, onMove }: { state: BuildState; onMove: (team: string, step: number, move: BuildTeamMove) => void }) {
+  const online = useOnlineMatch();
+  const me = online?.myName ?? '';
+  const team = teamOf(state, me);
+  const step = team ? state.steps[team] ?? 0 : 0;
+  // Step of a move that is on its way to the room: locks the buttons until it comes back.
+  const [sent, setSent] = useState<number>();
+  const busy = sent === step;
+
+  useEffect(() => {
+    if (sent === undefined) return undefined;
+    // Lost connection: let the player try again.
+    const timer = setTimeout(() => setSent(undefined), 6000);
+    return () => clearTimeout(timer);
+  }, [sent]);
+
+  const progress = <TeamProgress state={state} mine={team} isAway={online?.isAway} onAutofill={(other) => onMove(other, state.steps[other] ?? 0, { type: 'AUTOFILL' })} />;
+  if (!team || isBuildComplete(state.builds[team])) {
+    return (
+      <>
+        <Card style={styles.spinCard}>
+          <AppText variant="title" align="center">
+            {team ? 'Seu personagem está pronto!' : 'Partida em andamento'}
+          </AppText>
+          <AppText align="center">O confronto começa quando todo mundo terminar.</AppText>
+        </Card>
+        {progress}
+        {team ? <BuildCard slots={state.builds[team]} title={`Personagem de ${team}`} /> : null}
+      </>
+    );
+  }
+
+  const move = (next: BuildTeamMove) => {
+    setSent(step);
+    onMove(team, step, next);
+  };
+  const chooser = teamChooser(state, team);
+  const myTurn = chooser === me || Boolean(online?.isAway(chooser));
+  const hand = state.hands[team];
+  const round = BUILD_SLOT_COUNT - emptySlots(state.builds[team]).length + 1;
+  return (
+    <>
+      <RoundBadge round={round} total={BUILD_SLOT_COUNT} label={team === me ? 'Todos ao mesmo tempo' : `Time ${team}`} />
+      {team !== me ? <AppText align="center">{myTurn ? 'Agora é você quem escolhe' : `Quem escolhe agora: ${chooser}`}</AppText> : null}
+      {hand ? (
+        <PlaceStep
+          slots={state.builds[team]}
+          character={hand}
+          deck={state.deck}
+          rollKey={step}
+          rerollsLeft={state.rerollsLeft[team] ?? 0}
+          busy={busy}
+          chooser={myTurn ? undefined : chooser}
+          onPlace={(stat) => move({ type: 'PLACE', stat })}
+          onReroll={() => move({ type: 'REROLL' })}
+        />
+      ) : myTurn ? (
+        <SpinStep slots={state.builds[team]} team={team} busy={busy} onSpin={() => move({ type: 'SPIN' })} />
+      ) : (
+        <BuildCard slots={state.builds[team]} title={`Personagem de ${team}`} />
+      )}
+      {progress}
+    </>
+  );
+}
+
+/** How far each rival is (never what they picked: that is for the confrontation). */
+function TeamProgress({ state, mine, isAway, onAutofill }: { state: BuildState; mine?: string; isAway?: (player: string) => boolean; onAutofill: (team: string) => void }) {
+  const { colors } = useAppTheme();
+  const rivals = state.players.filter((team) => team !== mine);
+  if (rivals.length === 0) return null;
+  const waiting = !mine || isBuildComplete(state.builds[mine]);
+  return (
+    <Card style={styles.section}>
+      <AppText variant="subtitle">Como estão os outros</AppText>
+      {rivals.map((team) => {
+        const filled = BUILD_SLOT_COUNT - emptySlots(state.builds[team]).length;
+        const done = filled === BUILD_SLOT_COUNT;
+        const away = !done && (state.config.teams[state.players.indexOf(team)] ?? []).every((member) => isAway?.(member));
+        return (
+          <View key={team} style={styles.section}>
+            <View style={styles.slotRow}>
+              <AppText tone="default" style={styles.flex}>
+                {team}
+              </AppText>
+              {away ? <AppText variant="caption">saiu</AppText> : null}
+              <View style={styles.dots} accessible accessibilityLabel={`${filled} de ${BUILD_SLOT_COUNT}`}>
+                {buildStats.map((stat, index) => (
+                  <View key={stat.id} style={[styles.dot, { backgroundColor: index < filled ? colors.accent : colors.surfaceStrong }]} />
+                ))}
+              </View>
+              <Ionicons name={done ? 'checkmark-circle' : 'hourglass-outline'} size={20} color={done ? colors.accentText : colors.mutedStrong} />
+            </View>
+            {away && waiting ? <AppButton label={`Completar por ${team}`} icon="shuffle-outline" variant="secondary" onPress={() => onAutofill(team)} /> : null}
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** Online end: the confrontation plays on each phone, then any 50/50, then who beat whom. */
+function TogetherFinal({ state, onPlayAgain, onChangeSettings }: { state: BuildState; onPlayAgain: () => void; onChangeSettings: () => void }) {
+  const online = useOnlineMatch();
+  const [fought, setFought] = useState(state.players.length < 2);
+  const [celebrated, setCelebrated] = useState(0);
+  const perfect = state.players.filter((team) => isPerfectBuild(state.builds[team]));
+  const star = perfect[celebrated];
+
+  if (!fought) return <BuildShowdown teams={state.players.map((name) => ({ name, slots: state.builds[name] ?? {} }))} onDone={() => setFought(true)} />;
+  if (star) return <Celebration key={star} team={star} slots={state.builds[star]} onClose={() => setCelebrated(celebrated + 1)} />;
+  if (state.players.length < 2) return <FinalStep state={state} onPlayAgain={onPlayAgain} onChangeSettings={onChangeSettings} />;
+
+  const rows = finalRanking(state);
+  const winners = rows.filter((row) => row.position === 1).map((row) => row.playerId);
+  const few = state.players.length <= 4;
+  const focus = teamOf(state, online?.myName ?? '') ?? winners[0];
+  return (
+    <FinalPanel
+      rows={rows}
+      onPlayAgain={onPlayAgain}
+      onChangeSettings={onChangeSettings}
+      subtitle={winners.length > 1 ? `Empate entre ${winners.join(' e ')}!` : `${winners[0]} montou o personagem mais forte!`}
+    >
+      <DuelsCard title={few ? 'Quem ganhou de quem' : `Confrontos de ${focus}`} duels={few ? buildDuels(state) : buildDuels(state, focus)} />
+      {few ? <StatsCard state={state} teams={rows.map((row) => row.playerId)} /> : <BuildCard slots={state.builds[focus]} title={`Personagem de ${focus}`} scores />}
+    </FinalPanel>
+  );
+}
+
+function DuelsCard({ title, duels }: { title: string; duels: ReturnType<typeof buildDuels> }) {
+  return (
+    <Card style={styles.section}>
+      <AppText variant="subtitle">{title}</AppText>
+      {duels.map((duel) => (
+        <View key={`${duel.a}|${duel.b}`} style={styles.duel}>
+          <View style={styles.slotRow}>
+            <AppText variant="subtitle" align="right" tone={duel.winner === duel.a ? 'accent' : 'muted'} style={styles.flex}>
+              {duel.a}
+            </AppText>
+            <AppText variant="title">{`${duel.pointsA} × ${duel.pointsB}`}</AppText>
+            <AppText variant="subtitle" tone={duel.winner === duel.b ? 'accent' : 'muted'} style={styles.flex}>
+              {duel.b}
+            </AppText>
+          </View>
+          <AppText variant="caption" align="center">
+            {`${duel.winner ? `${duel.winner} ganhou` : 'Empate'} · atributos: ${duel.statsA} a ${duel.statsB}`}
+          </AppText>
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+/** Every attribute with each team's character, the best rating highlighted. */
+function StatsCard({ state, teams }: { state: BuildState; teams: readonly string[] }) {
+  return (
+    <Card style={styles.section}>
+      <AppText variant="subtitle">Atributo por atributo</AppText>
+      {buildStats.map((stat) => {
+        const rate = (team: string) => state.builds[team]?.[stat.id]?.stats[stat.id] ?? 0;
+        const best = Math.max(...teams.map(rate));
+        return (
+          <View key={stat.id} style={styles.duel}>
+            <AppText variant="eyebrow">{stat.name}</AppText>
+            {teams.map((team) => {
+              const character = state.builds[team]?.[stat.id];
+              return (
+                <View key={team} style={styles.slotRow}>
+                  <CharacterPortrait character={character} size={36} />
+                  <View style={styles.flex}>
+                    <AppText tone="default">{character?.name ?? '-'}</AppText>
+                    <AppText variant="caption">{team}</AppText>
+                  </View>
+                  <AppText variant="subtitle" tone={rate(team) === best ? 'accent' : 'muted'}>
+                    {String(rate(team))}
+                  </AppText>
+                </View>
+              );
+            })}
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
+function Celebration({ team, slots, onClose }: { team: string; slots: BuildSlots | undefined; onClose: () => void }) {
+  return (
+    <PerfectCelebration
+      title="Personagem perfeito!"
+      name={team}
+      items={buildStats.map((stat) => ({ id: stat.id, label: stat.name, points: slots?.[stat.id]?.stats[stat.id] ?? 0, picture: <CharacterPortrait character={slots?.[stat.id]} size={60} /> }))}
+      onClose={onClose}
+    />
   );
 }
 
@@ -400,13 +618,7 @@ function RevealStep({ state, onNext }: { state: BuildState; onNext: () => void }
         ) : null}
       </HighlightCard>
       {perfect && celebrated !== state.revealIndex ? (
-        <PerfectCelebration
-          key={state.revealIndex}
-          title="Personagem perfeito!"
-          name={team}
-          items={buildStats.map((stat) => ({ id: stat.id, label: stat.name, points: slots?.[stat.id]?.stats[stat.id] ?? 0, picture: <Portrait character={slots?.[stat.id]} size={60} /> }))}
-          onClose={() => setCelebrated(state.revealIndex)}
-        />
+        <Celebration key={state.revealIndex} team={team} slots={slots} onClose={() => setCelebrated(state.revealIndex)} />
       ) : null}
       <PortraitStrip slots={state.builds[team]} />
       <BuildCard slots={state.builds[team]} title="Notas de cada atributo" scores />
@@ -435,7 +647,9 @@ const styles = StyleSheet.create({
   slotRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   slotLabel: { width: 96 },
   slotIcon: { width: 32, textAlign: 'center' },
-  portrait: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  duel: { gap: 4 },
+  dots: { flexDirection: 'row', gap: 4 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   strip: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
   stripItem: { alignItems: 'center', gap: 4, flex: 1 },
   center: { alignItems: 'center', paddingVertical: spacing.xs },

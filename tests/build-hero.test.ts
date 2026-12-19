@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { buildCharacters, buildStats, charactersFor } from '../src/games/build-hero/content';
-import { BUILD_SLOT_COUNT, buildHeroModule, buildTotal, currentChooser, currentTeam, finalRanking, isPerfectBuild, type BuildSlots, type BuildState } from '../src/games/build-hero/state';
+import { BUILD_SLOT_COUNT, buildHeroModule, buildDuel, buildDuels, buildTotal, currentChooser, currentTeam, finalRanking, isBuildComplete, isPerfectBuild, teamChooser, teamOf, type BuildSlots, type BuildState, type BuildTeamMove } from '../src/games/build-hero/state';
 import { teamName } from '../src/games/engine/teams';
 import { buildCharacterImages } from '../src/games/build-hero/images';
 
@@ -121,4 +121,79 @@ test('build-hero: 50/50 is possible in both universes and only counts when every
     ok(!isPerfectBuild({ ...slots, qi: undefined }), 'An empty attribute is not perfect.');
   }
   ok(!isPerfectBuild(undefined), 'No build is not perfect.');
+});
+
+function together(players: string[], teams = players.map((player) => [player])) {
+  return buildHeroModule.createInitialState({ universe: 'animes', rerolls: 1, teams, together: true }, players, { random: seeded() });
+}
+
+function move(state: BuildState, team: string, next: BuildTeamMove, step = state.steps[team]) {
+  return buildHeroModule.applyAction(state, { type: 'TEAM', team, step, move: next });
+}
+
+test('build-hero together: teams play at their own pace and the match ends with the last one', () => {
+  const players = ['Ana', 'Bia', 'Caio'];
+  let state = together(players);
+  equal(state.phase, 'together');
+  equal(buildHeroModule.turn?.(state), undefined, 'nobody waits');
+  for (const player of players) state = move(state, player, { type: 'SPIN' });
+  equal(new Set(players.map((player) => state.hands[player]?.id)).size, 3, 'different characters.');
+  // Ana finishes everything while the others still hold their first character.
+  while (!isBuildComplete(state.builds.Ana)) {
+    if (!state.hands.Ana) state = move(state, 'Ana', { type: 'SPIN' });
+    state = move(state, 'Ana', { type: 'PLACE', stat: buildStats.find((stat) => !state.builds.Ana[stat.id])!.id });
+  }
+  equal(state.phase, 'together', 'still waiting for the others.');
+  equal(move(state, 'Ana', { type: 'SPIN' }), state, 'a finished team cannot spin.');
+  state = move(state, 'Bia', { type: 'AUTOFILL' });
+  equal(state.phase, 'together');
+  state = move(state, 'Caio', { type: 'AUTOFILL' });
+  equal(state.phase, 'final');
+  ok(buildHeroModule.isFinished(state), 'finished');
+  for (const player of players) ok(isBuildComplete(state.builds[player]), `${player} complete.`);
+  equal(finalRanking(state)[0].points, Math.max(...players.map((player) => buildTotal(state.builds[player]))));
+});
+
+test('build-hero together: repeated, late and invalid moves do nothing', () => {
+  let state = together(['Ana', 'Bia']);
+  const spun = move(state, 'Ana', { type: 'SPIN' });
+  equal(move(spun, 'Ana', { type: 'SPIN' }, 0), spun, 'double tap on spin.');
+  equal(move(spun, 'Ana', { type: 'SPIN' }), spun, 'cannot spin with a character in hand.');
+  equal(move(state, 'Ana', { type: 'PLACE', stat: 'forca' }), state, 'nothing in hand.');
+  equal(move(state, 'Zeca', { type: 'SPIN' }, 0), state, 'unknown team.');
+  state = move(spun, 'Ana', { type: 'REROLL' });
+  equal(state.rerollsLeft.Ana, 0);
+  equal(move(state, 'Ana', { type: 'REROLL' }), state, 'no rerolls left.');
+  const placed = move(state, 'Ana', { type: 'PLACE', stat: 'forca' });
+  equal(move(placed, 'Ana', { type: 'PLACE', stat: 'qi' }, state.steps.Ana), placed, 'double tap on two attributes.');
+  const again = move(placed, 'Ana', { type: 'SPIN' });
+  equal(move(again, 'Ana', { type: 'PLACE', stat: 'forca' }), again, 'attribute already taken.');
+  equal(again.steps.Bia, 0, 'the other team is untouched.');
+});
+
+test('build-hero together: members of a team alternate', () => {
+  const teams = [['Ana', 'Bia'], ['Caio', 'Duda']];
+  const names = teams.map((members) => teamName(members));
+  let state = together(names, teams);
+  equal(teamOf(state, 'Duda'), names[1]);
+  equal(teamOf(state, 'Zeca'), undefined);
+  equal(teamChooser(state, names[0]), 'Ana');
+  state = move(move(state, names[0], { type: 'SPIN' }), names[0], { type: 'PLACE', stat: 'forca' });
+  equal(teamChooser(state, names[0]), 'Bia');
+  equal(teamChooser(state, names[1]), 'Caio');
+});
+
+test('build-hero: duels say who beat whom', () => {
+  let state = together(['Ana', 'Bia', 'Caio']);
+  for (const player of state.players) state = move(state, player, { type: 'AUTOFILL' });
+  const duels = buildDuels(state);
+  equal(duels.length, 3);
+  equal(buildDuels(state, 'Bia').length, 2);
+  for (const duel of duels) {
+    equal(duel.pointsA, buildTotal(state.builds[duel.a]));
+    ok(duel.pointsA >= duel.pointsB, 'best placed first.');
+    ok(duel.statsA + duel.statsB <= BUILD_SLOT_COUNT, 'attributes.');
+    equal(duel.winner, duel.pointsA === duel.pointsB ? undefined : duel.a);
+  }
+  equal(buildDuel({ ...state, builds: { ...state.builds, Bia: state.builds.Ana } }, 'Ana', 'Bia').winner, undefined, 'tie');
 });

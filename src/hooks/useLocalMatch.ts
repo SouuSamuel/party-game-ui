@@ -80,7 +80,7 @@ function useSyncedMatch<TState, TAction, TConfig>(online: OnlineMatchValue | nul
     (action: TAction) => {
       if (!online) return;
       if (!online.canAct) return online.notifyBlocked();
-      online.mutate(dispatchMutation(module, action));
+      online.mutate(dispatchMutation(module, action), module.isParallel?.(action));
     },
     [module, online]
   );

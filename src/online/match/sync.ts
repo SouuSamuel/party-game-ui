@@ -130,9 +130,9 @@ export function choiceMutation(key: string, value: string | undefined): MatchMut
   };
 }
 
-/** Runs a mutation the way the room service does inside its transaction. */
-export function applyMutation(match: OnlineMatch, uid: string, seenSeq: number, mutation: MatchMutation): { status: 'committed'; match: OnlineMatch } | { status: 'stale' | 'unchanged' } {
-  if (!canCommit(match, seenSeq, uid)) return { status: 'stale' };
+/** Runs a mutation the way the room service does inside its transaction. `seenSeq` null = parallel action, never stale. */
+export function applyMutation(match: OnlineMatch, uid: string, seenSeq: number | null, mutation: MatchMutation): { status: 'committed'; match: OnlineMatch } | { status: 'stale' | 'unchanged' } {
+  if (seenSeq !== null && !canCommit(match, seenSeq, uid)) return { status: 'stale' };
   const patch = mutation(match);
   if (!patch) return { status: 'unchanged' };
   return { status: 'committed', match: commitPatch(match, uid, patch) };

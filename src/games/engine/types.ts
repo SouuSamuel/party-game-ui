@@ -27,6 +27,12 @@ export type GameModule<TState, TAction, TConfig> = {
   usedContentIds?: (state: TState) => string[];
   /** Online only: who acts and who can't look at this step. Undefined = shared screen, anyone acts. */
   turn?: (state: TState) => TurnGate | undefined;
+  /**
+   * Online only: true for actions that stay valid when somebody else acted at the same moment
+   * (players acting in parallel). They run on the newest state instead of being refused as stale,
+   * so the rules themselves must ignore repeated taps.
+   */
+  isParallel?: (action: TAction) => boolean;
 };
 
 /** Splits a group name made by teamName ("Ana, Bia & Caio") back into its members. */
