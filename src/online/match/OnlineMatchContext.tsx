@@ -27,6 +27,8 @@ export type OnlineMatchValue = {
   notifyBlocked: () => void;
 };
 
+const NO_ACTORS: string[] = [];
+
 const OnlineMatchContext = createContext<OnlineMatchValue | null>(null);
 
 /** The online match this screen is part of, or null when playing on one phone. */
@@ -107,7 +109,7 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
   const canAct = tookOver || isActor(gate, myName);
   const hidden = state !== undefined && !tookOver && isHiddenFrom(gate, myName);
   const waitingForHost = state === undefined && !isHost;
-  const actorNames = gate?.actors ?? [];
+  const actorNames = gate?.actors ?? NO_ACTORS;
 
   const actorsAway =
     actorNames.length > 0 &&
@@ -121,8 +123,12 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
       const seen = seqRef.current;
       queueRef.current = queueRef.current.then(async () => {
         try {
+          // Waits only for the change to show on this phone, so quick taps don't queue behind the network.
           const result = await service.mutateMatch(roomId, seen, mutation);
           if (!result.ok && result.code !== 'stale') setToast(result.message);
+          void result.confirmed?.then((confirmed) => {
+            if (!confirmed.ok && confirmed.code !== 'stale') setToast(confirmed.message);
+          });
         } catch {
           setToast('Sem conexão. Tente de novo.');
         }

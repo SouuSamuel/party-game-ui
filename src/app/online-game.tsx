@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppButton, EmptyState, GameScreen } from '../components/ui';
@@ -10,7 +10,7 @@ import { useRoomPresence } from '../hooks/useRoomPresence';
 import { getOnlineRoomService } from '../online/firebase';
 import { OnlineMatchProvider } from '../online/match/OnlineMatchContext';
 import { onlineMatchScreens } from '../online/match/screens';
-import { normalizeMatch } from '../online/match/sync';
+import { normalizeMatch, sameMatch, type OnlineMatch } from '../online/match/sync';
 import type { OnlineRoomSnapshot } from '../online/types';
 
 function backToLobby(roomId: string, playerName: string) {
@@ -37,6 +37,19 @@ export default function OnlineGameScreen() {
 
   useRoomPresence(service, roomId, uid, snapshot);
 
+  // Presence and heartbeats update the snapshot often; the game screen only re-renders when the match changes.
+  const rawMatch = snapshot?.room.match;
+  const selectedGameId = snapshot?.room.selectedGameId;
+  const matchRef = useRef<OnlineMatch | undefined>(undefined);
+  const match = useMemo(() => {
+    const next = normalizeMatch(rawMatch, normalizeGameId(String(selectedGameId)));
+    if (next && matchRef.current && sameMatch(matchRef.current, next)) return matchRef.current;
+    matchRef.current = next;
+    return next;
+  }, [rawMatch, selectedGameId]);
+  const Screen = match ? onlineMatchScreens[match.gameId] : undefined;
+  const screen = useMemo(() => (Screen ? <Screen /> : null), [Screen]);
+
   const status = snapshot?.room.status;
   useEffect(() => {
     // The host ended the match: everyone goes back to the lobby.
@@ -60,8 +73,6 @@ export default function OnlineGameScreen() {
     );
   }
 
-  const match = normalizeMatch(snapshot.room.match, normalizeGameId(String(snapshot.room.selectedGameId)));
-  const Screen = match ? onlineMatchScreens[match.gameId] : undefined;
   if (match && Screen) {
     const me = snapshot.participants.find((participant) => participant.uid === uid);
     return (
@@ -76,7 +87,7 @@ export default function OnlineGameScreen() {
           participants={snapshot.participants}
           service={service}
         >
-          <Screen />
+          {screen}
         </OnlineMatchProvider>
         <PresenceToast participants={snapshot.participants} uid={uid} />
       </View>

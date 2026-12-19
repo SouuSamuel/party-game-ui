@@ -4,8 +4,11 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
-    title: 'Saiba quem caiu da sala',
+    title: 'Online mais rápido e liso',
     items: [
+      'No online, o seu toque aparece na hora no seu celular, e os amigos veem em menos de meio segundo.',
+      'Se duas pessoas tocarem juntas, vale a primeira e a outra é desfeita sem travar a tela.',
+      'A tela do jogo não fica mais se redesenhando sozinha enquanto os celulares avisam que estão na sala.',
       'No online, se o celular de alguém cair, todo mundo é avisado em poucos segundos, e também quando a pessoa volta.',
       'Se quem caiu era o anfitrião, outra pessoa assume na hora e a partida continua.',
       'O lobby mostra quem está online, ausente ou caiu.'

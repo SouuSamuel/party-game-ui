@@ -55,6 +55,11 @@ export function commitPatch(match: OnlineMatch, uid: string, patch: MatchPatch):
   return { ...match, ...patch, seq, recent: [...match.recent, { seq, uid }].slice(-RECENT_LIMIT) };
 }
 
+/** True when two copies of the match hold the same game data (every change bumps seq or swaps the game). */
+export function sameMatch(a: OnlineMatch, b: OnlineMatch) {
+  return a.gameId === b.gameId && a.seq === b.seq && a.stateJson === b.stateJson && a.configJson === b.configJson && a.unitsJson === b.unitsJson && JSON.stringify(a.choices) === JSON.stringify(b.choices) && a.usedIds.length === b.usedIds.length;
+}
+
 export function parseJson<T>(text: string | null | undefined): T | undefined {
   if (!text) return undefined;
   try {

@@ -29,6 +29,19 @@ service cloud.firestore {
       return !('expiresAt' in data) || (data.expiresAt is timestamp && data.expiresAt < request.time + duration.value(3, 'd'));
     }
 
+    // A match change must build on the latest version: seq goes up by exactly one. Phones write the
+    // match straight away (no transaction) and this rule turns away the slower of two simultaneous taps.
+    // The host may also clear the match or open a new one (seq 0).
+    function matchStepOk(roomId) {
+      let before = resource.data.get('match', null);
+      let after = request.resource.data.get('match', null);
+      return after == null
+        || before == null
+        || after == before
+        || after.seq == before.seq + 1
+        || (after.seq == 0 && room(roomId).data.hostUid == request.auth.uid);
+    }
+
     function lobbyStatus(status) {
       return status in ['waiting', 'configuring', 'lobby'];
     }
@@ -80,7 +93,8 @@ service cloud.firestore {
         && request.resource.data.maxParticipants == resource.data.maxParticipants
         && request.resource.data.code == resource.data.code
         && validExpiry(request.resource.data)
-        && request.resource.data.status in ['waiting', 'configuring', 'lobby', 'playing', 'finished', 'ended'];
+        && request.resource.data.status in ['waiting', 'configuring', 'lobby', 'playing', 'finished', 'ended']
+        && matchStepOk(roomId);
 
       allow delete: if false;
 
