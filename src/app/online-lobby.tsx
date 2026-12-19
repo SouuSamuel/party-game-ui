@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { getOnlineRoomService } from '../online/firebase';
 import type { OnlineGameId, OnlineRoomSnapshot } from '../online/types';
 import { useRoomPresence } from '../hooks/useRoomPresence';
 import { isEngineOnlineGame, isPresent } from '../online/match/sync';
+import { awayReason } from '../online/presence';
 import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function OnlineLobbyScreen() {
@@ -46,7 +47,15 @@ export default function OnlineLobbyScreen() {
     return service.watchRoom(roomId, setSnapshot);
   }, [roomId, service]);
 
-  useRoomPresence(service, roomId, uid, snapshot);
+  // The lobby stays open under the game, which reports my presence itself: never do it twice.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
+  );
+  useRoomPresence(service, focused ? roomId : '', uid, snapshot);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 5000);
@@ -139,11 +148,12 @@ export default function OnlineLobbyScreen() {
             {[...snapshot.participants].sort((a, b) => a.joinedAt - b.joinedAt).map((participant) => {
               const host = participant.uid === snapshot.room.hostUid;
               const present = isPresent(participant, now);
+              const away = awayReason(participant) === 'dropped' ? 'Caiu' : 'Ausente';
               return (
                 <View key={participant.uid} style={styles.participantRow}>
                   <Ionicons name={host ? 'star-outline' : 'person-outline'} size={20} color={host ? theme.colors.accent : theme.colors.muted} />
                   <Text style={[styles.participantName, { color: theme.colors.text }]}>{participant.uid === uid ? `${participant.name} (você)` : participant.name}</Text>
-                  <Chip label={present ? (host ? 'Anfitrião' : 'Online') : 'Ausente'} selected={present} />
+                  <Chip label={present ? (host ? 'Anfitrião' : 'Online') : away} selected={present} />
                 </View>
               );
             })}

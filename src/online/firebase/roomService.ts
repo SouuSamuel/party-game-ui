@@ -21,6 +21,8 @@ import { createCompositeUnsubscribe } from '../listeners';
 import { clearLastOnlineSession, saveLastOnlineSession } from '../localSession';
 import { canJoinRoom, canStartGame, chooseNextHost, cleanPlayerName, DEFAULT_MAX_ONLINE_PARTICIPANTS, generateRoomCode, normalizeRoomCode } from '../model/roomRules';
 import { applyMutation, emptyMatch, isEngineOnlineGame, nextHostCandidate, normalizeMatch, type MatchMutation } from '../match/sync';
+import { createPresenceTracker, withLivePresence, type LivePresence } from '../presence';
+import type { RoomPresenceService } from './presenceService';
 import type { OnlineCommandResult, OnlineGameAction, OnlineGameEnvelope, OnlineGameId, OnlineParticipant, OnlineRoom, OnlineRoomSnapshot } from '../types';
 
 type FirestoreRoom = Omit<OnlineRoom, 'createdAt' | 'updatedAt' | 'endedAt'> & {
@@ -46,6 +48,8 @@ export type OnlineRoomService = {
   watchRoom: (roomId: string, callback: (snapshot?: OnlineRoomSnapshot) => void) => Unsubscribe;
   watchPrivateState: (roomId: string, uid: string, callback: (state?: unknown) => void) => Unsubscribe;
   heartbeat: (roomId: string) => Promise<void>;
+  /** Keeps my live connection registered in the room until the returned function is called. */
+  joinPresence: (roomId: string, uid: string) => Unsubscribe;
   /** Marks me as away (app in background). The next heartbeat puts me back online. */
   markAway: (roomId: string) => Promise<void>;
   /** Engine games: opens the match (host); the host then picks the settings inside the game. */
@@ -143,7 +147,10 @@ async function createUniqueCode(db: Firestore) {
   throw new Error('Nao foi possivel gerar um codigo de sala.');
 }
 
-export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: () => Promise<OnlineIdentity> = defaultIdentity): OnlineRoomService {
+export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: () => Promise<OnlineIdentity> = defaultIdentity, presence?: RoomPresenceService): OnlineRoomService {
+  /** Last known live connections of the room being watched. */
+  let live: Record<string, LivePresence> = {};
+
   async function createRoom(playerName: string) {
     const identity = await getAnonymousIdentity();
     const cleanName = cleanPlayerName(playerName);
@@ -387,7 +394,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     let latestRoom: OnlineRoom | undefined;
     let latestParticipants: OnlineParticipant[] = [];
     const emit = () => {
-      if (latestRoom) callback({ room: latestRoom, participants: latestParticipants });
+      if (latestRoom) callback({ room: latestRoom, participants: withLivePresence(latestParticipants, live) });
     };
 
     const roomUnsubscribe = onSnapshot(doc(db, 'rooms', roomId), (roomSnapshot) => {
@@ -405,13 +412,25 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       emit();
     });
 
-    return createCompositeUnsubscribe([roomUnsubscribe, participantsUnsubscribe]);
+    if (!presence) return createCompositeUnsubscribe([roomUnsubscribe, participantsUnsubscribe]);
+
+    live = {};
+    const tracker = createPresenceTracker((next) => {
+      live = next;
+      emit();
+    });
+    const presenceUnsubscribe = presence.watch(roomId, tracker.update, tracker.reset);
+    return createCompositeUnsubscribe([roomUnsubscribe, participantsUnsubscribe, presenceUnsubscribe, tracker.dispose]);
   }
 
   function watchPrivateState(roomId: string, uid: string, callback: (state?: unknown) => void) {
     return onSnapshot(doc(db, 'rooms', roomId, 'privateStates', uid), (privateSnapshot) => {
       callback(privateSnapshot.exists() ? unpackState(privateSnapshot.data().state) : undefined);
     });
+  }
+
+  function joinPresence(roomId: string, uid: string) {
+    return presence?.join(roomId, uid) ?? (() => undefined);
   }
 
   async function heartbeat(roomId: string) {
@@ -491,7 +510,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
 
   async function claimHostIfNeeded(roomId: string) {
     const identity = await getAnonymousIdentity();
-    const participants = await getRoomParticipants(db, roomId);
+    const participants = withLivePresence(await getRoomParticipants(db, roomId), live);
     return runTransaction(db, async (transaction) => {
       const roomRef = doc(db, 'rooms', roomId);
       const roomSnapshot = await transaction.get(roomRef);
@@ -522,5 +541,6 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     watchRoom,
     watchPrivateState,
     heartbeat,
+    joinPresence,
   };
 }

@@ -2,12 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import * as firebaseAuth from 'firebase/auth';
 import { connectAuthEmulator, getAuth, signInAnonymously, type Auth, type Persistence, type User } from 'firebase/auth';
+import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database';
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore';
 
 export type FirebaseClient = {
   app: FirebaseApp;
   auth: Auth;
   db: Firestore;
+  /** Realtime Database, used only for live presence. Undefined until EXPO_PUBLIC_FIREBASE_DATABASE_URL is set. */
+  presenceDb?: Database;
 };
 
 export type OnlineIdentity = {
@@ -64,7 +67,18 @@ export function getFirebaseClient(): FirebaseClient {
     connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
     connectFirestoreEmulator(db, emulatorHost, 8080);
   }
-  return { app, auth, db };
+  const databaseUrl = process.env.EXPO_PUBLIC_FIREBASE_DATABASE_URL;
+  let presenceDb: Database | undefined;
+  if (databaseUrl) {
+    // A mistyped address must not take the whole online mode down: presence falls back to the heartbeat.
+    try {
+      presenceDb = getDatabase(app, databaseUrl);
+      if (fresh && emulatorHost) connectDatabaseEmulator(presenceDb, emulatorHost, 9000);
+    } catch {
+      presenceDb = undefined;
+    }
+  }
+  return { app, auth, db, presenceDb };
 }
 
 export async function getAnonymousIdentity(): Promise<OnlineIdentity> {

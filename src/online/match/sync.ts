@@ -138,15 +138,17 @@ export function applyMutation(match: OnlineMatch, uid: string, seenSeq: number, 
   return { status: 'committed', match: commitPatch(match, uid, patch) };
 }
 
-/** Players who count as present: online and seen in the last `windowMs`. */
+/** Players who count as present: online and connected now or, when that isn't known, seen in the last `windowMs`. */
 export const PRESENCE_WINDOW_MS = 45_000;
 
-export function isPresent(participant: { status: string; lastSeenAt: number }, now: number, windowMs = PRESENCE_WINDOW_MS) {
-  return participant.status === 'online' && now - participant.lastSeenAt <= windowMs;
+export function isPresent(participant: { status: string; lastSeenAt: number; live?: 'on' | 'off' }, now: number, windowMs = PRESENCE_WINDOW_MS) {
+  if (participant.status !== 'online') return false;
+  if (participant.live) return participant.live === 'on';
+  return now - participant.lastSeenAt <= windowMs;
 }
 
 /** The player who should take over as host when the host is gone: first to join among those present. */
-export function nextHostCandidate<P extends { uid: string; status: string; lastSeenAt: number; joinedAt: number }>(participants: readonly P[], hostUid: string, now: number) {
+export function nextHostCandidate<P extends { uid: string; status: string; lastSeenAt: number; joinedAt: number; live?: 'on' | 'off' }>(participants: readonly P[], hostUid: string, now: number) {
   const host = participants.find((participant) => participant.uid === hostUid);
   if (host && isPresent(host, now)) return undefined;
   const present = participants.filter((participant) => participant.uid !== hostUid && isPresent(participant, now));

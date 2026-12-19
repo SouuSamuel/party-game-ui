@@ -38,7 +38,9 @@ Continuam com os adaptadores de `src/games/<jogo>/onlineAdapter.ts` e a tela `sr
 4. Publique `firestore.rules`.
 5. Publique os indices de `firestore.indexes.json` se o console solicitar.
 
-O projeto usa Cloud Firestore. Nao ha Realtime Database nesta base.
+6. Crie o Realtime Database em modo bloqueado e publique `database.rules.json` (aba Regras). Copie o endereco que aparece no topo da aba Dados para `EXPO_PUBLIC_FIREBASE_DATABASE_URL`.
+
+O jogo inteiro fica no Cloud Firestore. O Realtime Database guarda so a presenca (`presence/{roomId}/{uid}/{connectionId}`): o servidor apaga a entrada sozinho quando a conexao cai (`onDisconnect`). Sem `EXPO_PUBLIC_FIREBASE_DATABASE_URL` o app funciona como antes, so com o heartbeat.
 
 ## Variaveis publicas
 
@@ -51,6 +53,7 @@ EXPO_PUBLIC_FIREBASE_PROJECT_ID=...
 EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=...
 EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=...
 EXPO_PUBLIC_FIREBASE_APP_ID=...
+EXPO_PUBLIC_FIREBASE_DATABASE_URL=...
 ```
 
 No EAS:
@@ -72,6 +75,7 @@ Crie estes secrets no repositorio:
 - `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`
 - `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
 - `EXPO_PUBLIC_FIREBASE_APP_ID`
+- `EXPO_PUBLIC_FIREBASE_DATABASE_URL`
 
 O workflow `.github/workflows/eas-update-preview.yml` executa typecheck, testes, validacao do banco de palavras e `eas update --channel preview`.
 
@@ -129,4 +133,4 @@ Com `firebase-tools` e Java instalados, rode `firebase emulators:start --only au
 - Nas votacoes e notas secretas, as pessoas jogam uma de cada vez (na ordem), como no modo de um celular.
 - Ainda nao foi testado em dois celulares reais.
 - Sem Cloud Functions, a validacao autoritativa total contra clientes modificados e limitada. Quem esta na sala consegue ler o estado completo pelo banco (o app so mostra a cada um o que e dele); para um jogo entre amigos isso basta. Para blindagem forte, mova `sendGameAction` para Cloud Functions.
-- Presenca usa `lastSeenAt`/heartbeat leve; nao ha limpeza automatica de salas antigas.
+- Presenca usa a conexao do Realtime Database (cai em ~5 s; sem sinal, o servidor pode levar ate ~1 min) e, sem ela, `lastSeenAt`/heartbeat; nao ha limpeza automatica de salas antigas.

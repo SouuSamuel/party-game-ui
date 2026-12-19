@@ -4,6 +4,14 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Saiba quem caiu da sala',
+    items: [
+      'No online, se o celular de alguém cair, todo mundo é avisado em poucos segundos, e também quando a pessoa volta.',
+      'Se quem caiu era o anfitrião, outra pessoa assume na hora e a partida continua.',
+      'O lobby mostra quem está online, ausente ou caiu.'
+    ]
+  },
+  {
     title: 'Animação especial para o 50/50',
     items: [
       'No Monte o Personagem, quem conseguir nota 10 nos 5 atributos ganha uma comemoração em tela cheia, com os personagens entrando um a um.',

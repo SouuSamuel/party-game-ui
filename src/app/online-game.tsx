@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { AppButton, EmptyState, GameScreen } from '../components/ui';
 import { LegacyOnlineGame } from '../components/LegacyOnlineGame';
+import { PresenceToast } from '../components/PresenceToast';
 import { getAnonymousIdentity } from '../config/firebase';
 import { normalizeGameId } from '../games/registry';
 import { useRoomPresence } from '../hooks/useRoomPresence';
@@ -63,22 +65,32 @@ export default function OnlineGameScreen() {
   if (match && Screen) {
     const me = snapshot.participants.find((participant) => participant.uid === uid);
     return (
-      <OnlineMatchProvider
-        key={`${roomId}-${match.gameId}`}
-        roomId={roomId}
-        uid={uid}
-        myName={me?.name ?? playerName}
-        isHost={snapshot.room.hostUid === uid}
-        match={match}
-        participants={snapshot.participants}
-        service={service}
-      >
-        <Screen />
-      </OnlineMatchProvider>
+      <View style={{ flex: 1 }}>
+        <OnlineMatchProvider
+          key={`${roomId}-${match.gameId}`}
+          roomId={roomId}
+          uid={uid}
+          myName={me?.name ?? playerName}
+          isHost={snapshot.room.hostUid === uid}
+          match={match}
+          participants={snapshot.participants}
+          service={service}
+        >
+          <Screen />
+        </OnlineMatchProvider>
+        <PresenceToast participants={snapshot.participants} uid={uid} />
+      </View>
     );
   }
 
-  if (snapshot.room.gameState) return <LegacyOnlineGame />;
+  if (snapshot.room.gameState) {
+    return (
+      <View style={{ flex: 1 }}>
+        <LegacyOnlineGame />
+        <PresenceToast participants={snapshot.participants} uid={uid} />
+      </View>
+    );
+  }
 
   return (
     <GameScreen center>

@@ -1,4 +1,5 @@
 import type { GameId } from '../games/types';
+import type { LivePresence } from './presence';
 
 export type OnlineGameId = GameId | 'online-note';
 export type OnlineRoomStatus = 'waiting' | 'configuring' | 'lobby' | 'playing' | 'finished' | 'ended';
@@ -11,6 +12,8 @@ export type OnlineParticipant = {
   status: OnlineParticipantStatus;
   joinedAt: number;
   lastSeenAt: number;
+  /** Live connection (Realtime Database), when known. See online/presence.ts. */
+  live?: LivePresence;
 };
 
 export type OnlineRoom = {

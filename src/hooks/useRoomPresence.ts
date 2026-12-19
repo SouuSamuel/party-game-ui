@@ -7,8 +7,8 @@ import type { OnlineRoomSnapshot } from '../online/types';
 const HEARTBEAT_MS = 15_000;
 
 /**
- * Keeps me "online" in the room: heartbeat every 15 s, "away" when the app goes to the background,
- * and takes over as host when the host has been gone for a while (so the room never gets stuck).
+ * Keeps me "online" in the room: live connection plus a heartbeat every 15 s, "away" when the app goes
+ * to the background, and takes over as host when the host is gone (so the room never gets stuck).
  */
 export function useRoomPresence(service: OnlineRoomService, roomId: string, uid: string, snapshot: OnlineRoomSnapshot | undefined) {
   const snapshotRef = useRef(snapshot);
@@ -34,4 +34,18 @@ export function useRoomPresence(service: OnlineRoomService, roomId: string, uid:
       subscription.remove();
     };
   }, [roomId, service, uid]);
+
+  useEffect(() => {
+    if (!roomId || !uid) return undefined;
+    return service.joinPresence(roomId, uid);
+  }, [roomId, service, uid]);
+
+  // The host's connection dropped: take over now instead of waiting for the next heartbeat.
+  const hostUid = snapshot?.room.hostUid;
+  const hostDropped = snapshot?.participants.some((participant) => participant.uid === hostUid && participant.live === 'off') ?? false;
+  useEffect(() => {
+    const current = snapshotRef.current;
+    if (!hostDropped || !current || !uid || current.room.status === 'ended') return;
+    if (nextHostCandidate(current.participants, current.room.hostUid, Date.now()) === uid) void service.claimHostIfNeeded(roomId).catch(() => undefined);
+  }, [hostDropped, hostUid, roomId, service, uid]);
 }
