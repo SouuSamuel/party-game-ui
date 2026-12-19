@@ -548,6 +548,10 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     const match = normalizeMatch(room.match, normalizeGameId(String(room.selectedGameId)));
     if (room.status !== 'playing' || !match) return { ok: false as const, code: 'invalid-state' as const, message: 'A partida online nao esta ativa.' };
     const result = applyMutation(match, identity.uid, seenSeq, mutation);
+    if (result.status === 'unchanged' && seenSeq === null) {
+      // This phone may be a step behind (my previous tap was refused and is being redone): ask the server.
+      return { ok: true as const, confirmed: redoParallel(roomId, identity.uid, mutation) };
+    }
     if (result.status !== 'committed') {
       return result.status === 'stale' ? { ok: false as const, code: 'stale' as const, message: 'Outra pessoa foi mais rapida.' } : { ok: true as const };
     }
