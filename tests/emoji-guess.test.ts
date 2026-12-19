@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { isRightTitle } from '../src/games/emoji-guess/answer';
 import { emojiGuessRanking, guessPoints, turnOf } from '../src/games/emoji-guess/state';
 import { mysteryItems, mysteryModule } from '../src/games/mystery/state';
 import { songEmojiModule, songItems } from '../src/games/music/state';
@@ -49,6 +50,66 @@ test('emoji guess turns, hints and steals', () => {
   state = songEmojiModule.applyAction(state, { type: 'MISS' });
   state = songEmojiModule.applyAction(state, { type: 'STEAL', player: 'Bia' });
   equal(emojiGuessRanking(state)[0].playerId, 'Bia');
+});
+
+test('typed titles ignore case, accents, punctuation, spaces and small typos', () => {
+  const find = (answer: string) => {
+    const item = [...mysteryItems, ...songItems].find((entry) => entry.answer === answer);
+    if (!item) throw new Error(`${answer} not found.`);
+    return item;
+  };
+  const right: Array<[string, string[]]> = [
+    ['Monstros S.A.', ['Monstros S.A', 'Monstros SA', 'monstros sa', 'monstros s.a', ' MONSTROS  s a ', 'monstro sa', 'mosntros sa']],
+    ['O Rei Leão', ['rei leao', 'o rei leao', 'Rei Leaõ']],
+    ['Homem-Aranha', ['homem aranha', 'homemaranha', 'homen aranha']],
+    ['Up: Altas Aventuras', ['up', 'altas aventuras', 'up altas aventuras']],
+    ['E.T. o Extraterrestre', ['et', 'E.T.', 'et o extraterrestre']],
+    ['Thor', ['tor']],
+    ['Tom e Jerry', ['tom & jerry', 'tom jerry']],
+    ['Round 6', ['round 6', 'raund 6', 'squid game']],
+    ['Blue (Da Ba Dee)', ['blue']],
+    ['Y.M.C.A.', ['ymca']],
+    ["Hips Don't Lie", ['hips dont lie']]
+  ];
+  for (const [answer, guesses] of right) for (const guess of guesses) ok(isRightTitle(find(answer), guess), `"${guess}" should be ${answer}.`);
+  const wrong: Array<[string, string[]]> = [
+    ['Monstros S.A.', ['', '...', 'sa', 'minions', 'divertida mente']],
+    ['Rio', ['roi', 'r']],
+    ['Round 6', ['round 7']],
+    ['Yellow', ['yellow submarine']]
+  ];
+  for (const [answer, guesses] of wrong) for (const guess of guesses) ok(!isRightTitle(find(answer), guess), `"${guess}" should not be ${answer}.`);
+  for (const items of [mysteryItems, songItems]) {
+    for (const item of items) {
+      for (const other of items) {
+        for (const name of [other.answer, ...(other.accept ?? [])]) equal(isRightTitle(item, name), item === other, `"${name}" for ${item.answer}.`);
+      }
+    }
+  }
+});
+
+test('typed mode: the turn retries, rivals steal with one try each', () => {
+  const players = ['Ana', 'Bia', 'Caio'];
+  const begin = () => mysteryModule.applyAction(mysteryModule.createInitialState({ turnsEach: 1, seconds: 0, mode: 'typed' }, players), { type: 'BEGIN', now: 0 });
+  let state = begin();
+  state = mysteryModule.applyAction(state, { type: 'GUESS', text: 'xyzxyz' });
+  equal(state.phase, 'guess', 'A wrong guess does not end the turn.');
+  equal(state.wrong?.length, 1);
+  state = mysteryModule.applyAction(state, { type: 'GUESS', text: state.items[0].answer.toUpperCase() });
+  equal(state.outcome, 'right');
+  equal(emojiGuessRanking(state)[0].points, 3);
+  state = mysteryModule.applyAction(state, { type: 'NEXT' });
+  equal(state.wrong, undefined, 'Wrong guesses are cleared on the next turn.');
+
+  state = mysteryModule.applyAction(begin(), { type: 'MISS' });
+  const answer = state.items[0].answer;
+  equal(mysteryModule.applyAction(state, { type: 'GUESS', text: answer, player: 'Ana' }), state, 'The turn owner cannot steal.');
+  state = mysteryModule.applyAction(state, { type: 'GUESS', text: 'xyzxyz', player: 'Bia' });
+  equal(state.phase, 'steal');
+  equal(mysteryModule.applyAction(state, { type: 'GUESS', text: answer, player: 'Bia' }), state, 'One try each.');
+  equal(mysteryModule.applyAction(state, { type: 'GUESS', text: answer, player: 'Caio' }).scorer, 'Caio');
+  state = mysteryModule.applyAction(state, { type: 'GUESS', text: 'xyzxyz', player: 'Caio' });
+  equal(state.outcome, 'missed', 'Everyone tried: show the answer.');
 });
 
 test('trios keep everyone in a group', () => {

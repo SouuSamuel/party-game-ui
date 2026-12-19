@@ -89,7 +89,7 @@ export function normalizeGuess(text: string) {
     .replace(/^(o|a|os|as|um|uma|the|el|la) /, '');
 }
 
-function editDistance(a: string, b: string) {
+export function editDistance(a: string, b: string) {
   const row = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let i = 1; i <= a.length; i += 1) {
     let previous = row[0];
