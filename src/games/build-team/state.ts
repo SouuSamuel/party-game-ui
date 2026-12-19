@@ -1,5 +1,6 @@
 import type { RankingRow } from '../engine/scoreboard';
 import type { GameModule } from '../engine/types';
+import { createCup, lastStageOf, type Cup } from './cup';
 import {
   COACH_FORMATION_BONUS,
   coaches,
@@ -19,7 +20,7 @@ import {
  * 1. Each team spins a coach and picks a formation (the coach's favourite gives +2 on the overall).
  * 2. Turn by turn, the roulette draws a player and the team puts him in one of its 11 slots.
  *    Out of position he loses rating. Each team can skip a few draws.
- * 3. Solo: the match ends showing the team's overall. With 2 or more teams they play a
+ * 3. Solo: shows the team's overall and the team can play a cup against the app (see cup.ts). With 2 or more teams they play a
  *    simulated match (2 teams, penalties on a draw) or an all-against-all league (3 or more).
  * Every random choice comes from the seed stored in the state, so all phones see the same result online.
  */
@@ -30,7 +31,7 @@ export type TeamConfig = {
   hideOveralls?: boolean;
 };
 
-export type TeamPhase = 'coach' | 'formation' | 'spin' | 'place' | 'lineups' | 'match' | 'final';
+export type TeamPhase = 'coach' | 'formation' | 'spin' | 'place' | 'lineups' | 'match' | 'cup' | 'cup-match' | 'final';
 
 export type TeamBuild = {
   coach?: Coach;
@@ -79,6 +80,8 @@ export type TeamState = {
   /** League round on screen (phase 'match'). */
   round: number;
   rounds: number;
+  /** Solo cup against the app, once it starts. */
+  cup?: Cup;
 };
 
 export type TeamAction =
@@ -87,7 +90,9 @@ export type TeamAction =
   | { type: 'SPIN' }
   | { type: 'PLACE'; slot: number }
   | { type: 'REROLL' }
-  | { type: 'NEXT' };
+  | { type: 'NEXT' }
+  /** Solo: starts a cup with the finished team (again after a cup ends). */
+  | { type: 'START_CUP' };
 
 export const TEAM_MIN_PLAYERS = 1;
 export const TEAM_MAX_PLAYERS = 12;
@@ -109,11 +114,11 @@ function mulberry32(seed: number) {
   };
 }
 
-function rngFor(state: Pick<TeamState, 'seed'>, salt: number) {
+export function rngFor(state: Pick<TeamState, 'seed'>, salt: number) {
   return mulberry32((state.seed ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0);
 }
 
-function weightedPick<T>(items: readonly T[], weight: (item: T) => number, random: () => number): T | undefined {
+export function weightedPick<T>(items: readonly T[], weight: (item: T) => number, random: () => number): T | undefined {
   const total = items.reduce((sum, item) => sum + weight(item), 0);
   if (items.length === 0 || total <= 0) return items[0];
   let roll = random() * total;
@@ -335,12 +340,12 @@ function playAllMatches(state: TeamState): TeamState {
 
 export type TableRow = { team: string; played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number; points: number; overall: number };
 
-/** League table after the given number of rounds (default: all), sorted by points, goal difference and goals. */
-export function leagueTable(state: TeamState, upToRound = Infinity): TableRow[] {
+/** Table of `teams` after the given round (default: all), sorted by points, goal difference and goals. */
+export function tableOf(teams: readonly string[], builds: Record<string, TeamBuild>, matches: readonly MatchResult[], upToRound = Infinity): TableRow[] {
   const rows: Record<string, TableRow> = Object.fromEntries(
-    state.players.map((team) => [team, { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, overall: teamRatings(state.teams[team]).overall }])
+    teams.map((team) => [team, { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, points: 0, overall: teamRatings(builds[team]).overall }])
   );
-  for (const match of state.matches) {
+  for (const match of matches) {
     if (match.round > upToRound) continue;
     const home = rows[match.home];
     const away = rows[match.away];
@@ -366,15 +371,18 @@ export function leagueTable(state: TeamState, upToRound = Infinity): TableRow[] 
       away.points += 1;
     }
   }
-  const order = state.players;
   return Object.values(rows).sort(
     (a, b) =>
       b.points - a.points ||
       b.goalsFor - b.goalsAgainst - (a.goalsFor - a.goalsAgainst) ||
       b.goalsFor - a.goalsFor ||
       b.overall - a.overall ||
-      order.indexOf(a.team) - order.indexOf(b.team)
+      teams.indexOf(a.team) - teams.indexOf(b.team)
   );
+}
+
+export function leagueTable(state: TeamState, upToRound = Infinity): TableRow[] {
+  return tableOf(state.players, state.teams, state.matches, upToRound);
 }
 
 /** Final ranking for the shared final panel. Solo and league: by table; 2 teams: the match winner first. */
@@ -464,7 +472,15 @@ export const buildTeamModule: GameModule<TeamState, TeamAction, TeamConfig> = {
       case 'NEXT':
         if (state.phase === 'lineups') return state.rounds > 0 ? { ...state, phase: 'match', round: 0 } : { ...state, phase: 'final' };
         if (state.phase === 'match') return state.round + 1 < state.rounds ? { ...state, round: state.round + 1 } : { ...state, phase: 'final' };
+        if (state.phase === 'cup') return { ...state, phase: 'cup-match' };
+        if (state.phase === 'cup-match' && state.cup) {
+          if (state.cup.step >= lastStageOf(state.cup, state.players[0])) return { ...state, phase: 'final' };
+          return { ...state, phase: 'cup', cup: { ...state.cup, step: state.cup.step + 1 } };
+        }
         return state;
+      case 'START_CUP':
+        if (state.players.length !== 1 || (state.phase !== 'lineups' && state.phase !== 'final')) return state;
+        return { ...state, phase: 'cup', cup: createCup(state, (state.cup?.number ?? 0) + 1) };
       default:
         return state;
     }

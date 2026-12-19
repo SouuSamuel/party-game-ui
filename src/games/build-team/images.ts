@@ -10,6 +10,12 @@ export const SHOW_PLAYER_IMAGES = true;
 /** Credit shown in the game, required by the Wikimedia Commons licenses. */
 export const PLAYER_IMAGES_CREDIT = 'Fotos: Wikimedia Commons (licenças livres, créditos dos autores em commons.wikimedia.org).';
 
+/**
+ * Wikimedia refuses requests without an identifying User-Agent (HTTP 403). Android's default ("okhttp/x") is refused,
+ * so the app has to say who it is. See https://w.wiki/4wJS
+ */
+export const PLAYER_IMAGES_HEADERS = { 'User-Agent': 'GroupGames/1.0 (party game app)' };
+
 export const footballImages: Record<string, string> = {
   'atual:alisson': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Alisson_Becker_Brazil_V_Morocco_13_June_2026-117_%28cropped%29.jpg/330px-Alisson_Becker_Brazil_V_Morocco_13_June_2026-117_%28cropped%29.jpg',
   'atual:courtois': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Thibaut_Courtois_Belgium_v_USA_6_July_2026-076_%28cropped%29.jpg/330px-Thibaut_Courtois_Belgium_v_USA_6_July_2026-076_%28cropped%29.jpg',

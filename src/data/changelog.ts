@@ -29,6 +29,14 @@ export const changelog: Array<{ title: string; items: string[] }> = [
     ]
   },
   {
+    title: 'Monte seu Time: copa contra a IA',
+    items: [
+      'No modo solo, leve o seu time para uma copa de 16 times: fase de grupos, quartas, semifinal e final até ser campeão.',
+      'As fotos dos jogadores e técnicos agora aparecem no Android. Antes só saíam as iniciais.',
+      'O corte das fotos foi ajustado para mostrar melhor o rosto.'
+    ]
+  },
+  {
     title: 'Animação especial para o 50/50',
     items: [
       'No Monte o Personagem, quem conseguir nota 10 nos 5 atributos ganha uma comemoração em tela cheia, com os personagens entrando um a um.',

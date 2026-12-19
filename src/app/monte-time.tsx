@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { FinalPanel, RoundBadge } from '../components/game';
+import { Confetti } from '../components/motion';
 import {
   COACH_FORMATION_BONUS,
   formationById,
@@ -13,7 +14,7 @@ import {
   type FootballPlayer,
   type FormationId
 } from '../games/build-team/content';
-import { footballImages, PLAYER_IMAGES_CREDIT, SHOW_PLAYER_IMAGES } from '../games/build-team/images';
+import { footballImages, PLAYER_IMAGES_CREDIT, PLAYER_IMAGES_HEADERS, SHOW_PLAYER_IMAGES } from '../games/build-team/images';
 import {
   buildTeamModule,
   currentRound,
@@ -27,10 +28,22 @@ import {
   TEAM_REROLL_OPTIONS,
   TEAM_SLOT_COUNT,
   type MatchResult,
+  type TableRow,
   type TeamBuild,
   type TeamConfig,
   type TeamState
 } from '../games/build-team/state';
+import {
+  cupMatchOf,
+  cupVerdict,
+  CUP_GROUP_NAMES,
+  CUP_GROUP_ROUNDS,
+  CUP_STAGES,
+  groupTable,
+  lastStageOf,
+  stageMatches,
+  type Cup
+} from '../games/build-team/cup';
 import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useLocalMatch } from '../hooks/useLocalMatch';
 import { spacing, useAppTheme } from '../styles/theme';
@@ -56,8 +69,20 @@ export default function BuildTeamScreen() {
   else if (state.phase === 'spin') body = <SpinStep state={state} onSpin={() => dispatch({ type: 'SPIN' })} />;
   else if (state.phase === 'place')
     body = <PlaceStep state={state} onPlace={(slot) => dispatch({ type: 'PLACE', slot })} onReroll={() => dispatch({ type: 'REROLL' })} />;
-  else if (state.phase === 'lineups') body = <LineupsStep state={state} onNext={() => dispatch({ type: 'NEXT' })} />;
+  else if (state.phase === 'lineups') body = <LineupsStep state={state} onNext={() => dispatch({ type: 'NEXT' })} onCup={() => dispatch({ type: 'START_CUP' })} />;
   else if (state.phase === 'match') body = <MatchStep state={state} onNext={() => dispatch({ type: 'NEXT' })} />;
+  else if (state.phase === 'cup' && state.cup) body = <CupStep cup={state.cup} team={state.players[0]} onNext={() => dispatch({ type: 'NEXT' })} />;
+  else if (state.phase === 'cup-match' && state.cup) body = <CupMatchStep cup={state.cup} team={state.players[0]} onNext={() => dispatch({ type: 'NEXT' })} />;
+  else if (state.cup)
+    body = (
+      <CupFinalStep
+        cup={state.cup}
+        team={state.players[0]}
+        onNewCup={() => dispatch({ type: 'START_CUP' })}
+        onPlayAgain={match.playAgain}
+        onChangeSettings={match.reset}
+      />
+    );
   else body = <FinalStep state={state} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />;
 
   return (
@@ -78,7 +103,7 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
         <AppText variant="subtitle">{players.length === 1 ? 'Modo solo' : `${players.length} técnicos na disputa`}</AppText>
         <AppText>
           {players.length === 1
-            ? 'Sorteie o técnico, escolha a formação e monte o seu time na roleta. No fim você vê o overall do seu time.'
+            ? 'Sorteie o técnico, escolha a formação e monte o seu time na roleta. No fim você vê o overall do time e pode disputar uma copa contra a IA.'
             : players.length === 2
               ? 'Cada um monta o seu time na roleta e depois os dois se enfrentam numa partida. Empatou, vai para os pênaltis.'
               : 'Cada um monta o seu time na roleta e depois todos se enfrentam num campeonato de pontos corridos.'}
@@ -131,10 +156,16 @@ function initials(name: string) {
     .join('');
 }
 
+/** Browsers send their own User-Agent and do not let a page change it. */
+function photoSource(uri: string) {
+  return Platform.OS === 'web' ? { uri } : { uri, headers: PLAYER_IMAGES_HEADERS };
+}
+
 /** Photo from the internet; initials when there is none or it fails to load. */
 function Portrait({ id, name, size, label }: { id?: string; name?: string; size: number; label?: string }) {
   const { colors } = useAppTheme();
   const [failed, setFailed] = useState(false);
+  const [ratio, setRatio] = useState(1.3);
   const uri = id && SHOW_PLAYER_IMAGES ? footballImages[id] : undefined;
   useEffect(() => setFailed(false), [uri]);
   const frame = { width: size, height: size, borderRadius: size / 2, borderColor: colors.borderStrong, backgroundColor: colors.surfaceStrong };
@@ -158,7 +189,22 @@ function Portrait({ id, name, size, label }: { id?: string; name?: string; size:
       </View>
     );
   }
-  return <Image source={{ uri }} onError={() => setFailed(true)} style={[styles.portrait, frame]} resizeMode="cover" accessibilityLabel={name} />;
+  // Full height of the photo, aligned to the top: the crop loses the shirt or the legs, never the head.
+  return (
+    <View style={[styles.portrait, frame, styles.photoFrame]}>
+      <Image
+        source={photoSource(uri)}
+        onError={() => setFailed(true)}
+        onLoad={(event) => {
+          const source = event.nativeEvent.source;
+          if (source?.width && source?.height) setRatio(Math.max(1, source.height / source.width));
+        }}
+        style={{ width: size, height: size * ratio }}
+        resizeMode="cover"
+        accessibilityLabel={name}
+      />
+    </View>
+  );
 }
 
 function shortName(name: string) {
@@ -290,7 +336,8 @@ function useRoulette(key: string | number, prefetch?: string) {
   useEffect(() => {
     setRolling(true);
     const uri = prefetch && SHOW_PLAYER_IMAGES ? footballImages[prefetch] : undefined;
-    if (uri) Image.prefetch(uri).catch(() => undefined);
+    // Prefetch cannot send headers, so on Android Wikimedia would refuse it.
+    if (uri && Platform.OS !== 'android') Image.prefetch(uri).catch(() => undefined);
     let ticks = 0;
     timer.current = setInterval(() => {
       ticks += 1;
@@ -478,7 +525,7 @@ function TeamSummary({ team, build, title }: { team: string; build: TeamBuild; t
   );
 }
 
-function LineupsStep({ state, onNext }: { state: TeamState; onNext: () => void }) {
+function LineupsStep({ state, onNext, onCup }: { state: TeamState; onNext: () => void; onCup: () => void }) {
   const solo = state.players.length === 1;
   const order = useMemo(() => [...state.players].sort((a, b) => teamRatings(state.teams[b]).overall - teamRatings(state.teams[a]).overall), [state]);
   useEffect(() => {
@@ -493,8 +540,20 @@ function LineupsStep({ state, onNext }: { state: TeamState; onNext: () => void }
         <HighlightCard label="Overall do seu time" value={String(ratings.overall)} tone="accent">
           <AppText align="center">{overallVerdict(ratings.overall)}</AppText>
         </HighlightCard>
+        <Card style={styles.section}>
+          <AppText variant="subtitle">Leve o time para a copa</AppText>
+          <AppText>16 times, 4 grupos. Passe da fase de grupos e vença o mata-mata contra a IA para ser campeão.</AppText>
+          <AppButton
+            label="Disputar a copa"
+            icon="trophy-outline"
+            onPress={() => {
+              void playSoundEffect('start');
+              onCup();
+            }}
+          />
+        </Card>
         <TeamSummary team={team} build={state.teams[team]} title="Seu time" />
-        <AppButton label="Terminar" icon="flag-outline" onPress={onNext} />
+        <AppButton label="Terminar sem copa" icon="flag-outline" variant="secondary" onPress={onNext} />
       </>
     );
   }
@@ -590,15 +649,11 @@ function PenaltyRow({ label, kicks }: { label: string; kicks: boolean[] }) {
   );
 }
 
-function MatchStep({ state, onNext }: { state: TeamState; onNext: () => void }) {
-  const matches = roundMatches(state);
-  const clock = useMatchClock(`round:${state.round}`);
+/** Clock of the matches on screen, with the goal and final whistle sounds. */
+function useMatchPlayback(matches: MatchResult[], key: string) {
+  const clock = useMatchClock(key);
   const finished = clock.minute >= 90;
   const lastGoals = useRef(0);
-  const single = matches.length === 1 ? matches[0] : undefined;
-  const league = state.players.length > 2;
-  const isLast = state.round + 1 >= state.rounds;
-
   const goalsSoFar = matches.reduce((sum, match) => {
     const score = scoreAt(match, clock.minute);
     return sum + score.home + score.away;
@@ -612,68 +667,81 @@ function MatchStep({ state, onNext }: { state: TeamState; onNext: () => void }) 
   }, [goalsSoFar]);
   useEffect(() => {
     lastGoals.current = 0;
-  }, [state.round]);
+  }, [key]);
   useEffect(() => {
     if (finished) void playSoundEffect('timeUp');
   }, [finished]);
+  return { minute: clock.minute, skip: clock.skip, finished };
+}
+
+/** One match being played. `narrated` shows every play, otherwise only the last goal. */
+function MatchCard({ match, minute, narrated, showWinner }: { match: MatchResult; minute: number; narrated: boolean; showWinner: boolean }) {
+  const finished = minute >= 90;
+  const events = match.events.filter((event) => event.minute <= minute);
+  const lastGoal = events.filter((event) => event.kind === 'goal').pop();
+  return (
+    <Card style={styles.section}>
+      <Scoreline match={match} minute={minute} />
+      {narrated ? (
+        <View style={styles.feed}>
+          {[...events].reverse().map((event, index) => (
+            <AppText key={`${event.minute}-${index}`} tone={event.kind === 'goal' ? 'accent' : 'muted'} variant={event.kind === 'goal' ? 'body' : 'caption'}>
+              {`${event.minute}' ${eventText(event)}`}
+            </AppText>
+          ))}
+          {minute < 3 ? <AppText variant="caption">Começa a partida!</AppText> : null}
+        </View>
+      ) : lastGoal ? (
+        <AppText variant="caption" align="center">{`${lastGoal.minute}' Gol de ${lastGoal.player}`}</AppText>
+      ) : null}
+      {finished && match.penalties ? (
+        <View style={styles.section}>
+          <AppText variant="subtitle" align="center">
+            Pênaltis
+          </AppText>
+          <PenaltyRow label={match.home} kicks={match.penalties.home} />
+          <PenaltyRow label={match.away} kicks={match.penalties.away} />
+        </View>
+      ) : null}
+      {finished && showWinner && match.winner ? <AppText variant="title" align="center" tone="accent">{`${match.winner} venceu!`}</AppText> : null}
+    </Card>
+  );
+}
+
+function MatchStep({ state, onNext }: { state: TeamState; onNext: () => void }) {
+  const matches = roundMatches(state);
+  const { minute, skip, finished } = useMatchPlayback(matches, `round:${state.round}`);
+  const league = state.players.length > 2;
+  const isLast = state.round + 1 >= state.rounds;
 
   return (
     <>
       {league ? <RoundBadge round={state.round + 1} total={state.rounds} /> : null}
       <AppText variant="eyebrow" align="center">
-        {finished ? 'Fim de jogo' : `${clock.minute}'`}
+        {finished ? 'Fim de jogo' : `${minute}'`}
       </AppText>
       {matches.map((match) => (
-        <Card key={match.id} style={styles.section}>
-          <Scoreline match={match} minute={clock.minute} />
-          {single ? (
-            <View style={styles.feed}>
-              {match.events
-                .filter((event) => event.minute <= clock.minute)
-                .slice()
-                .reverse()
-                .map((event, index) => (
-                  <AppText key={`${event.minute}-${index}`} tone={event.kind === 'goal' ? 'accent' : 'muted'} variant={event.kind === 'goal' ? 'body' : 'caption'}>
-                    {`${event.minute}' ${eventText(event)}`}
-                  </AppText>
-                ))}
-              {clock.minute < 3 ? <AppText variant="caption">Começa a partida!</AppText> : null}
-            </View>
-          ) : (
-            (() => {
-              const goal = match.events.filter((event) => event.kind === 'goal' && event.minute <= clock.minute).pop();
-              return goal ? <AppText variant="caption" align="center">{`${goal.minute}' Gol de ${goal.player}`}</AppText> : null;
-            })()
-          )}
-          {finished && match.penalties ? (
-            <View style={styles.section}>
-              <AppText variant="subtitle" align="center">
-                Pênaltis
-              </AppText>
-              <PenaltyRow label={match.home} kicks={match.penalties.home} />
-              <PenaltyRow label={match.away} kicks={match.penalties.away} />
-            </View>
-          ) : null}
-          {finished && !league && match.winner ? (
-            <AppText variant="title" align="center" tone="accent">{`${match.winner} venceu!`}</AppText>
-          ) : null}
-        </Card>
+        <MatchCard key={match.id} match={match} minute={minute} narrated={matches.length === 1} showWinner={!league} />
       ))}
       {league && finished ? <LeagueTable state={state} upToRound={state.round} /> : null}
       {finished ? (
         <AppButton label={isLast ? 'Ver resultado final' : 'Próxima rodada'} icon="arrow-forward-outline" onPress={onNext} />
       ) : (
-        <AppButton label="Pular para o fim" icon="play-forward-outline" variant="secondary" onPress={clock.skip} />
+        <AppButton label="Pular para o fim" icon="play-forward-outline" variant="secondary" onPress={skip} />
       )}
     </>
   );
 }
 
 function LeagueTable({ state, upToRound }: { state: TeamState; upToRound?: number }) {
-  const rows = leagueTable(state, upToRound);
+  return <TableCard title="Tabela" rows={leagueTable(state, upToRound)} />;
+}
+
+/** Standings. `highlight` marks one team and `through` how many go to the next stage. */
+function TableCard({ title, rows, highlight, through }: { title: string; rows: TableRow[]; highlight?: string; through?: number }) {
   return (
     <Card style={styles.section}>
-      <AppText variant="subtitle">Tabela</AppText>
+      <AppText variant="subtitle">{title}</AppText>
       <View style={styles.tableRow}>
         <AppText variant="caption" style={styles.flex}>
           Time
@@ -686,7 +754,7 @@ function LeagueTable({ state, upToRound }: { state: TeamState; upToRound?: numbe
       </View>
       {rows.map((row, index) => (
         <View key={row.team} style={styles.tableRow}>
-          <AppText style={styles.flex} numberOfLines={1}>{`${index + 1}. ${row.team}`}</AppText>
+          <AppText style={styles.flex} numberOfLines={1} tone={row.team === highlight ? 'accent' : 'muted'}>{`${index + 1}. ${row.team}`}</AppText>
           {[row.points, row.played, row.won, row.goalsFor - row.goalsAgainst].map((value, cell) => (
             <AppText key={cell} align="center" style={styles.tableCell} tone={cell === 0 ? 'accent' : 'default'}>
               {String(value)}
@@ -694,7 +762,190 @@ function LeagueTable({ state, upToRound }: { state: TeamState; upToRound?: numbe
           ))}
         </View>
       ))}
+      {through ? <AppText variant="caption">{`Os ${through} primeiros passam de fase.`}</AppText> : null}
     </Card>
+  );
+}
+
+// ---------- solo cup ----------
+
+function rivalOf(match: MatchResult, team: string) {
+  return match.home === team ? match.away : match.home;
+}
+
+function scoreText(match: MatchResult) {
+  const made = (kicks: boolean[]) => kicks.filter(Boolean).length;
+  const penalties = match.penalties ? ` (${made(match.penalties.home)} x ${made(match.penalties.away)} nos pênaltis)` : '';
+  return `${match.home} ${match.homeGoals} x ${match.awayGoals} ${match.away}${penalties}`;
+}
+
+/** Results of one knockout stage, or the matches still to play. */
+function StageCard({ cup, stage, team, played }: { cup: Cup; stage: number; team: string; played: boolean }) {
+  return (
+    <Card style={styles.section}>
+      <AppText variant="subtitle">{CUP_STAGES[stage]}</AppText>
+      {stageMatches(cup, stage).map((match) => (
+        <AppText key={match.id} tone={match.home === team || match.away === team ? 'accent' : 'muted'}>
+          {played ? scoreText(match) : `${match.home} x ${match.away}`}
+        </AppText>
+      ))}
+    </Card>
+  );
+}
+
+/** Before each match: the rival, the tables or the bracket so far. */
+function CupStep({ cup, team, onNext }: { cup: Cup; team: string; onNext: () => void }) {
+  const [showRival, setShowRival] = useState(false);
+  useEffect(() => setShowRival(false), [cup.step, cup.number]);
+  const match = cupMatchOf(cup, team);
+  if (!match) return null;
+  const rival = rivalOf(match, team);
+  const own = teamRatings(cup.teams[team]);
+  const other = teamRatings(cup.teams[rival]);
+  const inGroups = cup.step < CUP_GROUP_ROUNDS;
+  const compare = [
+    { label: 'Overall', own: own.overall, other: other.overall },
+    { label: 'Ataque', own: own.ataque, other: other.ataque },
+    { label: 'Meio', own: own.meio, other: other.meio },
+    { label: 'Defesa', own: own.defesa, other: other.defesa }
+  ];
+  return (
+    <>
+      <RoundBadge round={cup.step + 1} total={CUP_STAGES.length} label={cup.number > 1 ? `${cup.number}ª copa` : 'Copa'} />
+      <HighlightCard label={CUP_STAGES[cup.step]} value={rival} tone="accent">
+        <View style={styles.compare}>
+          {compare.map((row) => (
+            <View key={row.label} style={styles.tableRow}>
+              <AppText variant="subtitle" align="center" tone={row.own >= row.other ? 'accent' : 'default'} style={styles.flex}>
+                {String(row.own)}
+              </AppText>
+              <AppText variant="caption" align="center" style={styles.flex}>
+                {row.label}
+              </AppText>
+              <AppText variant="subtitle" align="center" tone={row.other >= row.own ? 'accent' : 'default'} style={styles.flex}>
+                {String(row.other)}
+              </AppText>
+            </View>
+          ))}
+          <View style={styles.tableRow}>
+            <AppText variant="caption" align="center" style={styles.flex}>
+              {team}
+            </AppText>
+            <View style={styles.flex} />
+            <AppText variant="caption" align="center" style={styles.flex}>
+              {rival}
+            </AppText>
+          </View>
+        </View>
+      </HighlightCard>
+      <AppButton label="Jogar a partida" icon="football-outline" onPress={onNext} />
+      <AppButton label={showRival ? 'Esconder o adversário' : 'Ver o time adversário'} icon="people-outline" variant="secondary" onPress={() => setShowRival((value) => !value)} />
+      {showRival ? <TeamSummary team={rival} build={cup.teams[rival]} /> : null}
+      {inGroups ? (
+        CUP_GROUP_NAMES.map((name, group) => <TableCard key={name} title={`Grupo ${name}`} rows={groupTable(cup, group, cup.step - 1)} highlight={team} through={group === 0 ? 2 : undefined} />)
+      ) : (
+        <>
+          <StageCard cup={cup} stage={cup.step} team={team} played={false} />
+          {Array.from({ length: cup.step - CUP_GROUP_ROUNDS }, (_, index) => cup.step - 1 - index).map((stage) => (
+            <StageCard key={stage} cup={cup} stage={stage} team={team} played />
+          ))}
+          <TableCard title="Grupo A" rows={groupTable(cup, 0)} highlight={team} through={2} />
+        </>
+      )}
+    </>
+  );
+}
+
+function CupMatchStep({ cup, team, onNext }: { cup: Cup; team: string; onNext: () => void }) {
+  const match = cupMatchOf(cup, team);
+  const matches = useMemo(() => (match ? [match] : []), [match]);
+  const { minute, skip, finished } = useMatchPlayback(matches, `cup:${cup.number}:${cup.step}`);
+  if (!match) return null;
+  const knockout = cup.step >= CUP_GROUP_ROUNDS;
+  const out = cup.step >= lastStageOf(cup, team);
+  const champion = cup.champion === team && out;
+  const groupsOver = cup.step === CUP_GROUP_ROUNDS - 1;
+  const news = champion
+    ? 'É campeão!'
+    : knockout
+      ? out
+        ? 'Fim da linha na copa.'
+        : `Classificado! Próxima fase: ${CUP_STAGES[cup.step + 1]}.`
+      : groupsOver
+        ? out
+          ? 'Não deu: o time ficou fora do mata-mata.'
+          : 'Classificado para as quartas de final!'
+        : undefined;
+  const others = stageMatches(cup).filter((item) => item.id !== match.id);
+  return (
+    <>
+      <RoundBadge round={cup.step + 1} total={CUP_STAGES.length} label={CUP_STAGES[cup.step]} />
+      <AppText variant="eyebrow" align="center">
+        {finished ? 'Fim de jogo' : `${minute}'`}
+      </AppText>
+      <MatchCard match={match} minute={minute} narrated showWinner={knockout} />
+      {finished ? (
+        <>
+          {news ? (
+            <AppText variant="subtitle" align="center" tone={out && !champion ? 'danger' : 'success'}>
+              {news}
+            </AppText>
+          ) : null}
+          <AppButton label={champion ? 'Levantar a taça' : out ? 'Ver como terminou' : 'Continuar'} icon={champion ? 'trophy-outline' : 'arrow-forward-outline'} onPress={onNext} />
+          {!knockout ? <TableCard title="Grupo A" rows={groupTable(cup, 0, cup.step)} highlight={team} through={2} /> : null}
+          {others.length > 0 ? (
+            <Card style={styles.section}>
+              <AppText variant="subtitle">Outros jogos</AppText>
+              {others.map((item) => (
+                <AppText key={item.id} variant="caption">
+                  {scoreText(item)}
+                </AppText>
+              ))}
+            </Card>
+          ) : null}
+        </>
+      ) : (
+        <AppButton label="Pular para o fim" icon="play-forward-outline" variant="secondary" onPress={skip} />
+      )}
+    </>
+  );
+}
+
+function CupFinalStep({ cup, team, onNewCup, onPlayAgain, onChangeSettings }: { cup: Cup; team: string; onNewCup: () => void; onPlayAgain: () => void; onChangeSettings: () => void }) {
+  const { colors } = useAppTheme();
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const champion = cup.champion === team;
+  const path = cup.matches.filter((match) => match.home === team || match.away === team);
+  useEffect(() => {
+    void hapticSuccess();
+    void playSoundEffect(champion ? 'victory' : 'reveal');
+  }, [champion]);
+  return (
+    <>
+      <View onLayout={(event) => setArea({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
+        <HighlightCard label={champion ? 'A taça é sua' : 'Fim da copa'} value={cupVerdict(cup, team)} tone={champion ? 'accent' : 'default'}>
+          <View style={styles.center}>
+            <Ionicons name={champion ? 'trophy' : 'ribbon-outline'} size={champion ? 96 : 56} color={champion ? colors.amber : colors.mutedStrong} />
+            {champion ? null : <AppText align="center">{`Campeão: ${cup.champion}`}</AppText>}
+          </View>
+        </HighlightCard>
+        {champion && area.width > 0 ? <Confetti width={area.width} height={area.height * 1.6} count={60} delay={200} /> : null}
+      </View>
+      <Card style={styles.section}>
+        <AppText variant="subtitle">Sua campanha</AppText>
+        {path.map((match) => (
+          <View key={match.id}>
+            <AppText variant="caption">{CUP_STAGES[match.round]}</AppText>
+            <AppText tone={match.winner === team ? 'accent' : 'muted'}>{scoreText(match)}</AppText>
+          </View>
+        ))}
+      </Card>
+      <AppButton label="Disputar outra copa com este time" icon="trophy-outline" onPress={onNewCup} />
+      <AppButton label="Montar outro time" icon="refresh-outline" variant="secondary" onPress={onPlayAgain} />
+      <AppButton label="Mudar configuração" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
+      <TeamSummary team={team} build={cup.teams[team]} title="Seu time" />
+    </>
   );
 }
 
@@ -722,6 +973,7 @@ const styles = StyleSheet.create({
   spinCard: { gap: spacing.sm, alignItems: 'center', paddingVertical: spacing.lg },
   center: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
   portrait: { borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  photoFrame: { justifyContent: 'flex-start' },
   pitch: { borderWidth: 1, borderRadius: 16, paddingVertical: spacing.sm, gap: spacing.sm, overflow: 'hidden' },
   pitchLine: { position: 'absolute', left: 0, right: 0, top: '50%', height: 1 },
   pitchRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-start' },
@@ -737,6 +989,7 @@ const styles = StyleSheet.create({
   penaltyLabel: { width: 110 },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   tableCell: { width: 34 },
+  compare: { alignSelf: 'stretch', gap: spacing.xs },
   flex: { flex: 1 }
 });
 
