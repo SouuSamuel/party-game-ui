@@ -470,9 +470,10 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     rules: [
       'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
-      'Na sua vez, toque em "Mostrar emojis" e diga qual é o filme ou a série.',
+      'Na sua vez, toque em "Mostrar emojis" e adivinhe o filme ou a série. Dá para digitar o chute e o app confere, ou falar em voz alta e o grupo confere.',
       'Sem dica vale 3 pontos, com 1 dica vale 2, com mais dicas vale 1.',
-      'Se errar, quem souber primeiro rouba e ganha 1 ponto.'
+      'Digitando, pode tentar de novo até o tempo acabar. Acento, pontuação e erro pequeno de digitação não contam.',
+      'Se errar ou passar, quem souber primeiro rouba e ganha 1 ponto.'
     ],
     config: {
       players: true,
@@ -499,7 +500,7 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     rules: [
       'Joguem solo, em duplas ou em trios. A vez passa de um para o outro.',
-      'Modo emojis: os emojis contam uma música e o gênero aparece como dica. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar.',
+      'Modo emojis: os emojis contam uma música e o gênero aparece como dica. Digite o nome e o app confere, ou fale em voz alta. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar.',
       'Modo som (precisa de internet): escolha gênero e época. O celular toca 5 segundos e quem está na vez escolhe o nome entre 4 opções.',
       'Modo playlist (precisa de internet): cole o link de uma playlist pública do Deezer e jogue com as músicas de vocês, do mesmo jeito do modo som.',
       'Nos modos com som, acertar ouvindo 1 vez vale 3, 2 vezes vale 2, 3 vezes vale 1.'

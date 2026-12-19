@@ -1,12 +1,12 @@
 /**
  * "Adivinhe a Música", emoji mode: emojis that point to a song. Only the title, the artist
  * and the genre are stored (no lyrics), so nothing copyrighted is bundled.
- * [emojis, title, artist, genre]
+ * [emojis, title, artist, genre, other names accepted when typing]
  */
-export const songEmojis: ReadonlyArray<readonly [string, string, string, string]> = [
-  ['👧🏖️🌊', 'Garota de Ipanema', 'Tom Jobim e Vinicius de Moraes', 'Bossa nova'],
+export const songEmojis: ReadonlyArray<readonly [string, string, string, string, (readonly string[])?]> = [
+  ['👧🏖️🌊', 'Garota de Ipanema', 'Tom Jobim e Vinicius de Moraes', 'Bossa nova', ['The Girl from Ipanema']],
   ['🎨💧📄', 'Aquarela', 'Toquinho', 'MPB'],
-  ['😏🤏💃', 'Ai Se Eu Te Pego', 'Michel Teló', 'Sertanejo'],
+  ['😏🤏💃', 'Ai Se Eu Te Pego', 'Michel Teló', 'Sertanejo', ['Se Eu Te Pego']],
   ['🔍💔🎤', 'Evidências', 'Chitãozinho & Xororó', 'Sertanejo'],
   ['🧵💇', 'Fio de Cabelo', 'Chitãozinho & Xororó', 'Sertanejo'],
   ['🚗🟡', 'Camaro Amarelo', 'Munhoz & Mariano', 'Sertanejo'],
@@ -17,7 +17,7 @@ export const songEmojis: ReadonlyArray<readonly [string, string, string, string]
   ['✍️📜', 'Tá Escrito', 'Grupo Revelação', 'Pagode'],
   ['🙄💁‍♀️', 'Cheia de Manias', 'Raça Negra', 'Pagode'],
   ['🔎🤏💭', 'Detalhes', 'Roberto Carlos', 'Romântica'],
-  ['📏❤️👉', 'Como É Grande o Meu Amor por Você', 'Roberto Carlos', 'Romântica'],
+  ['📏❤️👉', 'Como É Grande o Meu Amor por Você', 'Roberto Carlos', 'Romântica', ['Como É Grande']],
   ['👦👩❤️', 'Eduardo e Mônica', 'Legião Urbana', 'Rock nacional'],
   ['⏳❓', 'Tempo Perdido', 'Legião Urbana', 'Rock nacional'],
   ['👨‍👩‍👦', 'Pais e Filhos', 'Legião Urbana', 'Rock nacional'],
@@ -55,7 +55,7 @@ export const songEmojis: ReadonlyArray<readonly [string, string, string, string]
   ['🦁📣', 'Roar', 'Katy Perry', 'Pop'],
   ['🔷👤', 'Shape of You', 'Ed Sheeran', 'Pop'],
   ['👋📞', 'Hello', 'Adele', 'Pop'],
-  ['👩💍🙅', 'Single Ladies', 'Beyoncé', 'Pop'],
+  ['👩💍🙅', 'Single Ladies', 'Beyoncé', 'Pop', ['Single Ladies (Put a Ring on It)']],
   ['👶', 'Baby', 'Justin Bieber', 'Pop'],
   ['😈💘', 'Bad Romance', 'Lady Gaga', 'Pop'],
   ['☠️💊', 'Toxic', 'Britney Spears', 'Pop'],
@@ -69,16 +69,16 @@ export const songEmojis: ReadonlyArray<readonly [string, string, string, string]
   ['🐴🕺🇰🇷', 'Gangnam Style', 'PSY', 'K-pop'],
   ['🐢🐌', 'Despacito', 'Luis Fonsi', 'Latina'],
   ['🤪💃', "Livin' la Vida Loca", 'Ricky Martin', 'Latina'],
-  ['🌍⚽🎶', 'Waka Waka', 'Shakira', 'Latina'],
+  ['🌍⚽🎶', 'Waka Waka', 'Shakira', 'Latina', ['This Time for Africa', 'Waka Waka (This Time for Africa)']],
   ['💃🚫🤥', "Hips Don't Lie", 'Shakira', 'Latina'],
   ['💃🤚', 'Macarena', 'Los del Río', 'Latina'],
   ['💪💔🕺', 'I Will Survive', 'Gloria Gaynor', 'Disco'],
   ['👷👮🤠🕺', 'Y.M.C.A.', 'Village People', 'Disco'],
   ['💃👑', 'Dancing Queen', 'ABBA', 'Disco'],
-  ['💰💰💰', 'Money, Money, Money', 'ABBA', 'Disco'],
+  ['💰💰💰', 'Money, Money, Money', 'ABBA', 'Disco', ['Money']],
   ['🔵🏠', 'Blue (Da Ba Dee)', 'Eiffel 65', 'Eletrônica'],
   ['👱‍♀️🎀', 'Barbie Girl', 'Aqua', 'Eletrônica'],
-  ['🧊🧊👶', 'Ice Ice Baby', 'Vanilla Ice', 'Rap'],
-  ['❄️👸🎤', 'Let It Go', 'Idina Menzel (Frozen)', 'Trilha de filme'],
-  ['🔔🔔🎄', 'Jingle Bells', 'Tradicional', 'Natal']
+  ['🧊🧊👶', 'Ice Ice Baby', 'Vanilla Ice', 'Rap', ['Ice Baby']],
+  ['❄️👸🎤', 'Let It Go', 'Idina Menzel (Frozen)', 'Trilha de filme', ['Livre Estou']],
+  ['🔔🔔🎄', 'Jingle Bells', 'Tradicional', 'Natal', ['Jingle Bell', 'Bate o Sino']]
 ];

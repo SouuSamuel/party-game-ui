@@ -1,16 +1,20 @@
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
+import { isRightTitle } from './answer';
 
 /**
  * Shared rules for the emoji guessing games (Imagem Misteriosa, Adivinhe a Música in emoji mode).
  * Turns rotate between players, pairs or trios ("vez de Bruno", "vez da dupla Ana & Bia").
  * The turn sees the emojis (plus an opening hint, e.g. the genre) and may ask for more hints:
  * right with no extra hint = 3, after 1 hint = 2, after 2+ = 1. Missed: the others can steal for 1.
+ * Typed mode: the app checks the guesses. The turn tries as often as it wants; each rival steals with one try.
  */
 export type EmojiGuessItem = {
   id: string;
   emoji: string;
   answer: string;
+  /** Other names accepted when the guess is typed. */
+  accept?: readonly string[];
   /** Shown from the start (e.g. "Filme", "Gênero: Rock"). */
   opening?: string;
   /** Extra hints, revealed one by one. */
@@ -19,7 +23,10 @@ export type EmojiGuessItem = {
   detail?: string;
 };
 
-export type EmojiGuessConfig = { turnsEach: number; seconds: number };
+/** typed = the app checks what was written; spoken = said out loud, the group checks. */
+export type EmojiGuessMode = 'typed' | 'spoken';
+export type EmojiGuessConfig = { turnsEach: number; seconds: number; mode?: EmojiGuessMode };
+export type WrongGuess = { player: string; text: string };
 export type EmojiGuessPhase = 'guess' | 'steal' | 'answer' | 'final';
 export type EmojiGuessOutcome = 'right' | 'stolen' | 'missed';
 
@@ -34,6 +41,8 @@ export type EmojiGuessState = {
   endsAt?: number;
   outcome?: EmojiGuessOutcome;
   scorer?: string;
+  /** Typed mode: wrong guesses of this turn, oldest first. */
+  wrong?: WrongGuess[];
   gained: number;
   ledger: ScoreLedger;
 };
@@ -43,6 +52,8 @@ export type EmojiGuessAction =
   | { type: 'HINT' }
   | { type: 'RIGHT' }
   | { type: 'MISS' }
+  /** Typed guess. While stealing, `player` says who is trying. */
+  | { type: 'GUESS'; text: string; player?: string }
   | { type: 'STEAL'; player?: string }
   | { type: 'NEXT' };
 
@@ -57,6 +68,12 @@ export function turnOf(state: Pick<EmojiGuessState, 'players' | 'index'>) {
   return state.players[state.index % state.players.length];
 }
 
+/** Who can still steal: everyone but the turn and, when typing, whoever already tried. */
+export function stealersLeft(state: Pick<EmojiGuessState, 'players' | 'index' | 'wrong'>) {
+  const owner = turnOf(state);
+  return state.players.filter((player) => player !== owner && !state.wrong?.some((guess) => guess.player === player));
+}
+
 /** Common hints from a title: number of words, then first letter. */
 export function titleHints(title: string) {
   const words = title.split(/\s+/).filter(Boolean);
@@ -68,7 +85,7 @@ function withTimer(state: EmojiGuessState, now: number): EmojiGuessState {
 }
 
 export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig> {
-  return {
+  const module: GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig> = {
     createInitialState(config, players, options = {}) {
       const all = pool();
       const turnsEach = Math.max(1, Math.min(10, config.turnsEach));
@@ -102,6 +119,18 @@ export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): G
         case 'MISS':
           if (state.phase !== 'guess') return state;
           return state.players.length > 1 ? { ...state, phase: 'steal', endsAt: undefined } : { ...state, phase: 'answer', outcome: 'missed', gained: 0, endsAt: undefined };
+        case 'GUESS': {
+          const text = action.text.trim();
+          const item = state.items[state.index];
+          if (state.config.mode !== 'typed' || !text || !item) return state;
+          const stealing = state.phase === 'steal';
+          if (!stealing && (state.phase !== 'guess' || state.startedAt === undefined)) return state;
+          const player = stealing ? action.player : turnOf(state);
+          if (!player || (stealing && !stealersLeft(state).includes(player))) return state;
+          if (isRightTitle(item, text)) return module.applyAction(state, stealing ? { type: 'STEAL', player } : { type: 'RIGHT' });
+          const next = { ...state, wrong: [...(state.wrong ?? []), { player, text }] };
+          return stealing && stealersLeft(next).length === 0 ? module.applyAction(next, { type: 'STEAL' }) : next;
+        }
         case 'STEAL': {
           if (state.phase !== 'steal') return state;
           const player = action.player;
@@ -113,7 +142,7 @@ export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): G
           if (state.phase !== 'answer') return state;
           const index = state.index + 1;
           if (index >= state.items.length) return { ...state, phase: 'final' };
-          return { ...state, index, hintsShown: 0, phase: 'guess', outcome: undefined, scorer: undefined, gained: 0, startedAt: undefined, endsAt: undefined };
+          return { ...state, index, hintsShown: 0, phase: 'guess', outcome: undefined, scorer: undefined, wrong: undefined, gained: 0, startedAt: undefined, endsAt: undefined };
         }
         default:
           return state;
@@ -122,6 +151,7 @@ export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): G
     isFinished: (state) => state.phase === 'final',
     usedContentIds: (state) => state.items.map((item) => item.id)
   };
+  return module;
 }
 
 export function emojiGuessRanking(state: EmojiGuessState) {

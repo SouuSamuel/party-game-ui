@@ -25,7 +25,7 @@ export default function SongScreen() {
         module={songEmojiModule}
         target="a música"
         onBack={back}
-        rulesText="Os emojis contam uma música e o gênero vem de dica. Na sua vez, diga o nome da música. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar."
+        rulesText="Os emojis contam uma música e o gênero vem de dica. Na sua vez, adivinhe o nome da música. Sem dica vale 3, com dicas vale menos. Se errar, os outros podem roubar."
       />
     );
   }

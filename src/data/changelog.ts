@@ -4,6 +4,15 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Digite o seu chute nos emojis',
+    items: [
+      'Na Imagem Misteriosa, agora dá para digitar o nome do filme ou da série e o app diz na hora se acertou ou errou.',
+      'Não precisa escrever igualzinho: maiúscula, acento, ponto, espaço e erro pequeno de digitação não contam. "monstros sa" vale por "Monstros S.A.".',
+      'Errou? Tente de novo até o tempo acabar. Na hora de roubar, cada um tem um chute.',
+      'Vale também para o Adivinhe a Música em emojis. Quem preferir falar em voz alta escolhe isso antes de começar.'
+    ]
+  },
+  {
     title: 'Animação especial para o 50/50',
     items: [
       'No Monte o Personagem, quem conseguir nota 10 nos 5 atributos ganha uma comemoração em tela cheia, com os personagens entrando um a um.',
