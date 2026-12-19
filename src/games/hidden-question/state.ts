@@ -2,6 +2,7 @@ import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule, type TurnGate } from '../engine/types';
 import type { ChallengeCategoryId } from '../quiz/categories';
 import { hiddenQuestionItems } from './content';
+import { matchesGuess } from '../../utils/guess';
 
 /**
  * "Respostas sem Perguntas": a word-by-word hangman of a hidden question.
@@ -77,42 +78,9 @@ export const hiddenQuestions: HiddenQuestionItem[] = hiddenQuestionItems.map(([c
   accept
 }));
 
-/** Lowercase, no accents, no punctuation, no leading articles, single spaces. */
-export function normalizeGuess(text: string) {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/^(o|a|os|as|um|uma|the|el|la) /, '');
-}
-
-export function editDistance(a: string, b: string) {
-  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    let previous = row[0];
-    row[0] = i;
-    for (let j = 1; j <= b.length; j += 1) {
-      const current = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
-      previous = current;
-    }
-  }
-  return row[b.length];
-}
-
-/** True when a typed guess matches the answer or an accepted variant (1 typo from 5 letters, 2 from 9). */
+/** True when a typed guess matches the answer or an accepted variant (see utils/guess.ts). */
 export function isRightGuess(item: Pick<HiddenQuestionItem, 'answer' | 'accept'>, text: string) {
-  const guess = normalizeGuess(text);
-  if (!guess) return false;
-  return [item.answer, ...item.accept].some((option) => {
-    const target = normalizeGuess(option);
-    if (guess === target || guess.replace(/\s/g, '') === target.replace(/\s/g, '')) return true;
-    const allowed = target.length >= 9 ? 2 : target.length >= 5 ? 1 : 0;
-    return allowed > 0 && editDistance(guess, target) <= allowed;
-  });
+  return matchesGuess([item.answer, ...item.accept], text);
 }
 
 /** Word as shown on the board: trailing punctuation stays visible even while hidden. */

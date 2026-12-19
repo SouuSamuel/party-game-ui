@@ -29,6 +29,7 @@
     "expo-sqlite": "~16.0.10",
     "expo-status-bar": "~3.0.0",
     "expo-updates": "~29.0.19",
+    "fastest-levenshtein": "^1.0.16",
     "firebase": "^12.17.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
