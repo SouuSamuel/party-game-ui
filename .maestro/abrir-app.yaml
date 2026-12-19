@@ -1,0 +1,17 @@
+# Deixa o app na tela inicial, com ou sem a apresentação da primeira vez e o aviso de atualização.
+appId: com.sousamuel.hangout
+---
+- launchApp
+- runFlow:
+    when:
+      visible: 'Bora jogar'
+    commands:
+      - tapOn: 'Bora jogar'
+- runFlow:
+    when:
+      visible: 'Fechar aviso'
+    commands:
+      - tapOn: 'Fechar aviso'
+- extendedWaitUntil:
+    visible: 'Buscar jogo'
+    timeout: 20000

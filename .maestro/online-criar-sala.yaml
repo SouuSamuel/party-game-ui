@@ -1,0 +1,25 @@
+# Cria uma sala online e sai dela. Precisa de internet.
+appId: com.sousamuel.hangout
+tags: [online]
+---
+- runFlow: abrir-app.yaml
+- openLink: 'hangout://online'
+- extendedWaitUntil:
+    visible: 'Seu nome'
+    timeout: 15000
+- tapOn: 'Ex.: Samuel'
+- inputText: 'Teste'
+- assertVisible: 'Teste'
+- hideKeyboard
+- tapOn: 'Criar sala online'
+- extendedWaitUntil:
+    visible: 'Lobby online'
+    timeout: 20000
+- assertVisible: 'Teste \(você\)'
+- scrollUntilVisible:
+    element: 'Sair da sala'
+    timeout: 60000
+- tapOn: 'Sair da sala'
+- extendedWaitUntil:
+    visible: 'Criar sala online'
+    timeout: 15000

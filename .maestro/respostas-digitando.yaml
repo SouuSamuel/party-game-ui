@@ -1,0 +1,27 @@
+# Respostas sem Perguntas no modo digitado. Confere também que o campo e o botão
+# continuam visíveis com o teclado aberto.
+appId: com.sousamuel.hangout
+tags: [local]
+---
+- runFlow: abrir-app.yaml
+- openLink: 'hangout://respostas-sem-perguntas?players=%5B%22Ana%22%2C%22Bia%22%5D'
+- tapOn: 'Sem apresentador \(digitado\)'
+- scrollUntilVisible:
+    element: 'Pode \(errar tira 3\)'
+- tapOn: 'Pode \(errar tira 3\)'
+- scrollUntilVisible:
+    element: 'Começar'
+- tapOn: 'Começar'
+- extendedWaitUntil:
+    visible: 'Chutar sem abrir.*'
+    timeout: 15000
+- tapOn: 'Chutar sem abrir.*'
+- assertVisible: 'Digite seu chute'
+- inputText: 'xyzxyz'
+- assertVisible: 'xyzxyz'
+- assertVisible: 'Chutar'
+- takeScreenshot: respostas-com-teclado
+- tapOn: 'Chutar'
+- extendedWaitUntil:
+    visible: '.*Vez de Bia.*'
+    timeout: 10000
