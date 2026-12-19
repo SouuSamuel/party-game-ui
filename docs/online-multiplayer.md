@@ -20,6 +20,7 @@ Os jogos feitos com `GameModule` (Quem e Mais Provavel, Jogo da Nota, Desafios, 
 - `useLocalMatch` detecta o `OnlineMatchProvider` e, em vez de guardar o estado no celular, aplica cada acao numa transacao do Firestore. Qualquer celular da sala aplica as regras puras do jogo; nao existe "servidor" e nada trava se o celular do anfitriao dormir.
 - Toque duplo em dois celulares (ex.: "Proxima rodada" ao mesmo tempo) so avanca uma vez: a acao leva a versao que o jogador viu (`seq`) e e recusada se outra pessoa mudou a partida antes. Toques rapidos do mesmo jogador passam.
 - Cada modulo pode ter `turn(state)`: quem age agora (`actors`) e quem nao pode ver a tela (`hiddenFrom`). Quem esta escondido ve uma tela de espera; quem nao e da vez ve a tela mas o toque nao vale (aparece "Vez de ...").
+- Acoes em paralelo: se `isParallel(action)` do modulo for verdadeiro, a acao roda no estado mais novo e nunca e recusada por versao antiga. As regras precisam ignorar toque repetido. O Monte o Personagem usa isso (`together`): cada time gira e escolhe ao mesmo tempo, e cada jogada leva o passo (`step`) do time.
 - `PassPhoneCard` online pula o "passe o celular" e vai direto para a vez da pessoa.
 - Se a pessoa da vez sair do app, os outros ganham o botao "Jogar no lugar de ...". Se o anfitriao sumir por ~45 s, quem entrou primeiro vira anfitriao.
 - Complete a Musica (modo som): quando a pessoa da vez toca o trecho, os outros celulares tocam junto.

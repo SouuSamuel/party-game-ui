@@ -8,6 +8,9 @@ import { buildStats, charactersFor, type BuildCharacter, type BuildStatId, type 
  * (Força, Habilidade, QI, Velocidade, Durabilidade). No changes afterwards. When every team has the
  * five attributes, each one scores the character's rating in that attribute; highest total wins.
  * A team can be one player (Solo) or 2, 3 or 4 players who take turns deciding.
+ *
+ * On one phone the teams alternate turns. Online (`together`) every team spins and places at its own
+ * pace, all at the same time, and the match ends when the last one fills its five attributes.
  */
 export type BuildTeamSize = 1 | 2 | 3 | 4;
 
@@ -17,9 +20,11 @@ export type BuildConfig = {
   rerolls: number;
   /** Members of each team, in turn order. Solo: one player per team. */
   teams: string[][];
+  /** Online: every team plays at the same time instead of taking turns. */
+  together?: boolean;
 };
 
-export type BuildPhase = 'spin' | 'place' | 'reveal' | 'final';
+export type BuildPhase = 'together' | 'spin' | 'place' | 'reveal' | 'final';
 
 export type BuildSlots = Partial<Record<BuildStatId, BuildCharacter>>;
 
@@ -39,9 +44,16 @@ export type BuildState = {
   revealOrder: string[];
   revealIndex: number;
   ledger: ScoreLedger;
+  /** Together: the character each team has drawn and not placed yet. */
+  hands: Record<string, BuildCharacter | null>;
+  /** Together: grows with every move of that team. Moves carry the step they saw, so a repeated tap does nothing. */
+  steps: Record<string, number>;
 };
 
-export type BuildAction = { type: 'SPIN' } | { type: 'PLACE'; stat: BuildStatId } | { type: 'REROLL' } | { type: 'NEXT' };
+/** Moves of one team while everyone plays at the same time. */
+export type BuildTeamMove = { type: 'SPIN' } | { type: 'REROLL' } | { type: 'PLACE'; stat: BuildStatId } | { type: 'AUTOFILL' };
+
+export type BuildAction = { type: 'TEAM'; team: string; step: number; move: BuildTeamMove } | { type: 'SPIN' } | { type: 'PLACE'; stat: BuildStatId } | { type: 'REROLL' } | { type: 'NEXT' };
 
 export const BUILD_MIN_PLAYERS = 1;
 export const BUILD_MAX_PLAYERS = 12;
@@ -78,6 +90,56 @@ export function isPerfectBuild(slots: BuildSlots | undefined) {
   return buildTotal(slots) === BUILD_MAX_TOTAL;
 }
 
+export function isBuildComplete(slots: BuildSlots | undefined) {
+  return emptySlots(slots).length === 0;
+}
+
+/** Together: the member who decides the team's next attribute (they alternate). */
+export function teamChooser(state: BuildState, team: string) {
+  const members = state.config.teams[state.players.indexOf(team)] ?? [];
+  const filled = BUILD_SLOT_COUNT - emptySlots(state.builds[team]).length;
+  return members[filled % Math.max(1, members.length)] ?? team;
+}
+
+/** The team a player belongs to, or undefined for someone who is only watching. */
+export function teamOf(state: BuildState, player: string): string | undefined {
+  return state.players[state.config.teams.findIndex((members) => members.includes(player))];
+}
+
+export type BuildDuel = {
+  a: string;
+  b: string;
+  pointsA: number;
+  pointsB: number;
+  /** Attributes where each side had the higher rating. */
+  statsA: number;
+  statsB: number;
+  /** Who made more points; undefined on a tie. */
+  winner?: string;
+};
+
+export function buildDuel(state: BuildState, a: string, b: string): BuildDuel {
+  const rate = (team: string, id: BuildStatId) => state.builds[team]?.[id]?.stats[id] ?? 0;
+  const pointsA = buildTotal(state.builds[a]);
+  const pointsB = buildTotal(state.builds[b]);
+  return {
+    a,
+    b,
+    pointsA,
+    pointsB,
+    statsA: buildStats.filter((stat) => rate(a, stat.id) > rate(b, stat.id)).length,
+    statsB: buildStats.filter((stat) => rate(b, stat.id) > rate(a, stat.id)).length,
+    winner: pointsA === pointsB ? undefined : pointsA > pointsB ? a : b
+  };
+}
+
+/** Every pair of teams, best placed first. With `only`, just that team's duels. */
+export function buildDuels(state: BuildState, only?: string): BuildDuel[] {
+  const order = finalRanking(state).map((row) => row.playerId);
+  if (only) return order.filter((team) => team !== only).map((team) => buildDuel(state, only, team));
+  return order.flatMap((a, index) => order.slice(index + 1).map((b) => buildDuel(state, a, b)));
+}
+
 function draw(state: BuildState): BuildState {
   const index = state.deckIndex % Math.max(1, state.deck.length);
   return { ...state, current: state.deck[index], deckIndex: state.deckIndex + 1 };
@@ -95,7 +157,47 @@ function closeBuilding(state: BuildState): BuildState {
     .map((team, index) => ({ team, index }))
     .sort((a, b) => totals[a.team] - totals[b.team] || b.index - a.index)
     .map((row) => row.team);
-  return { ...state, ledger, revealOrder, revealIndex: 0, current: undefined, phase: 'reveal' };
+  // Together the confrontation plays on each phone, so there is no shared reveal step.
+  return { ...state, ledger, revealOrder, revealIndex: 0, current: undefined, phase: state.config.together ? 'final' : 'reveal' };
+}
+
+function drawFor(state: BuildState, team: string): BuildState {
+  const { current, ...drawn } = draw(state);
+  return { ...drawn, hands: { ...state.hands, [team]: current ?? null } };
+}
+
+function placeFor(state: BuildState, team: string, stat: BuildStatId): BuildState {
+  const hand = state.hands[team];
+  if (!hand) return state;
+  return { ...state, builds: { ...state.builds, [team]: { ...state.builds[team], [stat]: hand } }, hands: { ...state.hands, [team]: null } };
+}
+
+function moveTeam(state: BuildState, team: string, move: BuildTeamMove): BuildState {
+  const free = emptySlots(state.builds[team]);
+  switch (move.type) {
+    case 'SPIN':
+      return state.hands[team] ? state : drawFor(state, team);
+    case 'REROLL': {
+      const left = state.rerollsLeft[team] ?? 0;
+      if (!state.hands[team] || left <= 0) return state;
+      return drawFor({ ...state, rerollsLeft: { ...state.rerollsLeft, [team]: left - 1 } }, team);
+    }
+    case 'PLACE':
+      return free.includes(move.stat) ? placeFor(state, team, move.stat) : state;
+    case 'AUTOFILL':
+      // For a team that left: draws keep coming and go to the attributes in order.
+      return free.reduce((current, stat) => placeFor(current.hands[team] ? current : drawFor(current, team), team, stat), state);
+    default:
+      return state;
+  }
+}
+
+function applyTeamMove(state: BuildState, team: string, step: number, move: BuildTeamMove): BuildState {
+  if (state.phase !== 'together' || !state.players.includes(team) || state.steps[team] !== step || isBuildComplete(state.builds[team])) return state;
+  const moved = moveTeam(state, team, move);
+  if (moved === state) return state;
+  const next = { ...moved, steps: { ...state.steps, [team]: step + 1 } };
+  return next.players.every((name) => isBuildComplete(next.builds[name])) ? closeBuilding(next) : next;
 }
 
 export const buildHeroModule: GameModule<BuildState, BuildAction, BuildConfig> = {
@@ -109,17 +211,21 @@ export const buildHeroModule: GameModule<BuildState, BuildAction, BuildConfig> =
       deck: drawItems(pool, pool.length, options.random, options.excludeContentIds),
       deckIndex: 0,
       turn: 0,
-      phase: 'spin',
+      phase: config.together ? 'together' : 'spin',
       builds: Object.fromEntries(players.map((player) => [player, {}])),
       rerollsLeft: Object.fromEntries(players.map((player) => [player, rerolls])),
       revealOrder: [],
       revealIndex: 0,
-      ledger: []
+      ledger: [],
+      hands: Object.fromEntries(players.map((player) => [player, null])),
+      steps: Object.fromEntries(players.map((player) => [player, 0]))
     };
   },
 
   applyAction(state, action) {
     switch (action.type) {
+      case 'TEAM':
+        return applyTeamMove(state, action.team, action.step, action.move);
       case 'SPIN':
         return state.phase === 'spin' && state.players.length > 0 ? { ...draw(state), phase: 'place' } : state;
       case 'REROLL': {
@@ -149,6 +255,10 @@ export const buildHeroModule: GameModule<BuildState, BuildAction, BuildConfig> =
   turn(state) {
     if (state.phase === 'spin' || state.phase === 'place') return { actors: [currentTeam(state)], waitText: 'A roleta é da vez dele. Torça para vir alguém fraco!' };
     return undefined;
+  },
+
+  isParallel(action) {
+    return action.type === 'TEAM';
   },
 
   isFinished(state) {

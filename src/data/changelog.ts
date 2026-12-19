@@ -21,6 +21,14 @@ export const changelog: Array<{ title: string; items: string[] }> = [
     ]
   },
   {
+    title: 'Monte o Personagem online: todos ao mesmo tempo',
+    items: [
+      'Acabou a espera: no online, cada um gira a roleta e escolhe no próprio celular, ao mesmo tempo.',
+      'Quando todo mundo termina, começa o confronto: os personagens se enfrentam atributo por atributo.',
+      'No fim aparece quem ganhou de quem e quem fez mais pontos.'
+    ]
+  },
+  {
     title: 'Animação especial para o 50/50',
     items: [
       'No Monte o Personagem, quem conseguir nota 10 nos 5 atributos ganha uma comemoração em tela cheia, com os personagens entrando um a um.',
