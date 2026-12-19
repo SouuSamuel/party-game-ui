@@ -47,6 +47,7 @@ export const BUILD_MIN_PLAYERS = 1;
 export const BUILD_MAX_PLAYERS = 12;
 export const BUILD_REROLL_OPTIONS = [0, 1, 2] as const;
 export const BUILD_SLOT_COUNT = buildStats.length;
+export const BUILD_MAX_TOTAL = BUILD_SLOT_COUNT * 10;
 
 export function currentTeam(state: BuildState) {
   return state.players[state.turn % Math.max(1, state.players.length)];
@@ -70,6 +71,11 @@ export function emptySlots(slots: BuildSlots | undefined): BuildStatId[] {
 
 export function buildTotal(slots: BuildSlots | undefined) {
   return buildStats.reduce((sum, stat) => sum + (slots?.[stat.id]?.stats[stat.id] ?? 0), 0);
+}
+
+/** 50 out of 50: every attribute got a character rated 10 in it. */
+export function isPerfectBuild(slots: BuildSlots | undefined) {
+  return buildTotal(slots) === BUILD_MAX_TOTAL;
 }
 
 function draw(state: BuildState): BuildState {

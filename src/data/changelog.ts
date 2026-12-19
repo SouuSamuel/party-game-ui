@@ -4,6 +4,13 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Animação especial para o 50/50',
+    items: [
+      'No Monte o Personagem, quem conseguir nota 10 nos 5 atributos ganha uma comemoração em tela cheia, com os personagens entrando um a um.',
+      'Dá para pular tocando na tela e ver de novo depois.'
+    ]
+  },
+  {
     title: 'Jogo novo: Monte seu Time',
     items: [
       'Sorteie o técnico, escolha a formação e monte o seu time de futebol na roleta, com 160 craques atuais e 49 lendas raras.',
