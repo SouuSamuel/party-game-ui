@@ -4,9 +4,11 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
 import { FinalPanel, ResultBars, RoundBadge } from '../components/game';
+import { PerfectCelebration } from '../components/PerfectCelebration';
 import { buildStats, buildUniverses, type BuildCharacter, type BuildUniverse } from '../games/build-hero/content';
 import { buildCharacterImages, SHOW_CHARACTER_IMAGES } from '../games/build-hero/images';
 import {
+  BUILD_MAX_TOTAL,
   BUILD_REROLL_OPTIONS,
   BUILD_SLOT_COUNT,
   buildHeroModule,
@@ -15,6 +17,7 @@ import {
   currentRound,
   currentTeam,
   finalRanking,
+  isPerfectBuild,
   revealedTeam,
   type BuildConfig,
   type BuildSlots,
@@ -370,11 +373,17 @@ function RevealStep({ state, onNext }: { state: BuildState; onNext: () => void }
   const rows = finalRanking(state);
   const position = rows.find((row) => row.playerId === team)?.position ?? 0;
   const isLast = state.revealIndex + 1 >= state.revealOrder.length;
+  const slots = team ? state.builds[team] : undefined;
+  const perfect = isPerfectBuild(slots);
+  // Reveal index whose 50/50 celebration was already closed on this phone.
+  const [celebrated, setCelebrated] = useState(-1);
 
   useEffect(() => {
+    // The 50/50 celebration has its own sounds.
+    if (perfect) return;
     void hapticSuccess();
     void playSoundEffect('reveal');
-  }, [state.revealIndex]);
+  }, [perfect, state.revealIndex]);
 
   if (!team) return null;
   return (
@@ -383,11 +392,26 @@ function RevealStep({ state, onNext }: { state: BuildState; onNext: () => void }
         {state.players.length > 1 ? `Revelando do último para o primeiro` : 'Seu personagem'}
       </AppText>
       <HighlightCard label={state.players.length > 1 ? `${position}º lugar` : 'Total'} value={team} tone="accent">
-        <AppText variant="title" align="center">{`${buildTotal(state.builds[team])} de ${BUILD_SLOT_COUNT * 10} pontos`}</AppText>
+        <AppText variant="title" align="center">{`${buildTotal(slots)} de ${BUILD_MAX_TOTAL} pontos`}</AppText>
+        {perfect ? (
+          <AppText variant="subtitle" tone="accent" align="center">
+            Personagem perfeito!
+          </AppText>
+        ) : null}
       </HighlightCard>
+      {perfect && celebrated !== state.revealIndex ? (
+        <PerfectCelebration
+          key={state.revealIndex}
+          title="Personagem perfeito!"
+          name={team}
+          items={buildStats.map((stat) => ({ id: stat.id, label: stat.name, points: slots?.[stat.id]?.stats[stat.id] ?? 0, picture: <Portrait character={slots?.[stat.id]} size={60} /> }))}
+          onClose={() => setCelebrated(state.revealIndex)}
+        />
+      ) : null}
       <PortraitStrip slots={state.builds[team]} />
       <BuildCard slots={state.builds[team]} title="Notas de cada atributo" scores />
       <AppButton label={isLast ? 'Ver resultado final' : 'Próximo personagem'} icon="arrow-forward-outline" onPress={onNext} />
+      {perfect ? <AppButton label="Ver a animação de novo" icon="sparkles-outline" variant="secondary" onPress={() => setCelebrated(-1)} /> : null}
     </>
   );
 }

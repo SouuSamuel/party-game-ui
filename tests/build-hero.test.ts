@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { buildCharacters, buildStats, charactersFor } from '../src/games/build-hero/content';
-import { BUILD_SLOT_COUNT, buildHeroModule, buildTotal, currentChooser, currentTeam, finalRanking, type BuildState } from '../src/games/build-hero/state';
+import { BUILD_SLOT_COUNT, buildHeroModule, buildTotal, currentChooser, currentTeam, finalRanking, isPerfectBuild, type BuildSlots, type BuildState } from '../src/games/build-hero/state';
 import { teamName } from '../src/games/engine/teams';
 import { buildCharacterImages } from '../src/games/build-hero/images';
 
@@ -102,4 +102,23 @@ test('build-hero: pictures point to known characters over https', () => {
     ok(/^https:\/\//.test(url), `${id} picture must be https.`);
   }
   ok(Object.keys(buildCharacterImages).length >= 120, 'Most characters should have a picture.');
+});
+
+test('build-hero: 50/50 is possible in both universes and only counts when every rating is 10', () => {
+  for (const universe of ['animes', 'herois'] as const) {
+    const pool = charactersFor(universe);
+    const used = new Set<string>();
+    const slots: BuildSlots = {};
+    for (const stat of buildStats) {
+      const pick = pool.find((character) => character.stats[stat.id] === 10 && !used.has(character.id));
+      ok(pick, `${universe} has no character rated 10 in ${stat.id}.`);
+      used.add(pick!.id);
+      slots[stat.id] = pick;
+    }
+    ok(isPerfectBuild(slots), `${universe}: five 10s must be perfect.`);
+    const weak = pool.find((character) => character.stats.forca < 10)!;
+    ok(!isPerfectBuild({ ...slots, forca: weak }), 'A 9 or less is not perfect.');
+    ok(!isPerfectBuild({ ...slots, qi: undefined }), 'An empty attribute is not perfect.');
+  }
+  ok(!isPerfectBuild(undefined), 'No build is not perfect.');
 });
