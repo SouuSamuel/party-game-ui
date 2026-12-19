@@ -23,5 +23,5 @@ tags: [local]
 - takeScreenshot: respostas-com-teclado
 - tapOn: 'Chutar'
 - extendedWaitUntil:
-    visible: '.*Vez de Bia.*'
+    visible: 'Bia, toque num número.*'
     timeout: 10000

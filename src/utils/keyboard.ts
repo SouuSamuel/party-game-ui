@@ -17,6 +17,14 @@ export function revealDelta(input: { top: number; bottom: number }, visible: { t
   return Math.min(wanted, input.top - top);
 }
 
+/**
+ * Where the keyboard starts, in the same coordinates as measureInWindow. On Android the keyboard
+ * event counts from the top of the screen, but measureInWindow counts from below the status bar.
+ */
+export function keyboardTopInWindow(screenY: number, statusBarHeight = 0) {
+  return screenY - statusBarHeight;
+}
+
 /** Bottom space needed so a view ending at `viewBottom` is not covered by a keyboard starting at `keyboardTop`. */
 export function keyboardOverlap(viewBottom: number, keyboardTop: number) {
   return Math.max(0, Math.round(viewBottom - keyboardTop));

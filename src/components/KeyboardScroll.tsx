@@ -4,6 +4,7 @@ import {
   LayoutAnimation,
   Platform,
   ScrollView,
+  StatusBar,
   StyleSheet,
   TextInput,
   View,
@@ -14,7 +15,7 @@ import {
   type TextInputProps,
   type ViewStyle
 } from 'react-native';
-import { keyboardOverlap, revealDelta } from '../utils/keyboard';
+import { keyboardOverlap, keyboardTopInWindow, revealDelta } from '../utils/keyboard';
 
 type Measurable = { measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => void };
 
@@ -74,10 +75,11 @@ export function KeyboardScroll({ children, contentContainerStyle, style }: { chi
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onShow = (event: KeyboardEvent) => {
-      keyboardTop.current = event.endCoordinates.screenY;
+      const top = keyboardTopInWindow(event.endCoordinates.screenY, Platform.OS === 'android' ? StatusBar.currentHeight : 0);
+      keyboardTop.current = top;
       frame.current?.measureInWindow((_x, y, _width, height) => {
         if (Platform.OS === 'ios') LayoutAnimation.configureNext(LayoutAnimation.create(event.duration || 250, 'keyboard', 'opacity'));
-        setPadding(keyboardOverlap(y + height, event.endCoordinates.screenY));
+        setPadding(keyboardOverlap(y + height, top));
       });
       // The page shrinks first, then the field slides up.
       clearTimeout(timer);

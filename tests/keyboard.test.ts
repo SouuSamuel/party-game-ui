@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { KEYBOARD_REVEAL_EXTRA, keyboardOverlap, revealDelta } from '../src/utils/keyboard';
+import { KEYBOARD_REVEAL_EXTRA, keyboardOverlap, keyboardTopInWindow, revealDelta } from '../src/utils/keyboard';
 
 function equal<T>(actual: T, expected: T, message = '') {
   if (actual !== expected) throw new Error(`${message} Expected ${String(expected)}, received ${String(actual)}`);
@@ -8,6 +8,12 @@ function equal<T>(actual: T, expected: T, message = '') {
 test('keyboard overlap only counts the covered part', () => {
   equal(keyboardOverlap(800, 500), 300, 'keyboard covers the bottom 300');
   equal(keyboardOverlap(480, 500), 0, 'page already ends above the keyboard');
+});
+
+test('the status bar does not hide part of the covered area', () => {
+  // Pixel 5: the page ends at 777 (measured from below a 49 tall status bar) and the keyboard starts at 548 on the screen.
+  equal(keyboardOverlap(777, keyboardTopInWindow(548, 49)), 278, 'covers 49 more than without the status bar');
+  equal(keyboardTopInWindow(548), 548, 'iOS: same coordinates');
 });
 
 test('field hidden by the keyboard scrolls up to sit above it with room for the button', () => {

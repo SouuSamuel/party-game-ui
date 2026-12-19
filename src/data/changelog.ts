@@ -4,6 +4,12 @@
  */
 export const changelog: Array<{ title: string; items: string[] }> = [
   {
+    title: 'Teclado não cobre mais o botão',
+    items: [
+      'No Android, ao digitar um chute, um nome ou uma resposta, o campo e o botão de enviar agora ficam acima do teclado.'
+    ]
+  },
+  {
     title: 'Online mais rápido e liso',
     items: [
       'No online, o seu toque aparece na hora no seu celular, e os amigos veem em menos de meio segundo.',
