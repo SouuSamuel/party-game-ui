@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromCache,
   getDocs,
   onSnapshot,
   query,
@@ -20,10 +21,22 @@ import { getOnlineGameAdapter } from '../../games/online/registry';
 import { createCompositeUnsubscribe } from '../listeners';
 import { clearLastOnlineSession, saveLastOnlineSession } from '../localSession';
 import { canJoinRoom, canStartGame, chooseNextHost, cleanPlayerName, DEFAULT_MAX_ONLINE_PARTICIPANTS, generateRoomCode, normalizeRoomCode } from '../model/roomRules';
-import { applyMutation, emptyMatch, isEngineOnlineGame, nextHostCandidate, normalizeMatch, type MatchMutation } from '../match/sync';
+import { applyMutation, emptyMatch, isEngineOnlineGame, nextHostCandidate, normalizeMatch, type MatchMutation, type OnlineMatch } from '../match/sync';
 import { createPresenceTracker, withLivePresence, type LivePresence } from '../presence';
 import type { RoomPresenceService } from './presenceService';
 import type { OnlineCommandResult, OnlineGameAction, OnlineGameEnvelope, OnlineGameId, OnlineParticipant, OnlineRoom, OnlineRoomSnapshot } from '../types';
+
+/** A match change applied on this phone; `confirmed` tells whether the server kept it. */
+export type MatchWriteResult = OnlineCommandResult & { confirmed?: Promise<OnlineCommandResult> };
+
+/** Only the fields of the match that changed (plus seq and recent), so each tap sends little. */
+export function matchFieldUpdates(before: OnlineMatch, after: OnlineMatch): Record<string, unknown> {
+  const updates: Record<string, unknown> = {};
+  (Object.keys(after) as (keyof OnlineMatch)[]).forEach((key) => {
+    if (key === 'seq' || key === 'recent' || before[key] !== after[key]) updates[`match.${key}`] = after[key];
+  });
+  return updates;
+}
 
 type FirestoreRoom = Omit<OnlineRoom, 'createdAt' | 'updatedAt' | 'endedAt'> & {
   createdAt?: { toMillis: () => number };
@@ -50,12 +63,14 @@ export type OnlineRoomService = {
   heartbeat: (roomId: string) => Promise<void>;
   /** Keeps my live connection registered in the room until the returned function is called. */
   joinPresence: (roomId: string, uid: string) => Unsubscribe;
+  /** True when live presence (Realtime Database) is set up, so the heartbeat can be slower. */
+  hasLivePresence: boolean;
   /** Marks me as away (app in background). The next heartbeat puts me back online. */
   markAway: (roomId: string) => Promise<void>;
   /** Engine games: opens the match (host); the host then picks the settings inside the game. */
   startMatch: (roomId: string, gameId: OnlineGameId) => Promise<OnlineCommandResult>;
-  /** Engine games: applies a change to the match in a transaction (any player). */
-  mutateMatch: (roomId: string, seenSeq: number | null, mutation: MatchMutation) => Promise<OnlineCommandResult>;
+  /** Engine games: applies a change to the match (any player). `seenSeq` null = parallel action, never refused as stale. */
+  mutateMatch: (roomId: string, seenSeq: number | null, mutation: MatchMutation) => Promise<MatchWriteResult>;
   /** Ends the current match and brings everyone back to the lobby. */
   backToLobby: (roomId: string) => Promise<OnlineCommandResult>;
   /** Takes over as host when the host has been gone for a while. */
@@ -64,6 +79,9 @@ export type OnlineRoomService = {
 
 /** Rooms are temporary: every document expires a day after its last write, and a Firestore TTL policy deletes it. */
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** How many times a refused parallel action is tried again (12 players can act at once). */
+const REDO_ATTEMPTS = 12;
 
 export function roomExpiry(now = Date.now()) {
   return Timestamp.fromMillis(now + ROOM_TTL_MS);
@@ -476,8 +494,27 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     });
   }
 
-  async function mutateMatch(roomId: string, seenSeq: number | null, mutation: MatchMutation) {
-    const identity = await getAnonymousIdentity();
+  /** Refused parallel actions, redone one at a time so they keep the order of the taps. */
+  let redoQueue: Promise<unknown> = Promise.resolve();
+
+  function redoParallel(roomId: string, uid: string, mutation: MatchMutation): Promise<OnlineCommandResult> {
+    const redo = redoQueue.then(async () => {
+      for (let attempt = 0; attempt < REDO_ATTEMPTS; attempt += 1) {
+        try {
+          return await redoOnce(roomId, uid, mutation);
+        } catch (error) {
+          // Somebody got in between reading and writing: wait a little (not the same on every phone) and redo.
+          if ((error as { code?: string })?.code !== 'permission-denied') break;
+          await new Promise((resolve) => setTimeout(resolve, 40 + Math.random() * 120 * (attempt + 1)));
+        }
+      }
+      return { ok: false as const, code: 'invalid-state' as const, message: 'Sem conexão. Tente de novo.' };
+    });
+    redoQueue = redo;
+    return redo;
+  }
+
+  function redoOnce(roomId: string, uid: string, mutation: MatchMutation): Promise<OnlineCommandResult> {
     return runTransaction(db, async (transaction) => {
       const roomRef = doc(db, 'rooms', roomId);
       const roomSnapshot = await transaction.get(roomRef);
@@ -485,13 +522,46 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
       const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
       const match = normalizeMatch(room.match, normalizeGameId(String(room.selectedGameId)));
       if (room.status !== 'playing' || !match) return { ok: false as const, code: 'invalid-state' as const, message: 'A partida online nao esta ativa.' };
-      const result = applyMutation(match, identity.uid, seenSeq, mutation);
-      if (result.status !== 'committed') {
-        return result.status === 'stale' ? { ok: false as const, code: 'stale' as const, message: 'Outra pessoa foi mais rapida.' } : { ok: true as const };
+      const result = applyMutation(match, uid, null, mutation);
+      if (result.status === 'committed') {
+        transaction.update(roomRef, { ...matchFieldUpdates(match, result.match), updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       }
-      transaction.update(roomRef, { match: result.match, updatedAt: serverTimestamp(), expiresAt: roomExpiry() });
       return { ok: true as const };
     });
+  }
+
+  /**
+   * Applies a change on top of the match this phone already holds (the room is being watched, so
+   * it's in the local cache, my own unconfirmed changes included) and writes it straight away.
+   * The screen updates at once; the server only accepts it if `match.seq` goes up by exactly one
+   * (firestore.rules), so when two phones tap together one wins and the other's change is undone
+   * by the SDK. Resolves as soon as the change is applied locally; `confirmed` settles with the server.
+   * Parallel actions (`seenSeq` null) stay valid when somebody else was faster, so a refused one is
+   * applied again on the newest match instead of being dropped.
+   */
+  async function mutateMatch(roomId: string, seenSeq: number | null, mutation: MatchMutation): Promise<MatchWriteResult> {
+    const identity = await getAnonymousIdentity();
+    const roomRef = doc(db, 'rooms', roomId);
+    const roomSnapshot = await getDocFromCache(roomRef).catch(() => getDoc(roomRef));
+    if (!roomSnapshot.exists()) return { ok: false as const, code: 'not-found' as const, message: 'Sala nao encontrada.' };
+    const room = mapRoom(roomSnapshot.id, roomSnapshot.data() as FirestoreRoom);
+    const match = normalizeMatch(room.match, normalizeGameId(String(room.selectedGameId)));
+    if (room.status !== 'playing' || !match) return { ok: false as const, code: 'invalid-state' as const, message: 'A partida online nao esta ativa.' };
+    const result = applyMutation(match, identity.uid, seenSeq, mutation);
+    if (result.status !== 'committed') {
+      return result.status === 'stale' ? { ok: false as const, code: 'stale' as const, message: 'Outra pessoa foi mais rapida.' } : { ok: true as const };
+    }
+    const confirmed = updateDoc(roomRef, { ...matchFieldUpdates(match, result.match), updatedAt: serverTimestamp(), expiresAt: roomExpiry() }).then(
+      () => ({ ok: true as const }),
+      (error: unknown) =>
+        // Refused by the rules: someone else changed the match first. The SDK already undid my change.
+        (error as { code?: string })?.code === 'permission-denied'
+          ? seenSeq === null
+            ? redoParallel(roomId, identity.uid, mutation)
+            : { ok: false as const, code: 'stale' as const, message: 'Outra pessoa foi mais rapida.' }
+          : { ok: false as const, code: 'invalid-state' as const, message: 'Sem conexão. Tente de novo.' }
+    );
+    return { ok: true as const, confirmed };
   }
 
   async function backToLobby(roomId: string) {
@@ -542,5 +612,6 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     watchPrivateState,
     heartbeat,
     joinPresence,
+    hasLivePresence: Boolean(presence),
   };
 }

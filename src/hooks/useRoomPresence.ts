@@ -4,10 +4,16 @@ import type { OnlineRoomService } from '../online/firebase/roomService';
 import { nextHostCandidate } from '../online/match/sync';
 import type { OnlineRoomSnapshot } from '../online/types';
 
-const HEARTBEAT_MS = 15_000;
+/**
+ * Heartbeat interval. With live presence the connection itself says who dropped, so the heartbeat only
+ * keeps the room alive and covers players on older versions: every 30 s halves its writes and reads.
+ * Stays under PRESENCE_WINDOW_MS (45 s), which older versions use to judge who is present.
+ */
+export const HEARTBEAT_MS = 15_000;
+export const LIVE_HEARTBEAT_MS = 30_000;
 
 /**
- * Keeps me "online" in the room: live connection plus a heartbeat every 15 s, "away" when the app goes
+ * Keeps me "online" in the room: live connection plus a heartbeat every 15-30 s, "away" when the app goes
  * to the background, and takes over as host when the host is gone (so the room never gets stuck).
  */
 export function useRoomPresence(service: OnlineRoomService, roomId: string, uid: string, snapshot: OnlineRoomSnapshot | undefined) {
@@ -24,7 +30,7 @@ export function useRoomPresence(service: OnlineRoomService, roomId: string, uid:
       }
     };
     beat();
-    const timer = setInterval(beat, HEARTBEAT_MS);
+    const timer = setInterval(beat, service.hasLivePresence ? LIVE_HEARTBEAT_MS : HEARTBEAT_MS);
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') beat();
       else if (next === 'background') void service.markAway(roomId).catch(() => undefined);
