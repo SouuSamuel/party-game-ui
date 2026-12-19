@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { coaches, footballPlayers, formations, formationSlots, positionSector } from '../src/games/build-team/content';
+import { cupMatchOf, cupTeamNames, cupVerdict, CUP_STAGES, groupTable, lastStageOf, stageMatches } from '../src/games/build-team/cup';
 import { footballImages } from '../src/games/build-team/images';
 import {
   buildTeamModule,
@@ -144,4 +145,49 @@ test('build-team: mystery mode is kept in the config', () => {
   const state = buildTeamModule.createInitialState({ rerolls: 0, hideOveralls: true }, ['Ana'], { random: seeded(2) });
   equal(state.config.hideOveralls, true);
   equal(buildTeamModule.createInitialState({ rerolls: 0 }, ['Ana']).config.hideOveralls, false);
+});
+
+test('build-team: solo cup has 4 groups, a full bracket and one champion', () => {
+  equal(new Set(cupTeamNames).size, cupTeamNames.length, 'Cup team names must be unique.');
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const state = buildTeamModule.applyAction(build(['Ana'], seed), { type: 'START_CUP' });
+    equal(state.phase, 'cup');
+    const cup = state.cup!;
+    equal(new Set(cup.groups.flat()).size, 16, 'Sixteen different teams.');
+    equal(cup.groups[0][0], 'Ana');
+    equal(CUP_STAGES.map((_, stage) => stageMatches(cup, stage).length).join(), '8,8,8,4,2,1');
+    const own = new Set(state.teams.Ana.lineup.map((player) => player!.id));
+    for (const name of cup.groups.flat().slice(1)) {
+      const ids = cup.teams[name].lineup.map((player) => player!.id);
+      equal(new Set(ids).size, TEAM_SLOT_COUNT, 'Rivals have 11 different players.');
+      ok(ids.every((id) => !own.has(id)), 'Rivals never use a player of the team.');
+    }
+    const through = cup.groups.flatMap((_, group) => groupTable(cup, group).slice(0, 2).map((row) => row.team)).sort().join();
+    equal(stageMatches(cup, 3).flatMap((match) => [match.home, match.away]).sort().join(), through, 'Top two of each group go through.');
+    ok(stageMatches(cup, 3).concat(stageMatches(cup, 4), stageMatches(cup, 5)).every((match) => match.winner), 'Knockout matches need a winner.');
+    equal(groupTable(cup, 0, -1)[0].played, 0, 'Table starts empty.');
+  }
+});
+
+test('build-team: the cup goes on until the team is out or champion, and can be played again', () => {
+  const verdicts = new Set<string>();
+  for (let seed = 1; seed <= 80; seed += 1) {
+    let state = buildTeamModule.applyAction(build(['Ana'], seed), { type: 'START_CUP' });
+    let played = 0;
+    while (state.phase !== 'final') {
+      if (state.phase === 'cup') ok(cupMatchOf(state.cup!, 'Ana'), 'There is always a next rival.');
+      if (state.phase === 'cup-match') played += 1;
+      state = buildTeamModule.applyAction(state, { type: 'NEXT' });
+    }
+    equal(played, lastStageOf(state.cup!, 'Ana') + 1);
+    equal(cupVerdict(state.cup!, 'Ana') === 'Campeão da Copa!', state.cup!.champion === 'Ana');
+    verdicts.add(cupVerdict(state.cup!, 'Ana'));
+    const again = buildTeamModule.applyAction(state, { type: 'START_CUP' });
+    equal(again.phase, 'cup');
+    equal(again.cup!.number, 2);
+    ok(JSON.stringify(again.cup!.matches) !== JSON.stringify(state.cup!.matches), 'Another cup, other results.');
+  }
+  equal(verdicts.size, 5, 'Every ending can happen.');
+  const pair = build(['Ana', 'Bia']);
+  equal(buildTeamModule.applyAction(pair, { type: 'START_CUP' }), pair, 'The cup is only for solo.');
 });

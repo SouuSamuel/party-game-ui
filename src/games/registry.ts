@@ -592,7 +592,7 @@ export const gameRegistry: GameDefinition[] = [
       'Fora da posição dele, o jogador perde nota. Goleiro na linha (ou jogador de linha no gol) cai para 30.',
       'Dá para pular alguns sorteios na partida. As lendas são raras de sair na roleta.',
       'No modo mistério, o overall de cada jogador fica escondido durante a montagem e só aparece no fim.',
-      'Solo: no fim você vê o overall do seu time. Com 2 jogadores, os times fazem uma partida (empate vai para os pênaltis). Com 3 ou mais, vira um campeonato de pontos corridos.'
+      'Solo: no fim você vê o overall do seu time e pode disputar uma copa de 16 times contra a IA, com fase de grupos e mata-mata. Com 2 jogadores, os times fazem uma partida (empate vai para os pênaltis). Com 3 ou mais, vira um campeonato de pontos corridos.'
     ],
     config: {
       players: true
