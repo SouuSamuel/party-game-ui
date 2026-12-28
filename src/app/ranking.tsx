@@ -19,7 +19,7 @@ const NAME = 'Ranking Impossível';
 
 export default function RankingScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(rankingModule, players);
+  const match = useLocalMatch(rankingModule, players, 'ranking');
   const { state } = match;
 
   if (players.length < RANKING_MIN_PLAYERS) {

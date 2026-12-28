@@ -17,7 +17,7 @@ export default function SongScreen() {
 
   if (mode === 'emoji') {
     return (
-      <EmojiGuessScreen
+      <EmojiGuessScreen gameId="complete-a-musica"
         name="Adivinhe a Música"
         eyebrow="Música em emojis"
         icon="musical-notes-outline"

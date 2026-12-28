@@ -1,3 +1,5 @@
+import { SimilarGames } from '../components/SimilarGames';
+import { usePlayedGame } from '../hooks/useDiscovery';
 import { getGameById } from '../games/registry';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { router } from 'expo-router';
@@ -57,6 +59,7 @@ export default function MimicaScreen() {
   const [endOnTargetScore, setEndOnTargetScore] = useState(defaultCharadesSetup.endOnTargetScore);
   const [error, setError] = useState('');
   const roster = usePlayerRoster();
+  usePlayedGame('mimica', ['ROUND_READY','ACTIVE_ROUND','ROUND_SUMMARY','GAME_OVER'].includes(state.phase));
 
   // Start from the group's saved player list, if there is one.
   useEffect(() => {
@@ -458,6 +461,7 @@ export default function MimicaScreen() {
         <View style={styles.stack}>
           <AppButton label="Jogar de novo" icon="refresh-outline" onPress={() => dispatch({ type: 'PLAY_AGAIN' })} />
           <AppButton label="Criar nova partida" icon="options-outline" variant="secondary" onPress={() => dispatch({ type: 'NEW_GAME' })} />
+          <SimilarGames gameId="mimica" playerCount={state.setup.mode === 'teams' ? 0 : state.setup.players.length} />
           <AppButton label="Voltar aos jogos" icon="grid-outline" variant="secondary" onPress={() => router.replace('/modes')} />
         </View>
       </ScrollView>

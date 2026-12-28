@@ -56,7 +56,7 @@ const NAME = 'Monte seu Time';
 
 export default function BuildTeamScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(buildTeamModule, players);
+  const match = useLocalMatch(buildTeamModule, players, 'monte-time');
   const { state } = match;
 
   if (!state) return <ConfigStep players={players} onStart={match.start} />;

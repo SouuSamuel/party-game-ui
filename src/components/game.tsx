@@ -1,3 +1,4 @@
+import { SimilarGames } from './SimilarGames';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -404,6 +405,7 @@ export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subt
       {rows && rows.length > 0 ? <Scoreboard rows={rows} title="Placar final" /> : null}
       <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
       <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <SimilarGames />
       <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
     </>
   );

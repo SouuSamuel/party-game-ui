@@ -1,3 +1,4 @@
+import { similarGames } from '../games/discovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -29,6 +30,7 @@ export default function OnlineLobbyScreen() {
 
   const isHost = snapshot?.room.hostUid === uid;
   const inMatch = snapshot?.room.status === 'playing' || snapshot?.room.status === 'finished';
+  const [lastGameId, setLastGameId] = useState<OnlineGameId>();
   const [now, setNow] = useState(() => Date.now());
   const selectedGameId = normalizeGameId(String(snapshot?.room.selectedGameId ?? 'nota'));
   const selectedGame = getGameById(selectedGameId);
@@ -74,7 +76,7 @@ export default function OnlineLobbyScreen() {
   const status = snapshot?.room.status;
   useEffect(() => {
     if (!status) return;
-    if (status === 'playing' && lastStatus.current !== 'playing') openGame();
+    if (status === 'playing' && lastStatus.current !== 'playing') { setLastGameId(selectedGameId); openGame(); }
     if (status === 'ended') setMessage('Esta sala foi encerrada.');
     lastStatus.current = status;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,6 +176,14 @@ export default function OnlineLobbyScreen() {
             </Card>
           ) : null}
 
+          {!inMatch && lastGameId ? (
+            <Card style={styles.stack}>
+              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Que tal jogar também?</Text>
+              {similarGames(normalizeGameId(lastGameId), activeCount, 'online').map(game => (
+                <AppButton key={game.id} label={game.name} variant={selectedGameId === game.id ? 'primary' : 'secondary'} disabled={!isHost || busy} onPress={() => selectGame(game.id)} />
+              ))}
+            </Card>
+          ) : null}
           {!inMatch ? (
           <Card style={styles.stack}>
             <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>{isHost ? 'Escolha o jogo' : 'Jogo escolhido'}</Text>

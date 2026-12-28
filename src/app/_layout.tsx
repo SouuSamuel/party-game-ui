@@ -17,6 +17,7 @@ import { WelcomeIntro } from '../components/WelcomeIntro';
 import { INTRO_SEEN_KEY } from '../data/intro';
 import { preloadSoundEffects } from '../utils/audio';
 import { BottomNav } from '../components/home';
+import { DiscoveryProvider } from '../hooks/useDiscovery';
 import { CardMorphProvider } from '../components/CardMorph';
 
 /** Main tabs cross-fade; everything else (games, setup, rooms) slides in from the side. */
@@ -86,7 +87,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
-        <AppStack />
+        <DiscoveryProvider><AppStack /></DiscoveryProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

@@ -18,7 +18,7 @@ const NAME = 'Batalha de Categorias';
 
 export default function BattleScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(battleModule, players);
+  const match = useLocalMatch(battleModule, players, 'batalha');
   const { state } = match;
 
   if (players.length < BATTLE_MIN_PLAYERS) {

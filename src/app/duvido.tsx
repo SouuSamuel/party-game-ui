@@ -18,7 +18,7 @@ const NAME = 'Desafio do Duvido';
 
 export default function DoubtScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(doubtModule, players);
+  const match = useLocalMatch(doubtModule, players, 'duvido');
   const { state } = match;
 
   if (players.length < DOUBT_MIN_PLAYERS) {

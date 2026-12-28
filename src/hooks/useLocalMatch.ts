@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePlayedGame } from './useDiscovery';
+import type { GameId } from '../games/types';
 import type { GameModule } from '../games/engine/types';
 import { useOnlineMatch, type OnlineMatchValue } from '../online/match/OnlineMatchContext';
 import { dispatchMutation, parseJson, playAgainMutation, resetMutation, startMutation } from '../online/match/sync';
@@ -10,10 +12,11 @@ import { dispatchMutation, parseJson, playAgainMutation, resetMutation, startMut
  * `start` and `playAgain` reuse the module's content tracking so a new match avoids prompts
  * already played. `start` can take other participants than the roster, e.g. pair names.
  */
-export function useLocalMatch<TState, TAction, TConfig>(module: GameModule<TState, TAction, TConfig>, players: readonly string[]) {
+export function useLocalMatch<TState, TAction, TConfig>(module: GameModule<TState, TAction, TConfig>, players: readonly string[], gameId: GameId) {
   const online = useOnlineMatch();
   const local = useOnePhoneMatch(module, players);
   const synced = useSyncedMatch(online, module, players);
+  usePlayedGame(gameId, (online ? synced : local).state !== undefined);
   return online ? synced : local;
 }
 

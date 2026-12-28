@@ -91,7 +91,7 @@ function useSnippet() {
 
 export function SoundGameScreen({ onBack, source }: { onBack: () => void; source: SoundSource }) {
   const players = useGamePlayers();
-  const match = useLocalMatch(soundModule, players);
+  const match = useLocalMatch(soundModule, players, 'complete-a-musica');
   const { state } = match;
 
   if (players.length < SOUND_MIN_PLAYERS) {

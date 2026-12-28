@@ -4,7 +4,7 @@ import { getGameArt } from '../games/art';
 
 export default function MysteryImageScreen() {
   return (
-    <EmojiGuessScreen
+    <EmojiGuessScreen gameId="imagem-misteriosa"
       name="Filmes em Emojis"
       eyebrow="Que filme é esse?"
       icon="film-outline"

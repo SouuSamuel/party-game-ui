@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useDiscovery } from '../hooks/useDiscovery';
+import { PlayerFilterBar } from '../components/PlayerFilterBar';
+import { featuredGame, fitsPlayers } from '../games/discovery';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BOTTOM_NAV_SPACE, GameCard, fitsGroupSize, groupSizes, openGame, playersLabel, type GroupSizeId } from '../components/home';
-import { AppScreen, Chip, GameArt } from '../components/ui';
+import { BOTTOM_NAV_SPACE, GameCard, openGame, playersLabel } from '../components/home';
+import { AppScreen, GameArt } from '../components/ui';
 import { FadeInUp, PressableScale } from '../components/motion';
 import { staggerDelay } from '../utils/motion';
 import { BrandMark } from '../components/brand';
@@ -15,16 +17,15 @@ import { fonts, radii, spacing, useAppTheme } from '../styles/theme';
 
 const localGames = gameRegistry.filter((game) => game.supportsLocal && game.status !== 'planned');
 
-/** The featured game changes once a day. */
-function gameOfTheDay() {
-  const day = Math.floor(Date.now() / 86_400_000);
-  return localGames[day % localGames.length];
-}
-
 export default function HomeScreen() {
   const { colors } = useAppTheme();
-  const [groupSize, setGroupSize] = useState<GroupSizeId>('any');
-  const featured = useMemo(gameOfTheDay, []);
+  const { filter, favorites, recent } = useDiscovery();
+  const eligible = localGames.filter(game => fitsPlayers(game, filter));
+  const featured = featuredGame(eligible, Math.floor(Date.now() / 86_400_000));
+  const lists = [
+    { title: 'Seus favoritos', ids: favorites },
+    { title: 'Últimos jogos', ids: recent },
+  ];
 
   return (
     <AppScreen>
@@ -52,7 +53,8 @@ export default function HomeScreen() {
             </Text>
           </FadeInUp>
 
-          <FadeInUp delay={staggerDelay(2)}>
+          <PlayerFilterBar />
+          {featured ? <FadeInUp delay={staggerDelay(2)}>
           <PressableScale haptic scaleTo={0.97} onPress={() => openGame(featured)} accessibilityRole="button" accessibilityLabel={`Jogo da vez: ${featured.name}. Jogar`} style={styles.hero}>
             <GameArt source={getGameArt(featured.id)} style={styles.heroArt} />
             <LinearGradient colors={['rgba(14,16,21,0)', 'rgba(14,16,21,0.8)', 'rgba(14,16,21,0.97)']} style={styles.heroShade}>
@@ -71,23 +73,20 @@ export default function HomeScreen() {
               </View>
             </LinearGradient>
           </PressableScale>
-          </FadeInUp>
-
-          <FadeInUp delay={staggerDelay(3)}>
-          <View style={styles.sizeBlock}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
-              Quantos vocês são?
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
-              {groupSizes.map((item) => (
-                <Chip key={item.id} label={item.label} selected={groupSize === item.id} onPress={() => setGroupSize(item.id)} />
-              ))}
-            </ScrollView>
-          </View>
-          </FadeInUp>
+          </FadeInUp> : <Text style={{color: colors.muted}}>Nenhum jogo compatível. Limpe o filtro para ver todos.</Text>}
+          {lists.map(list => {
+            const games = list.ids.flatMap(id => eligible.filter(game => game.id === id));
+            if (!games.length) return null;
+            return <View key={list.title} style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>{list.title}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.bleed}>
+                {games.map(game => <GameCard key={game.id} game={game} width={156} />)}
+              </ScrollView>
+            </View>;
+          })}
 
           {gameSections.map((item, sectionIndex) => {
-            const games = localGames.filter((game) => game.section === item.id && fitsGroupSize(game, groupSize));
+            const games = eligible.filter((game) => game.section === item.id);
             if (games.length === 0) return null;
             return (
               <FadeInUp key={item.id} delay={staggerDelay(4 + sectionIndex)} style={styles.section}>

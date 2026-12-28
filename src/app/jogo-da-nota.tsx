@@ -18,7 +18,7 @@ const NAME = 'Sintonia da Galera';
 
 export default function RatingScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(ratingModule, players);
+  const match = useLocalMatch(ratingModule, players, 'jogo-da-nota');
   const { state } = match;
 
   if (players.length < RATING_MIN_PLAYERS) {

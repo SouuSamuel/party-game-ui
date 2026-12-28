@@ -31,7 +31,7 @@ const NAME = 'Quem Sou Eu?';
 export default function WhoAmIScreen() {
   const players = useGamePlayers();
   const online = Boolean(useOnlineSeat());
-  const match = useLocalMatch(whoAmIModule, players);
+  const match = useLocalMatch(whoAmIModule, players, 'quem-sou-eu');
   const { state } = match;
 
   if (players.length < WHO_AM_I_MIN_PLAYERS) {

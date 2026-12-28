@@ -17,7 +17,7 @@ const NAME = 'Mesma Onda';
 
 export default function WaveScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(waveModule, players);
+  const match = useLocalMatch(waveModule, players, 'mesma-onda');
   const { state } = match;
 
   if (players.length < WAVE_MIN_PLAYERS) {

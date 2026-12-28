@@ -17,7 +17,7 @@ const modeLabels: Record<ClueMode, string> = { livre: 'Livre', proibida: 'Palavr
 
 export default function ClueScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(clueModule, players);
+  const match = useLocalMatch(clueModule, players, 'mega-resenha');
   const { state } = match;
 
   if (players.length < CLUE_MIN_PLAYERS) {

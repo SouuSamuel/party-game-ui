@@ -21,7 +21,7 @@ const MEMORIZE_SECONDS = 8;
 
 export default function QuizScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(quizModule, players);
+  const match = useLocalMatch(quizModule, players, 'desafios');
   const { state } = match;
 
   if (players.length < QUIZ_MIN_PLAYERS) {

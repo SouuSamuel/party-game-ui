@@ -1,3 +1,5 @@
+import { SimilarGames } from './SimilarGames';
+import { usePlayedGame } from '../hooks/useDiscovery';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -120,6 +122,8 @@ export function LegacyOnlineGame() {
   const gameId = normalizeGameId(String(snapshot?.room.gameState?.gameId ?? snapshot?.room.selectedGameId ?? 'nota'));
   const sequence = snapshot?.room.gameState?.sequence ?? 0;
   const publicState = snapshot?.room.gameState?.publicState;
+  const stage = asRecord(publicState).stage;
+  usePlayedGame(gameId, Boolean(uid && publicState && !['settings','setup','selectMaster'].includes(String(stage))));
 
   useEffect(() => {
     void getAnonymousIdentity().then((identity) => setUid(identity.uid));
@@ -186,6 +190,7 @@ export function LegacyOnlineGame() {
             <AppHeader title={title} eyebrow="Online" icon="globe-outline" onBack={() => router.back()} />
             {message ? <Text style={[styles.error, { color: theme.colors.danger }]}>{message}</Text> : null}
             {children}
+            {['gameOver','GAME_OVER','result','finished'].includes(String(stage)) ? <SimilarGames gameId={gameId} playerCount={snapshot?.participants.filter(p => p.status !== 'left').length} onlineMode /> : null}
           </ScrollView>
         </SafeAreaView>
       </AppScreen>

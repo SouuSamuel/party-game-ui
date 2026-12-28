@@ -12,6 +12,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useCardMorph } from './CardMorph';
 import { PressableScale } from './motion';
 import { GameArt } from './ui';
+import { useDiscovery } from '../hooks/useDiscovery';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -49,19 +50,21 @@ export function playersLabel(game: GameDefinition) {
 export function GameCard({ game, width, meta }: { game: GameDefinition; width?: number; meta?: string }) {
   const { colors } = useAppTheme();
   const openFromCard = useCardMorph();
+  const { favorites, toggleFavorite } = useDiscovery();
+  const favorite = favorites.includes(game.id);
   const artRef = useRef<View>(null);
   const art = getGameArt(game.id);
   const music = game.id === 'complete-a-musica';
   const count = game.maxPlayers ? `${game.minPlayers}–${game.maxPlayers}` : `${game.minPlayers}+`;
   return (
-    <PressableScale
+    <View style={[styles.card, width ? { width } : styles.cardFlex]}><PressableScale
       haptic
       onPress={() => {
         openFromCard(artRef.current, art, () => openGame(game, { silent: true }));
       }}
       accessibilityRole="button"
       accessibilityLabel={`${game.name}. ${playersLabel(game)}. Cerca de ${game.estimatedMinutes} minutos. ${music ? "O modo com som precisa de internet." : ""} ${game.description}`}
-      style={[styles.card, width ? { width } : styles.cardFlex]}
+      style={styles.card}
     >
       <View ref={artRef} collapsable={false}>
         <GameArt source={art} style={styles.cardArt} />
@@ -83,6 +86,10 @@ export function GameCard({ game, width, meta }: { game: GameDefinition; width?: 
       )}
       {music ? <Text style={[styles.cardMeta, { color: colors.accentText }]}>Som requer internet</Text> : null}
     </PressableScale>
+    <Pressable accessibilityRole="button" accessibilityLabel={(favorite ? "Remover dos favoritos: " : "Adicionar aos favoritos: ") + game.name} accessibilityState={{ selected: favorite }} onPress={() => toggleFavorite(game.id)} style={styles.favorite}>
+      <Ionicons name={favorite ? "heart" : "heart-outline"} size={22} color={favorite ? "#ff7c9e" : "#fff"} />
+    </Pressable>
+    </View>
   );
 }
 
@@ -190,6 +197,7 @@ const NAV_PADDING = 4;
 
 const styles = StyleSheet.create({
   card: { gap: 6 },
+  favorite: { position: "absolute", top: 5, right: 5, width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(14,16,21,0.78)", alignItems: "center", justifyContent: "center" },
   cardFlex: { flex: 1 },
   cardArt: { borderRadius: radii.md },
   cardTitle: { fontFamily: fonts.display, fontSize: 15, lineHeight: 19, minHeight: 38, marginTop: 4 },

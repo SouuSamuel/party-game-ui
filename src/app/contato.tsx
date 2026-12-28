@@ -1,3 +1,5 @@
+import { SimilarGames } from '../components/SimilarGames';
+import { usePlayedGame } from '../hooks/useDiscovery';
 import { NotEnoughPlayers } from '../components/game';
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,6 +31,7 @@ export default function ContatoGame() {
   const [secretWord, setSecretWord] = useState(() => drawContactWord() as string);
   const [revealedLetters, setRevealedLetters] = useState(0);
 
+  usePlayedGame('contato', phase === 'control' || (phase === 'secretWord' && revealedLetters > 0));
   const wordComplete = revealedLetters >= secretWord.length;
   const hiddenWord = maskWord(secretWord, revealedLetters);
 
@@ -120,6 +123,7 @@ export default function ContatoGame() {
         <AppButton label="Mostrar resposta" icon="eye-outline" variant="secondary" onPress={showAnswer} />
         <AppButton label="Nova palavra" icon="refresh-outline" variant="secondary" onPress={newWord} />
       </View>
+      {wordComplete ? <SimilarGames /> : null}
     </GameScreen>
   );
 }

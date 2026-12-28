@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useDiscovery } from '../hooks/useDiscovery';
+import { PlayerFilterBar } from '../components/PlayerFilterBar';
+import { fitsPlayers } from '../games/discovery';
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -23,15 +26,19 @@ export default function ModesScreen() {
   const initialSection = gameSections.some((item) => item.id === params.section) ? (params.section as GameSection) : 'all';
   const [section, setSection] = useState<GameSection | 'all'>(initialSection);
   const [query, setQuery] = useState('');
+  const { filter, favorites, recent } = useDiscovery();
+  const [collection, setCollection] = useState<'all' | 'favorite' | 'recent'>('all');
+  useEffect(() => { setSection(initialSection); setCollection('all'); }, [initialSection]);
 
   const games = useMemo(() => {
     const search = normalize(query.trim());
-    return localGames.filter(
+    const pool = collection === 'all' ? localGames : (collection === 'favorite' ? favorites : recent).flatMap(id => localGames.filter(game => game.id === id));
+    return pool.filter(
       (game) =>
-        (section === 'all' || game.section === section) &&
+        (section === 'all' || game.section === section) && fitsPlayers(game, filter) &&
         (!search || normalize(`${game.name} ${game.description}`).includes(search))
     );
-  }, [query, section]);
+  }, [query, section, collection, filter, favorites, recent]);
 
   const rows: Array<typeof games> = [];
   for (let index = 0; index < games.length; index += 2) rows.push(games.slice(index, index + 2));
@@ -61,6 +68,12 @@ export default function ModesScreen() {
             {query ? <Ionicons name="close-circle" size={18} color={colors.muted} onPress={() => setQuery('')} accessibilityLabel="Limpar busca" /> : null}
           </View>
 
+          <PlayerFilterBar />
+          <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6}}>
+            <Chip label="Catálogo" selected={collection === 'all'} onPress={() => setCollection('all')} />
+            <Chip label="Favoritos" selected={collection === 'favorite'} onPress={() => {setCollection('favorite'); setSection('all');}} />
+            <Chip label="Últimos jogos" selected={collection === 'recent'} onPress={() => {setCollection('recent'); setSection('all');}} />
+          </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.bleed}>
             <Chip label="Todos" selected={section === 'all'} onPress={() => setSection('all')} />
             {gameSections.map((item) => (
@@ -73,7 +86,7 @@ export default function ModesScreen() {
           ) : null}
 
           {rows.length === 0 ? (
-            <Text style={[styles.empty, { color: colors.muted }]}>Nenhum jogo encontrado. Tente outra busca ou categoria.</Text>
+            <Text style={[styles.empty, { color: colors.muted }]}>{collection === 'favorite' && !favorites.length ? 'Toque no coração de um jogo para salvá-lo aqui.' : collection === 'recent' && !recent.length ? 'Os jogos aparecem aqui assim que você começar uma partida.' : 'Nenhum jogo encontrado. Tente outra busca, categoria ou quantidade de jogadores.'}</Text>
           ) : (
             rows.map((row, rowIndex) => (
               <FadeInUp key={row.map((game) => game.id).join('-')} delay={staggerDelay(rowIndex + 1)} style={styles.row}>

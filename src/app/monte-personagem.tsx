@@ -56,7 +56,7 @@ function universeName(id: BuildUniverse) {
 
 export default function BuildHeroScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(buildHeroModule, players);
+  const match = useLocalMatch(buildHeroModule, players, 'monte-personagem');
   const { state } = match;
 
   if (!state) return <ConfigStep players={players} onStart={match.start} />;

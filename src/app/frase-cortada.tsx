@@ -1,3 +1,5 @@
+import { SimilarGames } from '../components/SimilarGames';
+import { usePlayedGame } from '../hooks/useDiscovery';
 import { NotEnoughPlayers } from '../components/game';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -29,6 +31,7 @@ export default function FraseCortadaGame() {
   const [skipped, setSkipped] = useState(0);
   const [correctWords, setCorrectWords] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
+  usePlayedGame('frase', gameStarted);
   const wordPulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -126,6 +129,7 @@ export default function FraseCortadaGame() {
           setCurrentWord(drawPhraseCutWord());
           setTimeLeft(timeLimit);
         }} />
+        <SimilarGames />
         <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
       </GameScreen>
     );

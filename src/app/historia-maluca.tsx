@@ -1,3 +1,4 @@
+import { SimilarGames } from '../components/SimilarGames';
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -14,7 +15,7 @@ const NAME = 'História Maluca';
 
 export default function StoryScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(storyModule, players);
+  const match = useLocalMatch(storyModule, players, 'historia-maluca');
   const { state } = match;
 
   if (players.length < STORY_MIN_PLAYERS) {
@@ -41,6 +42,7 @@ export default function StoryScreen() {
           }}
         />
         <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={match.reset} />
+        <SimilarGames />
         <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
       </GameScreen>
     );

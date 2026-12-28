@@ -1,3 +1,5 @@
+import { SimilarGames } from '../components/SimilarGames';
+import { usePlayedGame } from '../hooks/useDiscovery';
 import { NotEnoughPlayers } from '../components/game';
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -51,6 +53,7 @@ export default function ImpostorGame() {
   const voteLeaders = getVoteLeaders(votes);
   const crowdFoundImpostor = voteLeaders.includes(impostor);
 
+  usePlayedGame('impostor', phase !== 'settings');
   function startReveal() {
     setCurrentPlayerIndex(0);
     setShowInfo(false);
@@ -182,6 +185,7 @@ export default function ImpostorGame() {
         <AppText align="center">
           {crowdFoundImpostor ? 'O grupo encontrou o impostor na votação.' : 'O jogador mais votado não era o impostor.'}
         </AppText>
+        <SimilarGames />
         <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
       </GameScreen>
     );

@@ -1,3 +1,5 @@
+import { SimilarGames } from '../components/SimilarGames';
+import { usePlayedGame } from '../hooks/useDiscovery';
 import { useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -95,6 +97,7 @@ export default function AdivinheNotaGame() {
     );
   }
 
+  usePlayedGame('nota', phase !== 'config');
   function startGame() {
     if (players.length < 4 || players.length % 2 !== 0) {
       setError('Adivinhe a Nota precisa de pelo menos 4 jogadores e número par de participantes.');
@@ -387,7 +390,8 @@ export default function AdivinheNotaGame() {
         </Card>
       ))}
 
-      <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
+      <SimilarGames />
+        <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
     </GameScreen>
   );
 }

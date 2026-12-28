@@ -1,3 +1,4 @@
+import { SimilarGames } from '../components/SimilarGames';
 import { useOnlineMatch } from '../online/match/OnlineMatchContext';
 import { NotEnoughPlayers } from '../components/game';
 import { useEffect, useMemo, useState } from 'react';
@@ -32,7 +33,7 @@ function joinNames(names: string[]) {
 
 export default function MostLikelyScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(mostLikelyModule, players);
+  const match = useLocalMatch(mostLikelyModule, players, 'mais-provavel');
   const { state } = match;
 
   if (players.length < MOST_LIKELY_MIN_PLAYERS) {
@@ -253,6 +254,7 @@ function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: MostLikely
     <>
       <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
       <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <SimilarGames />
       <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
     </>
   );

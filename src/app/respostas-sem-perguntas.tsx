@@ -32,7 +32,7 @@ type Dispatch = (action: HiddenQuestionAction) => void;
 
 export default function HiddenQuestionScreen() {
   const players = useGamePlayers();
-  const match = useLocalMatch(hiddenQuestionModule, players);
+  const match = useLocalMatch(hiddenQuestionModule, players, 'respostas-sem-perguntas');
   const { state } = match;
 
   if (players.length < HIDDEN_QUESTION_MIN_PLAYERS) {

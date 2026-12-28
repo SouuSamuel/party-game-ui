@@ -23,6 +23,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export type EmojiGuessScreenProps = {
   topics?: string[];
   name: string;
+  gameId: 'imagem-misteriosa' | 'complete-a-musica';
   eyebrow: string;
   icon: IconName;
   art?: ImageSourcePropType;
@@ -37,7 +38,7 @@ export type EmojiGuessScreenProps = {
 /** Full screen for an emoji guessing game: setup (solo/duplas/trios), turns, hints, steals and final ranking. */
 export function EmojiGuessScreen(props: EmojiGuessScreenProps) {
   const players = useGamePlayers();
-  const match = useLocalMatch(props.module, players);
+  const match = useLocalMatch(props.module, players, props.gameId);
   const { state } = match;
 
   if (players.length < EMOJI_GUESS_MIN_PLAYERS) {

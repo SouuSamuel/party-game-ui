@@ -1,3 +1,4 @@
+import { useDiscovery } from '../hooks/useDiscovery';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import { currentUpdate, formatUpdateDate } from '../utils/updateInfo';
 import { BOTTOM_NAV_SPACE } from '../components/home';
 
 export default function SettingsScreen() {
+  const { clearDiscovery } = useDiscovery();
   const { theme, themeName, setThemeName } = useThemeController();
   const { colors } = theme;
   const [soundsEnabled, setSoundsEnabled] = useState(true);
@@ -43,6 +45,7 @@ export default function SettingsScreen() {
 
   /** Deletes everything the app saved on this phone (names, playlists, preferences, last room, online sign-in). */
   async function wipeDeviceData() {
+    await clearDiscovery();
     await AsyncStorage.clear().catch(() => undefined);
     setWipe('done');
   }
