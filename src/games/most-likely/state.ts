@@ -40,7 +40,7 @@ export type MostLikelyState = {
 };
 
 export type MostLikelyAction =
-  | { type: "SKIP" }
+  | { type: "SKIP"; id: string }
   | { type: 'START_VOTING' }
   | { type: 'READY' }
   | { type: 'VOTE'; target: string }
@@ -122,7 +122,7 @@ export const mostLikelyModule: GameModule<MostLikelyState, MostLikelyAction, Mos
   applyAction(state, action) {
     switch (action.type) {
       case 'SKIP': {
-        if (state.phase !== 'intro' || !state.reserve?.length) return state;
+        if (state.phase !== 'intro' || !state.reserve?.length || currentPrompt(state)?.id !== action.id) return state;
         const [replacement, ...reserve] = state.reserve;
         const prompts = [...state.prompts];
         const skipped = [...(state.skipped ?? []), prompts[state.round].id];

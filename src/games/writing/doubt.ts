@@ -33,6 +33,7 @@ export type DoubtState = {
   count: number;
   endsAt?: number;
   success?: boolean;
+  successes?: { playerId: string; value: number }[];
   ledger: ScoreLedger;
 };
 
@@ -75,7 +76,7 @@ function startOfRound(round: number, players: readonly string[]) {
 function finish(state: DoubtState, success: boolean): DoubtState {
   const winner = success ? state.bidder : state.doubter;
   const ledger = winner ? addScore(state.ledger, { key: `r${state.round}`, playerId: winner, points: state.bid }) : state.ledger;
-  return { ...state, phase: 'result', success, endsAt: undefined, ledger };
+  return { ...state, phase: 'result', success, endsAt: undefined, ledger, successes: success && winner ? [...(state.successes ?? []), { playerId: winner, value: state.bid }] : state.successes };
 }
 
 const allChallenges = doubtChallenges.map((text, index) => ({ id: `doubt-${index + 1}`, text }));
@@ -84,7 +85,8 @@ const allChallenges = doubtChallenges.map((text, index) => ({ id: `doubt-${index
 function remainingChallenges(state: DoubtState) {
   if (state.reserveChallenges) return state.reserveChallenges;
   const used = new Set([...state.challenges.map((challenge) => challenge.id), ...(state.skippedChallengeIds ?? [])]);
-  return allChallenges.filter((challenge) => !used.has(challenge.id));
+  const selected = allChallenges.filter((_, i) => doubtTopics[i] === state.config.topic);
+  return (selected.length ? selected : allChallenges).filter((challenge) => !used.has(challenge.id));
 }
 
 export function canSkipDoubtChallenge(state: DoubtState) {

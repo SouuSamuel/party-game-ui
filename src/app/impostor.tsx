@@ -1,3 +1,4 @@
+import { FinalPanel } from '../components/game';
 import { SimilarGames } from '../components/SimilarGames';
 import { usePlayedGame } from '../hooks/useDiscovery';
 import { NotEnoughPlayers } from '../components/game';
@@ -35,12 +36,12 @@ function getVoteLeaders(votes: Record<string, number>) {
 export default function ImpostorGame() {
   const params = useLocalSearchParams();
   const players = useMemo(() => parsePlayersParam(params.players), [params.players]);
-  const secret = useMemo(() => drawImpostorWord() as ImpostorWord, []);
-  const impostorIndex = useMemo(() => Math.floor(Math.random() * players.length), [players.length]);
+  const [secret, setSecret] = useState(() => drawImpostorWord() as ImpostorWord);
+  const [impostorIndex, setImpostorIndex] = useState(() => Math.floor(Math.random() * players.length));
 
   const [phase, setPhase] = useState<Phase>('settings');
   const [hintEnabled, setHintEnabled] = useState(true);
-  const pair = useMemo(() => orientPair(drawPair()), []);
+  const [pair, setPair] = useState(() => orientPair(drawPair()));
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
   const [votes, setVotes] = useState<Record<string, number>>(() =>
@@ -59,6 +60,15 @@ export default function ImpostorGame() {
     setShowInfo(false);
     setPhase('reveal');
     void playSoundEffect('turn');
+  }
+
+  function swapWord() {
+    if (phase !== 'reveal' && phase !== 'result' && phase !== 'settings') return;
+    setSecret(drawImpostorWord() as ImpostorWord);
+    setPair(orientPair(drawPair()));
+    setImpostorIndex(Math.floor(Math.random() * players.length));
+    setVotes(Object.fromEntries(players.map(player => [player, 0])));
+    startReveal();
   }
 
   function hideAndPass() {
@@ -101,7 +111,7 @@ export default function ImpostorGame() {
         <OptionButton
           label="Só uma dica" description="O impostor sabe quem é e recebe apenas uma dica." selected={hintEnabled} onPress={() => setHintEnabled(true)} />
         <OptionButton label="Palavra parecida" description="Uma pessoa recebe outra palavra sem saber que é o impostor." selected={!hintEnabled} onPress={() => setHintEnabled(false)} />
-        <AppButton label="Começar partida" icon="play-outline" onPress={startReveal} />
+        <AppButton label="Começar partida" icon="play-outline" onPress={swapWord} />
       </GameScreen>
     );
   }
@@ -157,12 +167,7 @@ export default function ImpostorGame() {
   if (phase === 'result') {
     return (
       <GameScreen center>
-        <AppText variant="eyebrow" align="center">
-          Revelação
-        </AppText>
-        <AppText variant="title" align="center" tone={crowdFoundImpostor ? 'success' : 'danger'}>
-          {crowdFoundImpostor ? 'A galera acertou' : 'O impostor escapou'}
-        </AppText>
+        <FinalPanel celebrationTitle={crowdFoundImpostor ? 'A galera acertou!' : 'O impostor escapou!'} onPlayAgain={swapWord} onChangeSettings={() => setPhase('settings')}>
         <HighlightCard label="Impostor" value={impostor} />
         <Card style={styles.resultRow}>
           <View style={styles.resultItem}>
@@ -185,8 +190,7 @@ export default function ImpostorGame() {
         <AppText align="center">
           {crowdFoundImpostor ? 'O grupo encontrou o impostor na votação.' : 'O jogador mais votado não era o impostor.'}
         </AppText>
-        <SimilarGames />
-        <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
+        </FinalPanel>
       </GameScreen>
     );
   }
@@ -200,6 +204,8 @@ export default function ImpostorGame() {
         Passe o celular para {currentPlayer}
       </AppText>
 
+      <AppButton label="Trocar palavra e redistribuir cartas" icon="refresh-outline" variant="secondary" onPress={swapWord} />
+      <AppText variant="caption" align="center">Todos recebem cartas novas. Nenhum ponto é perdido.</AppText>
       {!showInfo ? (
         <>
           <AppText align="center">Só você pode olhar. Memorize e esconda a carta.</AppText>

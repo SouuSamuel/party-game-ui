@@ -10,6 +10,7 @@ type ImpostorPublicState = {
   stage: 'settings' | 'reveal' | 'discussion' | 'vote' | 'result';
   players: Array<{ uid: string; name: string }>;
   hintEnabled: boolean;
+  generation?: number;
   currentRevealIndex: number;
   revealedUids: string[];
   votesByVoter: Record<string, string>;
@@ -17,13 +18,14 @@ type ImpostorPublicState = {
 };
 
 type ImpostorPrivateState = {
+  generation?: number;
   role?: 'impostor' | 'civilian';
   word?: string;
   hint?: string;
   pairedWord?: string;
 };
 
-type ImpostorAction = OnlineGameAction<'SET_HINT' | 'START_REVEAL' | 'MARK_REVEALED' | 'START_VOTE' | 'CAST_VOTE' | 'REVEAL_RESULT', { enabled?: boolean; targetUid?: string }>;
+type ImpostorAction = OnlineGameAction<'SET_HINT' | 'START_REVEAL' | 'SWAP_WORD' | 'MARK_REVEALED' | 'START_VOTE' | 'CAST_VOTE' | 'REVEAL_RESULT', { enabled?: boolean; targetUid?: string; generation?: number }>;
 
 function activePlayers(players: RoomPlayer[]) {
   return players.filter((player) => player.status !== 'left');
@@ -86,7 +88,28 @@ export const onlineImpostorAdapter: OnlineGameAdapter<ImpostorPublicState, Impos
       ]));
       return { ok: true, nextState, privateStateByPlayer };
     }
+    if (action.type === 'SWAP_WORD') {
+      if (!isHost || current.stage !== 'reveal' || action.payload?.generation !== (current.generation ?? 0)) return { ok: false, code: 'invalid-action', message: 'Somente o anfitrião pode redistribuir as cartas antes da discussão.' };
+      const generation = (current.generation ?? 0) + 1;
+      const old = Object.values(context.privateStateByPlayer ?? {}) as ImpostorPrivateState[];
+      const previousWords = new Set(old.flatMap(card => [card.word, card.pairedWord].filter(Boolean)));
+      const odd = Math.floor(Math.random() * current.players.length);
+      let privateStateByPlayer: Record<string, ImpostorPrivateState>;
+      if (current.hintEnabled) {
+        const available = impostorWords.filter(word => !previousWords.has(word.word));
+        if (!available.length) return { ok: false, code: 'invalid-state', message: 'Não há outra palavra neste banco.' };
+        const secret = available[Math.floor(Math.random() * available.length)];
+        privateStateByPlayer = Object.fromEntries(current.players.map((p, i) => [p.uid, i === odd ? { generation, role: 'impostor', hint: secret.hint } : { generation, role: 'civilian', word: secret.word }]));
+      } else {
+        const available = wordPairs.filter(pair => { const oriented = orientPair(pair); return !previousWords.has(oriented.common) && !previousWords.has(oriented.other); });
+        if (!available.length) return { ok: false, code: 'invalid-state', message: 'Não há outro par neste banco.' };
+        const pair = orientPair(available[Math.floor(Math.random() * available.length)]);
+        privateStateByPlayer = Object.fromEntries(current.players.map((p, i) => [p.uid, { generation, pairedWord: i === odd ? pair.other : pair.common }]));
+      }
+      return { ok: true, nextState: rememberAction(state, action.id, { ...current, generation, currentRevealIndex: 0, revealedUids: [], votesByVoter: {} }, 'playing'), privateStateByPlayer };
+    }
     if (action.type === 'MARK_REVEALED') {
+      if ((current.generation ?? 0) !== (action.payload?.generation ?? 0)) return { ok: false, code: 'invalid-action', message: 'As cartas mudaram. Veja a nova carta.' };
       const expectedUid = current.players[current.currentRevealIndex]?.uid;
       if (current.stage !== 'reveal' || actor.uid !== expectedUid) return { ok: false, code: 'invalid-action', message: 'Aguarde sua vez de revelar.' };
       const nextIndex = current.currentRevealIndex + 1;

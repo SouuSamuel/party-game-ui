@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, shuffleWith, type GameModule } from '../engine/types';
 import type { SoundTrack } from './deezer';
@@ -11,7 +12,7 @@ export type SoundConfig = { turnsEach: number; tracks: SoundTrack[]; label: stri
 export type SoundPhase = 'listen' | 'answer' | 'final';
 export type SoundRound = { track: SoundTrack; options: string[]; startMs: number };
 
-export type SoundState = {
+export type SoundState = Reserve<SoundRound> & {
   config: Omit<SoundConfig, 'tracks'>;
   players: string[];
   rounds: SoundRound[];
@@ -23,7 +24,7 @@ export type SoundState = {
   ledger: ScoreLedger;
 };
 
-export type SoundAction = { type: 'PLAYED' } | { type: 'CHOOSE'; option: string } | { type: 'NEXT' };
+export type SoundAction = NeutralSkip | { type: 'PLAYED'; id?: string } | { type: 'CHOOSE'; option: string } | { type: 'NEXT' };
 
 export const SOUND_MIN_PLAYERS = 2;
 export const SNIPPET_MS = 5000;
@@ -45,7 +46,7 @@ export const soundModule: GameModule<SoundState, SoundAction, SoundConfig> = {
     const random = options.random ?? Math.random;
     const turnsEach = Math.max(1, Math.min(10, config.turnsEach));
     const count = Math.max(1, Math.min(players.length * turnsEach, config.tracks.length));
-    const picked = drawItems(config.tracks, count, random, options.excludeContentIds);
+    const deck = plannedDeck(config.tracks, count, random, options.excludeContentIds); const picked = [...deck.items, ...deck.reserve];
     const rounds = picked.map((track) => {
       const wrong = shuffleWith(
         config.tracks.filter((other) => other.title.toLowerCase() !== track.title.toLowerCase()).map((other) => other.title),
@@ -53,12 +54,17 @@ export const soundModule: GameModule<SoundState, SoundAction, SoundConfig> = {
       ).filter((title, index, list) => list.findIndex((item) => item.toLowerCase() === title.toLowerCase()) === index);
       return { track, options: shuffleWith([track.title, ...wrong.slice(0, OPTION_COUNT - 1)], random), startMs: Math.floor(random() * MAX_START_MS) };
     });
-    return { config: { turnsEach, label: config.label }, players: [...players], rounds, index: 0, listens: 0, phase: 'listen', gained: 0, ledger: [] };
+    return { config: { turnsEach, label: config.label }, players: [...players], rounds: rounds.slice(0,count), reserve: rounds.slice(count), skipped: [], index: 0, listens: 0, phase: 'listen', gained: 0, ledger: [] };
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (state.phase !== 'listen') return state;
+        const next = replaceContent(state.rounds, state.index, state, action.id, item => item.track.id);
+        return next ? { ...state, rounds: next.items, reserve: next.reserve, skipped: next.skipped, listens: 0 } : state;
+      }
       case 'PLAYED':
-        return state.phase === 'listen' && state.listens < MAX_LISTENS ? { ...state, listens: state.listens + 1 } : state;
+        return state.phase === 'listen' && (!action.id || state.rounds[state.index]?.track.id === action.id) && state.listens < MAX_LISTENS ? { ...state, listens: state.listens + 1 } : state;
       case 'CHOOSE': {
         const round = state.rounds[state.index];
         if (state.phase !== 'listen' || state.listens === 0 || !round.options.includes(action.option)) return state;
@@ -79,7 +85,7 @@ export const soundModule: GameModule<SoundState, SoundAction, SoundConfig> = {
   },
   isFinished: (state) => state.phase === 'final',
   turn: (state) => (state.phase === 'listen' ? { actors: [soundTurn(state)] } : undefined),
-  usedContentIds: (state) => state.rounds.map((round) => round.track.id)
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.rounds.map((round) => round.track.id)]
 };
 
 export function soundRanking(state: SoundState) {

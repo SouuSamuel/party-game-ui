@@ -1,3 +1,4 @@
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -52,6 +53,7 @@ export default function QuizScreen() {
       <RoundBadge round={state.index + 1} total={state.questions.length} label={`${type?.name ?? ''} · ${category?.name ?? ''}`} />
       {state.phase === 'memorize' ? <Memorize key={question.id} question={question} onDone={() => match.dispatch({ type: 'MEMORIZED' })} /> : null}
       {state.phase === 'question' ? <Question key={question.id} state={state} question={question} onReveal={() => match.dispatch({ type: 'REVEAL' })} /> : null}
+      {(state.phase === 'question' || state.phase === 'memorize') ? <NeutralSkipButton label="Pular pergunta" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP_CONTENT', id: question.id })} /> : null}
       {state.phase === 'answer' ? <Answer state={state} question={question} onToggle={(player) => match.dispatch({ type: 'TOGGLE', player })} onNext={() => match.dispatch({ type: 'NEXT' })} /> : null}
     </GameScreen>
   );

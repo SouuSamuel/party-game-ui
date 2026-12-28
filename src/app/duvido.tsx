@@ -1,3 +1,4 @@
+import { bestHighlight } from '../games/engine/matchHighlights';
 import { doubtCategories } from '../games/writing/content';
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
@@ -35,7 +36,7 @@ export default function DoubtScreen() {
     return (
       <GameScreen>
         {header}
-        <FinalPanel rows={doubtRanking(state)} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
+        <FinalPanel rows={doubtRanking(state)} highlights={bestHighlight('Maior aposta cumprida', state.successes ?? [], 'itens')} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
       </GameScreen>
     );
   }

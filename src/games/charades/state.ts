@@ -89,6 +89,8 @@ function finishGame(state: CharadesState): CharadesState {
 }
 
 function completeTurn(state: CharadesState): CharadesState {
+  const actor = state.participants[state.activeParticipantIndex];
+  if (actor && state.turnScore > 0) state = { ...state, bestTurns: [...(state.bestTurns ?? []), { playerId: actor.name, value: state.turnScore }] };
   if (shouldFinishAfterTurn(state)) {
     return finishGame({ ...state, phase: 'ROUND_SUMMARY', currentTerm: undefined, actionLocked: false });
   }

@@ -1,5 +1,6 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
-import { drawItems, type GameModule } from '../engine/types';
+import { isInUnit, type GameModule } from '../engine/types';
 import { isRightTitle } from './answer';
 
 /**
@@ -25,12 +26,12 @@ export type EmojiGuessItem = {
 
 /** typed = the app checks what was written; spoken = said out loud, the group checks. */
 export type EmojiGuessMode = 'typed' | 'spoken';
-export type EmojiGuessConfig = { filters?: string[]; turnsEach: number; seconds: number; mode?: EmojiGuessMode };
+export type EmojiGuessConfig = { filters?: string[]; turnsEach: number; seconds: number; mode?: EmojiGuessMode; host?: string };
 export type WrongGuess = { player: string; text: string };
 export type EmojiGuessPhase = 'guess' | 'steal' | 'answer' | 'final';
 export type EmojiGuessOutcome = 'right' | 'stolen' | 'missed';
 
-export type EmojiGuessState = {
+export type EmojiGuessState = Reserve<EmojiGuessItem> & {
   config: EmojiGuessConfig;
   players: string[];
   items: EmojiGuessItem[];
@@ -43,14 +44,17 @@ export type EmojiGuessState = {
   scorer?: string;
   /** Typed mode: wrong guesses of this turn, oldest first. */
   wrong?: WrongGuess[];
+  /** Incorrect spoken guesses do not end a turn, but prevent replacing its content. */
+  spokenMisses?: number;
   gained: number;
   ledger: ScoreLedger;
 };
 
-export type EmojiGuessAction =
+export type EmojiGuessAction = NeutralSkip
   | { type: 'BEGIN'; now: number }
   | { type: 'HINT' }
   | { type: 'RIGHT' }
+  | { type: 'SPOKEN_WRONG'; id: string }
   | { type: 'MISS' }
   /** Typed guess. While stealing, `player` says who is trying. */
   | { type: 'GUESS'; text: string; player?: string }
@@ -58,6 +62,16 @@ export type EmojiGuessAction =
   | { type: 'NEXT' };
 
 export const EMOJI_GUESS_MIN_PLAYERS = 2;
+
+/** A named presenter officiates only; previous spoken matches without a presenter remain playable. */
+export function emojiPresenter(config: EmojiGuessConfig) {
+  return config.mode === 'spoken' ? config.host : undefined;
+}
+
+export function isEmojiPresenter(config: EmojiGuessConfig, seatName?: string) {
+  const host = emojiPresenter(config);
+  return !host || seatName === undefined || seatName === host;
+}
 export const STEAL_POINTS = 1;
 
 export function guessPoints(hintsShown: number) {
@@ -86,17 +100,23 @@ function withTimer(state: EmojiGuessState, now: number): EmojiGuessState {
 
 export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig> {
   const module: GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig> = {
-    createInitialState(config, players, options = {}) {
+    createInitialState(config, units, options = {}) {
+      const host = emojiPresenter(config);
+      // UI passes only eligible units. Defensively exclude a separate presenter if the full roster is supplied.
+      if (host && units.some(unit => unit !== host && isInUnit(unit, host))) throw new Error("O apresentador não pode fazer parte de uma equipe.");
+      const players = units.filter(unit => unit !== host);
+      if (host && players.length < EMOJI_GUESS_MIN_PLAYERS) throw new Error("São necessários dois jogadores ou equipes além do apresentador.");
       const available = pool();
       const filter = config.filters;
       const all = filter?.length ? available.filter(item => filter.includes(item.opening ?? '')) : available;
       if (filter?.length && all.length < players.length) throw new Error('Selecione mais temas para todos jogarem.');
       const turnsEach = Math.max(1, Math.min(10, config.turnsEach));
       const count = Math.max(1, Math.min(players.length * turnsEach, Math.floor(all.length / players.length) * players.length));
+    const deck = plannedDeck(all, count, options.random, options.excludeContentIds);
       return {
         config: { ...config, turnsEach },
         players: [...players],
-        items: drawItems(all, count, options.random, options.excludeContentIds),
+        items: deck.items, reserve: deck.reserve, skipped: deck.skipped,
         index: 0,
         hintsShown: 0,
         phase: 'guess',
@@ -106,14 +126,23 @@ export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): G
     },
     applyAction(state, action) {
       switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (!(state.phase === 'guess' && state.startedAt !== undefined && state.hintsShown === 0 && !state.wrong?.length && !state.spokenMisses)) return state;
+        const next = replaceContent(state.items, state.index, state, action.id, item => item.id);
+        return next ? { ...state, items: next.items, reserve: next.reserve, skipped: next.skipped, startedAt: undefined, endsAt: undefined } : state;
+      }
         case 'BEGIN':
           return state.phase === 'guess' && state.startedAt === undefined ? withTimer(state, action.now) : state;
         case 'HINT': {
           const item = state.items[state.index];
           return state.phase === 'guess' && item && state.hintsShown < item.hints.length ? { ...state, hintsShown: state.hintsShown + 1 } : state;
         }
+        case 'SPOKEN_WRONG': {
+          if (state.phase !== 'guess' || state.config.mode !== 'spoken' || state.startedAt === undefined || state.items[state.index]?.id !== action.id) return state;
+          return { ...state, spokenMisses: (state.spokenMisses ?? 0) + 1 };
+        }
         case 'RIGHT': {
-          if (state.phase !== 'guess') return state;
+          if (state.phase !== 'guess' || (emojiPresenter(state.config) && state.startedAt === undefined)) return state;
           const scorer = turnOf(state);
           const points = guessPoints(state.hintsShown);
           const ledger = addScore(state.ledger, { key: `i${state.index}`, playerId: scorer, points });
@@ -137,6 +166,7 @@ export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): G
         case 'STEAL': {
           if (state.phase !== 'steal') return state;
           const player = action.player;
+          if (player && emojiPresenter(state.config) && (player === turnOf(state) || !state.players.includes(player))) return state;
           if (!player || player === turnOf(state) || !state.players.includes(player)) return { ...state, phase: 'answer', outcome: 'missed', scorer: undefined, gained: 0 };
           const ledger = addScore(state.ledger, { key: `i${state.index}`, playerId: player, points: STEAL_POINTS });
           return { ...state, phase: 'answer', outcome: 'stolen', scorer: player, gained: STEAL_POINTS, ledger };
@@ -145,14 +175,19 @@ export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): G
           if (state.phase !== 'answer') return state;
           const index = state.index + 1;
           if (index >= state.items.length) return { ...state, phase: 'final' };
-          return { ...state, index, hintsShown: 0, phase: 'guess', outcome: undefined, scorer: undefined, wrong: undefined, gained: 0, startedAt: undefined, endsAt: undefined };
+          return { ...state, index, hintsShown: 0, phase: 'guess', outcome: undefined, scorer: undefined, wrong: undefined, spokenMisses: undefined, gained: 0, startedAt: undefined, endsAt: undefined };
         }
         default:
           return state;
       }
     },
+    // Presenter controls the spoken turn, while competitors see the shared emojis but not the answer.
+    turn: (state) => {
+      const host = emojiPresenter(state.config);
+      return host && state.phase !== 'final' ? { actors: [host] } : undefined;
+    },
     isFinished: (state) => state.phase === 'final',
-    usedContentIds: (state) => state.items.map((item) => item.id)
+    usedContentIds: (state) => [...(state.skipped ?? []), ...state.items.map((item) => item.id)]
   };
   return module;
 }

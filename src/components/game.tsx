@@ -9,7 +9,7 @@ import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess } from '../utils/haptics';
 import type { RankingRow } from '../games/engine/scoreboard';
 import { isInUnit } from '../games/engine/types';
-import { useOnlineSeat } from '../online/match/OnlineMatchContext';
+import { useOnlineSeat, useOnlineMatch } from '../online/match/OnlineMatchContext';
 import { PAIRS_MIN_PLAYERS, teamName, type PlayMode } from '../games/engine/teams';
 import { useUrgentPulse } from './ui';
 import { Confetti, requestFlipIn, useCountUp, useFlipOut } from './motion';
@@ -216,7 +216,11 @@ const PODIUM_HEIGHTS: Record<number, number> = { 1: 120, 2: 88, 3: 64 };
 export function Podium({ rows }: { rows: RankingRow[] }) {
   const { height } = useWindowDimensions();
   const [width, setWidth] = useState(0);
-  const top = rows.filter((row) => row.position <= 3).slice(0, 3);
+  const top = [1, 2, 3].flatMap(position => {
+    const group = rows.filter(row => row.position === position);
+    return group.length ? [{ ...group[0], playerId: group.map(row => row.playerId).join(" · ") }] : [];
+  });
+  const reduced = useReducedMotion();
   const order = [top[1], top[0], top[2]].filter((row): row is RankingRow => Boolean(row));
   const lastDelay = (top.length - 1) * 180;
   return (
@@ -226,7 +230,7 @@ export function Podium({ rows }: { rows: RankingRow[] }) {
           <PodiumStep key={row.playerId} row={row} delay={(top.length - top.indexOf(row) - 1) * 180} />
         ))}
       </View>
-      {width > 0 ? (
+      {width > 0 && !reduced ? (
         <View pointerEvents="none" style={[styles.confettiArea, { height: height * 0.9 }]}>
           <Confetti width={width + spacing.lg * 2} height={height * 0.9} delay={lastDelay + 260} />
         </View>
@@ -388,25 +392,49 @@ export function ChoiceChips<T extends string | number>({ label, options, value, 
   );
 }
 
-/** End of match: podium, optional highlight, full scoreboard and the usual buttons. */
-export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subtitle }: { rows?: RankingRow[]; onPlayAgain: () => void; onChangeSettings: () => void; children?: ReactNode; subtitle?: string }) {
+export type MatchHighlight = { label: string; value: string };
+export function MatchCelebration({ rows, title, subtitle }: { rows?: RankingRow[]; title?: string; subtitle?: string }) {
+  const { colors } = useAppTheme();
+  const leaders = rows?.filter(row => row.position === 1) ?? [];
+  const tied = leaders.length > 1;
+  const hasRanking = leaders.length > 0;
+  return <>
+    <Card style={{ alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.sm, backgroundColor: colors.surfaceStrong, borderColor: colors.accent }}>
+      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={tied ? 'people-outline' : hasRanking ? 'trophy-outline' : 'sparkles-outline'} size={38} color={colors.accentText} />
+      </View>
+      <AppText variant="eyebrow" align="center">Resultado final</AppText>
+      <AppText variant="title" align="center">{title ?? (tied ? 'Empate!' : hasRanking ? 'Temos campeão!' : 'Boa, galera!')}</AppText>
+      {hasRanking ? <>
+        <AppText variant="title" align="center" tone="accent">{leaders.map(r => r.playerId).join(' · ')}</AppText>
+        <AppText align="center">{tied ? `Todos em 1º lugar • ${leaders[0].points} ${leaders[0].points === 1 ? "ponto" : "pontos"}` : `${leaders[0].points} ${leaders[0].points === 1 ? "ponto" : "pontos"}`}</AppText>
+      </> : null}
+      {subtitle ? <AppText align="center">{subtitle}</AppText> : null}
+    </Card>
+    {hasRanking && !tied ? <Podium rows={rows!} /> : null}
+  </>;
+}
+
+/** Shared final with honest ties and cooperative celebrations. */
+export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subtitle, celebrationTitle, highlights }: { rows?: RankingRow[]; onPlayAgain: () => void; onChangeSettings: () => void; children?: ReactNode; subtitle?: string; celebrationTitle?: string; highlights?: MatchHighlight[] }) {
+  const online = useOnlineMatch();
   useEffect(() => {
     void hapticSuccess();
     void playSoundEffect('victory');
   }, []);
   return (
     <>
-      <AppText variant="title" align="center">
-        Fim de jogo
-      </AppText>
-      {subtitle ? <AppText align="center">{subtitle}</AppText> : null}
-      {rows && rows.length > 0 ? <Podium rows={rows} /> : null}
+      <MatchCelebration rows={rows} title={celebrationTitle} subtitle={subtitle} />
+      {highlights?.length ? <Card style={gameStyles.section}>
+        <AppText variant="subtitle">Destaques da partida</AppText>
+        {highlights.map(h => <View key={h.label} style={{ gap: 4 }}><AppText variant="caption">{h.label}</AppText><AppText variant="subtitle">{h.value}</AppText></View>)}
+      </Card> : null}
       {children}
       {rows && rows.length > 0 ? <Scoreboard rows={rows} title="Placar final" /> : null}
       <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
       <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
-      <SimilarGames />
-      <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
+      <SimilarGames showBack={false} />
+      <AppButton label={online ? "Voltar à sala" : "Voltar aos jogos"} icon="grid-outline" variant="ghost" onPress={() => online ? router.back() : router.replace('/modes')} />
     </>
   );
 }

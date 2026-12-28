@@ -1,3 +1,5 @@
+import { bestHighlight } from '../games/engine/matchHighlights';
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -48,7 +50,7 @@ export default function WhoAmIScreen() {
     return (
       <GameScreen>
         {header}
-        <FinalPanel rows={whoAmIRanking(state)} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
+        <FinalPanel rows={whoAmIRanking(state)} highlights={bestHighlight('Adivinhou com menos perguntas', state.guesses ?? [], 'perguntas', true)} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
       </GameScreen>
     );
   }
@@ -148,7 +150,7 @@ function Playing({ state, dispatch }: { state: WhoAmIState; dispatch: (action: P
           dispatch({ type: 'FINISH', outcome: 'guessed' });
         }}
       />
-      {!state.questions && state.turn + 1 < state.identities.length ? <AppButton label="Ninguém conhece? Pular" variant="secondary" onPress={() => dispatch({ type: "SKIP", now: Date.now() })} /> : null}
+      {!state.questions ? <NeutralSkipButton label="Pular personagem" available={Boolean(state.reserve?.length)} onPress={() => dispatch({ type: 'SKIP', id: identity.id, now: Date.now() })} /> : null}
       <AppButton label="Desistir" icon="flag-outline" variant="ghost" onPress={() => dispatch({ type: 'FINISH', outcome: 'gave-up' })} />
     </GameScreen>
   );

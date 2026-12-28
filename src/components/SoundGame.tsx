@@ -1,3 +1,5 @@
+import { bestHighlight, streakAchievements } from '../games/engine/matchHighlights';
+import { NeutralSkipButton } from './NeutralSkipButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { SkeletonRows } from './motion';
@@ -108,7 +110,7 @@ export function SoundGameScreen({ onBack, source }: { onBack: () => void; source
     return (
       <GameScreen>
         {header}
-        <FinalPanel rows={soundRanking(state)} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
+        <FinalPanel rows={soundRanking(state)} highlights={bestHighlight('Maior sequência de acertos', streakAchievements(state.ledger, state.players, state.rounds.length, 's'), 'acertos')} onPlayAgain={match.playAgain} onChangeSettings={match.reset} />
       </GameScreen>
     );
   }
@@ -116,7 +118,7 @@ export function SoundGameScreen({ onBack, source }: { onBack: () => void; source
     <GameScreen>
       {header}
       <RoundBadge round={state.index + 1} total={state.rounds.length} label={`Vez de ${soundTurn(state)}`} />
-      <Round key={state.index} state={state} dispatch={match.dispatch} />
+      <Round key={state.rounds[state.index].track.id} state={state} dispatch={match.dispatch} />
     </GameScreen>
   );
 }
@@ -147,7 +149,7 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
   const listen = async () => {
     void hapticTap();
     const ok = await snippet.play(round.track, round.startMs);
-    if (ok) dispatch({ type: 'PLAYED' });
+    if (ok) dispatch({ type: 'PLAYED', id: round.track.id });
   };
 
   if (answered) {
@@ -204,6 +206,7 @@ function Round({ state, dispatch }: { state: SoundState; dispatch: (action: Soun
           onPress={() => void listen()}
         />
       </Card>
+      <NeutralSkipButton label="Pular música" available={Boolean(state.reserve?.length)} disabled={snippet.playing} onPress={() => { void snippet.stop(); dispatch({ type: 'SKIP_CONTENT', id: round.track.id }); }} />
       {state.listens > 0 ? (
         <Card style={styles.section}>
           <AppText variant="subtitle">{`${player}, qual é a música?`}</AppText>

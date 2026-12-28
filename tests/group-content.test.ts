@@ -46,10 +46,10 @@ test('every doubt theme has distinct challenges and replacements in the same the
 test('skips preserve the current participant, scoring and number of turns', () => {
   const s = whoAmIModule.createInitialState({ seconds: 60, turnsPerPlayer: 1, categories: ['Animal'] }, names);
   const playing = whoAmIModule.applyAction(s, { type: 'START', now: 1 });
-  const skipped = whoAmIModule.applyAction(playing, { type: 'SKIP', now: 2 });
+  const skipped = whoAmIModule.applyAction(playing, { type: 'SKIP', now: 2, id: currentIdentity(playing).id });
   check(currentIdentity(playing).id !== currentIdentity(skipped).id && skipped.turn === 0 && !skipped.ledger.length, 'identity');
   const q = mostLikelyModule.createInitialState({ rounds: 6, categories: [], mode: 'quick' }, names);
-  const next = mostLikelyModule.applyAction(q, { type: 'SKIP' });
+  const next = mostLikelyModule.applyAction(q, { type: 'SKIP', id: q.prompts[q.round].id });
   check(next.round === 0 && q.prompts[0].id !== next.prompts[0].id && next.prompts.length === 6, 'question');
 });
 

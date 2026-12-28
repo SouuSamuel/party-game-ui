@@ -1,3 +1,4 @@
+import { bestHighlight, countAchievements } from '../games/engine/matchHighlights';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -34,7 +35,7 @@ export default function ClueScreen() {
     return (
       <GameScreen>
         {header}
-        <FinalPanel rows={clueRanking(state)} onPlayAgain={match.playAgain} onChangeSettings={match.reset}>
+        <FinalPanel rows={clueRanking(state)} highlights={bestHighlight('Mais palavras acertadas', countAchievements(state.ledger, p => p > 0), 'palavras')} onPlayAgain={match.playAgain} onChangeSettings={match.reset}>
           <Teams state={state} />
         </FinalPanel>
       </GameScreen>

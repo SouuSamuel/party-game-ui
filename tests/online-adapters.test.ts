@@ -85,3 +85,23 @@ test('similar word gives each player only a word and resolves the minority at th
   if (!end.ok) throw Error(end.message);
   equal((end.nextState.publicState as { result: { impostorName: string } }).result.impostorName, players.find(p => p.uid === odd[0])!.name);
 });
+test('impostor swap regenerates private cards and rejects non-host and stale reveals', () => {
+  const adapter = getOnlineGameAdapter('impostor');
+  const initial = adapter.createInitialState(undefined, players, 'u1');
+  const state = envelope('impostor', adapter.protocolVersion, initial.publicState);
+  const context = {hostUid:'u1',players,privateStateByPlayer:initial.privateStateByPlayer};
+  const started = adapter.applyAction(state, action('u1','START_REVEAL'), players[0], context);
+  if (!started.ok) throw Error(started.message);
+  const revealed = adapter.applyAction(started.nextState,action('u1','MARK_REVEALED',{generation:0}),players[0],context);
+  if (!revealed.ok) throw Error(revealed.message);
+  equal(adapter.applyAction(revealed.nextState,action('u2','SWAP_WORD',{generation:0}),players[1],context).ok,false);
+  const swapped=adapter.applyAction(revealed.nextState,action('u1','SWAP_WORD',{generation:0}),players[0],context);
+  if (!swapped.ok) throw Error(swapped.message);
+  const pub=swapped.nextState.publicState as {generation:number;currentRevealIndex:number;revealedUids:string[]};
+  equal(pub.generation,1);equal(pub.currentRevealIndex,0);equal(pub.revealedUids.length,0);
+  const cards=Object.values(swapped.privateStateByPlayer ?? {}) as {generation:number;role:string;word?:string}[];
+  equal(cards.length,4);ok(cards.every(card=>card.generation===1));equal(cards.filter(card=>card.role==='impostor').length,1);
+  const nextContext={...context,privateStateByPlayer:swapped.privateStateByPlayer};
+  equal(adapter.applyAction(swapped.nextState,{...action('u1','MARK_REVEALED',{generation:0}),id:'stale'},players[0],nextContext).ok,false);
+  equal(adapter.applyAction(swapped.nextState,{...action('u1','MARK_REVEALED',{generation:1}),id:'fresh'},players[0],nextContext).ok,true);
+});

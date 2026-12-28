@@ -1,3 +1,4 @@
+import { bestHighlight } from '../games/engine/matchHighlights';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
@@ -635,10 +636,10 @@ function RevealStep({ state, onNext }: { state: BuildState; onNext: () => void }
 
 function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: BuildState; onPlayAgain: () => void; onChangeSettings: () => void }) {
   const rows = finalRanking(state);
-  const champion = rows[0]?.playerId;
+  const champion = rows.filter(row => row.position === 1).length === 1 ? rows[0]?.playerId : undefined;
   const solo = state.players.length === 1;
   return (
-    <FinalPanel rows={solo ? undefined : rows} onPlayAgain={onPlayAgain} onChangeSettings={onChangeSettings} subtitle={solo ? undefined : 'Quem montou o personagem mais forte:'}>
+    <FinalPanel rows={solo ? undefined : rows} highlights={bestHighlight('Atributo mais forte', state.players.flatMap(player => buildStats.flatMap(stat => { const value = state.builds[player]?.[stat.id]?.stats[stat.id]; return value === undefined ? [] : [{ playerId: player + ' (' + stat.name + ')', value }]; })), 'de 10')} onPlayAgain={onPlayAgain} onChangeSettings={onChangeSettings} subtitle={solo ? undefined : 'Quem montou o personagem mais forte:'}>
       {champion ? <PortraitStrip slots={state.builds[champion]} /> : null}
       {champion ? <BuildCard slots={state.builds[champion]} title={solo ? `Seu personagem: ${buildTotal(state.builds[champion])} pontos` : `Personagem campeão: ${champion}`} /> : null}
     </FinalPanel>

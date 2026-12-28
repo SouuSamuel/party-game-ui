@@ -94,6 +94,7 @@ export default function ContatoGame() {
         </AppText>
         <AppText align="center">A palavra deve ser vista apenas pelo mestre.</AppText>
         <HighlightCard label="Resposta" value={secretWord} />
+        <AppButton label="Trocar palavra" icon="refresh-outline" variant="secondary" onPress={newWord} />
         <AppButton
           label="Esconder e começar"
           icon="eye-off-outline"

@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule, type TurnGate } from '../engine/types';
 import type { ChallengeCategoryId } from '../quiz/categories';
@@ -37,7 +38,7 @@ export type HiddenQuestionConfig = {
 export type HiddenQuestionPhase = 'open' | 'guess' | 'result' | 'final';
 export type WrongGuess = { player: string; text?: string; early: boolean };
 
-export type HiddenQuestionState = {
+export type HiddenQuestionState = Reserve<HiddenQuestionItem> & {
   config: HiddenQuestionConfig;
   /** Players who score (host excluded). */
   players: string[];
@@ -59,7 +60,7 @@ export type HiddenQuestionState = {
   ledger: ScoreLedger;
 };
 
-export type HiddenQuestionAction =
+export type HiddenQuestionAction = NeutralSkip
   | { type: 'OPEN'; word: number }
   | { type: 'EARLY' }
   | { type: 'CANCEL_EARLY' }
@@ -163,10 +164,11 @@ export const hiddenQuestionModule: GameModule<HiddenQuestionState, HiddenQuestio
     const rotations = Math.max(1, Math.min(4, config.rotations));
     const pool = config.tricks === false ? hiddenQuestions.filter(item => !item.trick) : hiddenQuestions;
     const count = Math.max(1, Math.min(players.length * rotations, pool.length));
+    const deck = plannedDeck(pool, count, options.random, options.excludeContentIds);
     const base: HiddenQuestionState = {
       config: { ...config, mode, host, rotations },
       players,
-      items: drawItems(pool, count, options.random, options.excludeContentIds),
+      items: deck.items, reserve: deck.reserve, skipped: deck.skipped,
       round: 0,
       turn: 0,
       opened: [],
@@ -181,6 +183,11 @@ export const hiddenQuestionModule: GameModule<HiddenQuestionState, HiddenQuestio
   applyAction(state, action) {
     const item = state.items[state.round];
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (!((state.phase === 'open' || state.phase === 'guess') && !state.wrong.length && !state.last)) return state;
+        const next = replaceContent(state.items, state.round, state, action.id, item => item.id);
+        return next ? { ...state, items: next.items, reserve: next.reserve, skipped: next.skipped, opened: [], phase: 'open', early: false, lastCalls: undefined } : state;
+      }
       case 'OPEN': {
         if (state.phase !== 'open' || !item) return state;
         if (action.word < 0 || action.word >= item.words.length || state.opened.includes(action.word)) return state;
@@ -221,7 +228,7 @@ export const hiddenQuestionModule: GameModule<HiddenQuestionState, HiddenQuestio
     }
   },
   isFinished: (state) => state.phase === 'final',
-  usedContentIds: (state) => state.items.map((item) => item.id),
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.items.map((item) => item.id)],
   turn(state): TurnGate | undefined {
     if (state.phase === 'final' || state.phase === 'result') return undefined;
     const player = turnOf(state);

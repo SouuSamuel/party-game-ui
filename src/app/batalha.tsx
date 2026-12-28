@@ -48,7 +48,8 @@ export default function BattleScreen() {
       <HighlightCard label="Letra" value={current.letter} tone="accent" />
       {state.phase === 'intro' ? (
         <>
-          <Categories categories={current.categories} />
+          <Categories categories={current.categories} onSwap={category => match.dispatch({ type: 'SKIP_CATEGORY', round: state.round, category })} available={Boolean(current.reserve?.length)} />
+          <AppText variant="caption">Troque uma categoria antes de começar, sem perder pontos.</AppText>
           <AppText align="center">Cada um escreve no papel uma resposta por categoria, começando com a letra. Quem terminar grita "Stop!".</AppText>
           <AppButton
             label="Valendo!"
@@ -72,11 +73,11 @@ export default function BattleScreen() {
   );
 }
 
-function Categories({ categories }: { categories: string[] }) {
+function Categories({ categories, onSwap, available }: { categories: string[]; onSwap?: (category: string) => void; available?: boolean }) {
   return (
     <Card style={styles.section}>
       {categories.map((category, index) => (
-        <AppText key={category} variant="subtitle">{`${index + 1}. ${category}`}</AppText>
+        <View key={category} style={{flexDirection: 'row', alignItems: 'center', gap: 8}}><AppText variant="subtitle" style={{flex: 1}}>{`${index + 1}. ${category}`}</AppText>{onSwap ? <AppButton label="Trocar" variant="ghost" disabled={!available} onPress={() => onSwap(category)} /> : null}</View>
       ))}
     </Card>
   );

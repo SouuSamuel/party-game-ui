@@ -69,6 +69,7 @@ export type CharadesState = {
   currentTerm?: CharadesTerm;
   turnItems: CharadesTurnItem[];
   turnScore: number;
+  bestTurns?: { playerId: string; value: number }[];
   winnerIds: string[];
   ranking: CharadesRanking[];
   message?: string;

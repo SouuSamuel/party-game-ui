@@ -1,3 +1,4 @@
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -70,6 +71,7 @@ export default function RatingScreen() {
                 : 'Cada um dá uma nota de 0 a 10 em segredo. Ganha ponto quem ficar perto da média.'}
           </AppText>
           <AppButton label="Começar rodada" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
+          <NeutralSkipButton label="Pular tema" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP_CONTENT', id: topic.id })} />
         </>
       ) : null}
       {state.phase === 'rate' ? <GradePicker state={state} onGrade={(value) => match.dispatch({ type: 'GRADE', value })} /> : null}

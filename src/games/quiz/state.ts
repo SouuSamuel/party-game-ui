@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, shuffleWith, type GameModule, type RandomSource } from '../engine/types';
 import type { ChallengeCategoryId } from './categories';
@@ -34,7 +35,7 @@ export type QuizQuestion = {
 export type QuizConfig = { rounds: number; types: QuizType[]; categories: ChallengeCategoryId[]; seconds: number };
 export type QuizPhase = 'memorize' | 'question' | 'answer' | 'final';
 
-export type QuizState = {
+export type QuizState = Reserve<QuizQuestion> & {
   config: QuizConfig;
   players: string[];
   questions: QuizQuestion[];
@@ -44,7 +45,7 @@ export type QuizState = {
   ledger: ScoreLedger;
 };
 
-export type QuizAction = { type: 'MEMORIZED' } | { type: 'REVEAL' } | { type: 'TOGGLE'; player: string } | { type: 'NEXT' };
+export type QuizAction = NeutralSkip | { type: 'MEMORIZED' } | { type: 'REVEAL' } | { type: 'TOGGLE'; player: string } | { type: 'NEXT' };
 
 export const QUIZ_MIN_PLAYERS = 2;
 export const MISSING_SHOWN = 7;
@@ -135,12 +136,17 @@ export const quizModule: GameModule<QuizState, QuizAction, QuizConfig> = {
     const filtered = questionPool(config, random);
     const pool = filtered.length > 0 ? filtered : questionPool({ types: quizTypes.map((type) => type.id), categories: [] }, random);
     const rounds = Math.max(1, Math.min(config.rounds, pool.length));
-    const questions = drawItems(pool, rounds, random, options.excludeContentIds).map((question) => shuffleOptions(question, random));
-    const base: QuizState = { config: { ...config, rounds }, players: [...players], questions, index: 0, phase: 'question', correct: [], ledger: [] };
+    const deck = plannedDeck(pool, rounds, random, options.excludeContentIds); const questions = deck.items.map(question => shuffleOptions(question, random)); const reserve = deck.reserve.map(question => shuffleOptions(question, random));
+    const base: QuizState = { config: { ...config, rounds }, players: [...players], questions, reserve, skipped: [], index: 0, phase: 'question', correct: [], ledger: [] };
     return openQuestion(base, 0);
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (state.phase !== 'question' && state.phase !== 'memorize') return state;
+        const next = replaceContent(state.questions, state.index, state, action.id, item => item.id);
+        return next ? openQuestion({ ...state, questions: next.items, reserve: next.reserve, skipped: next.skipped }, state.index) : state;
+      }
       case 'MEMORIZED':
         return state.phase === 'memorize' ? { ...state, phase: 'question' } : state;
       case 'REVEAL':
@@ -166,7 +172,7 @@ export const quizModule: GameModule<QuizState, QuizAction, QuizConfig> = {
     }
   },
   isFinished: (state) => state.phase === 'final',
-  usedContentIds: (state) => state.questions.map((question) => question.id)
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.questions.map((question) => question.id)]
 };
 
 export function quizRanking(state: QuizState) {

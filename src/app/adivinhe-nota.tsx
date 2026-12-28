@@ -1,3 +1,4 @@
+import { FinalPanel } from '../components/game';
 import { SimilarGames } from '../components/SimilarGames';
 import { usePlayedGame } from '../hooks/useDiscovery';
 import { useMemo, useState } from 'react';
@@ -373,12 +374,7 @@ export default function AdivinheNotaGame() {
 
   return (
     <GameScreen>
-      <AppText variant="eyebrow" align="center">
-        Fim de jogo
-      </AppText>
-      <AppText variant="title" align="center">
-        Resumo final
-      </AppText>
+      <FinalPanel celebrationTitle="Sintonia em equipe!" subtitle="Pistas e palpites da galera" onPlayAgain={startGame} onChangeSettings={() => setPhase('config')}>
       <HighlightCard label="Acertos" value={`${correctCount} de ${flatResults.length}`} tone="success" />
 
       {results.map((roundResult) => (
@@ -390,8 +386,7 @@ export default function AdivinheNotaGame() {
         </Card>
       ))}
 
-      <SimilarGames />
-        <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
+      </FinalPanel>
     </GameScreen>
   );
 }

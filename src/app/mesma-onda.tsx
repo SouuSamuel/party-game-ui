@@ -1,3 +1,4 @@
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -62,6 +63,7 @@ export default function WaveScreen() {
               : 'Cada um escreve, em segredo, a primeira palavra que vier à cabeça. Você ganha 1 ponto para cada pessoa que escrever igual a você.'}
           </AppText>
           <AppButton label="Começar rodada" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
+          <NeutralSkipButton label="Pular palavra" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP_CONTENT', id: prompt.id })} />
         </>
       ) : null}
       {state.phase === 'write' ? <Write key={`${state.round}-${state.turn}`} state={state} onAnswer={(text) => match.dispatch({ type: 'ANSWER', text })} /> : null}

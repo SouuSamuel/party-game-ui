@@ -1,3 +1,4 @@
+import { MatchCelebration } from './game';
 import { SimilarGames } from './SimilarGames';
 import { usePlayedGame } from '../hooks/useDiscovery';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -46,13 +47,14 @@ type CharadesPrivate = { currentTerm?: { term: string; points: number; difficult
 type ImpostorState = {
   stage: 'settings' | 'reveal' | 'discussion' | 'vote' | 'result';
   players: Array<{ uid: string; name: string }>;
+  generation?: number;
   hintEnabled: boolean;
   currentRevealIndex: number;
   votesByVoter: Record<string, string>;
   result?: { impostorName: string; word: string; voteLeaders: string[]; crowdFoundImpostor: boolean };
 };
 
-type ImpostorPrivate = { pairedWord?: string; role?: 'impostor' | 'civilian'; word?: string; hint?: string };
+type ImpostorPrivate = { generation?: number; pairedWord?: string; role?: 'impostor' | 'civilian'; word?: string; hint?: string };
 
 type ContactState = {
   stage: 'selectMaster' | 'control' | 'finished';
@@ -190,7 +192,10 @@ export function LegacyOnlineGame() {
             <AppHeader title={title} eyebrow="Online" icon="globe-outline" onBack={() => router.back()} />
             {message ? <Text style={[styles.error, { color: theme.colors.danger }]}>{message}</Text> : null}
             {children}
-            {['gameOver','GAME_OVER','result','finished'].includes(String(stage)) ? <SimilarGames gameId={gameId} playerCount={snapshot?.participants.filter(p => p.status !== 'left').length} onlineMode /> : null}
+            {['gameOver','GAME_OVER','result','finished'].includes(String(stage)) ? <>
+              <SimilarGames gameId={gameId} playerCount={snapshot?.participants.filter(p => p.status !== 'left').length} onlineMode showBack={false} />
+              <AppButton label="Voltar à sala" icon="arrow-back-outline" variant="ghost" onPress={() => router.back()} />
+            </> : null}
           </ScrollView>
         </SafeAreaView>
       </AppScreen>
@@ -304,7 +309,8 @@ export function LegacyOnlineGame() {
 
   function renderImpostor() {
     const state = publicState as ImpostorState;
-    const mine = privateState as ImpostorPrivate | undefined;
+    const card = privateState as ImpostorPrivate | undefined;
+    const mine = (card?.generation ?? 0) === (state.generation ?? 0) ? card : undefined;
     return shell('Impostor', (
       <>
         {state.stage === 'settings' && isHost ? (
@@ -318,15 +324,16 @@ export function LegacyOnlineGame() {
           <Card style={styles.center}>
             <Text style={[styles.caption, { color: theme.colors.muted }]}>Revelacao</Text>
             <Text style={[styles.bigTitle, { color: theme.colors.text }]}>{state.players[state.currentRevealIndex]?.name}</Text>
-            {state.players[state.currentRevealIndex]?.uid === uid ? (
+            {state.players[state.currentRevealIndex]?.uid === uid && mine ? (
               <>
                 <Text style={[styles.secret, { color: theme.colors.text }]}>{!state.hintEnabled ? mine?.pairedWord : mine?.role === 'impostor' ? 'Você é o impostor' : mine?.word}</Text>
                 {mine?.role === 'impostor' && state.hintEnabled ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{mine.hint}</Text> : null}
-                <AppButton label="Ja vi meu papel" icon="checkmark-outline" disabled={busy} onPress={() => send('MARK_REVEALED')} />
+                <AppButton label="Ja vi meu papel" icon="checkmark-outline" disabled={busy} onPress={() => send('MARK_REVEALED', { generation: state.generation ?? 0 })} />
               </>
             ) : <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Aguardando este jogador ver o papel.</Text>}
           </Card>
         ) : null}
+        {state.stage === 'reveal' && isHost ? <AppButton label="Trocar palavra e redistribuir cartas" icon="refresh-outline" variant="secondary" disabled={busy} onPress={() => send('SWAP_WORD', { generation: state.generation ?? 0 })} /> : null}
         {state.stage === 'discussion' ? <><EmptyState title="Discussao" description="Conversem e observem quem parece estar fingindo." />{isHost ? <AppButton label="Ir para votacao" icon="checkbox-outline" disabled={busy} onPress={() => send('START_VOTE')} /> : null}</> : null}
         {state.stage === 'vote' ? (
           <>
@@ -334,7 +341,7 @@ export function LegacyOnlineGame() {
             {isHost ? <AppButton label="Revelar resultado" icon="eye-outline" disabled={busy} onPress={() => send('REVEAL_RESULT')} /> : null}
           </>
         ) : null}
-        {state.stage === 'result' && state.result ? <Card style={styles.center}><Text style={[styles.bigTitle, { color: theme.colors.text }]}>{state.result.crowdFoundImpostor ? 'Grupo acertou' : 'Impostor escapou'}</Text><Text style={[styles.body, { color: theme.colors.text }]}>Impostor: {state.result.impostorName}</Text><Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Palavra: {state.result.word}</Text></Card> : null}
+        {state.stage === 'result' && state.result ? <><MatchCelebration title={state.result.crowdFoundImpostor ? 'A galera acertou!' : 'O impostor escapou!'} /><Card style={styles.center}><Text style={[styles.body, { color: theme.colors.text }]}>Impostor: {state.result.impostorName}</Text><Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Palavra: {state.result.word}</Text></Card></> : null}
       </>
     ));
   }

@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
 import { topicsForCategories, type RatingCategoryId, type RatingTopic } from './content';
@@ -21,7 +22,7 @@ export type RatingRoundResult = {
   gained: Record<string, number>;
 };
 
-export type RatingState = {
+export type RatingState = Reserve<RatingTopic> & {
   config: RatingConfig;
   players: string[];
   topics: RatingTopic[];
@@ -35,7 +36,7 @@ export type RatingState = {
   ledger: ScoreLedger;
 };
 
-export type RatingAction = { type: 'START' } | { type: 'READY' } | { type: 'GRADE'; value: number } | { type: 'NEXT' };
+export type RatingAction = NeutralSkip | { type: 'START' } | { type: 'READY' } | { type: 'GRADE'; value: number } | { type: 'NEXT' };
 
 export const RATING_MIN_PLAYERS = 3;
 
@@ -103,9 +104,10 @@ export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> =
     const teams = config.mode === 'dupla' ? validTeams(config.teams, players) : undefined;
     const mode: RatingMode = config.mode === 'dupla' && !teams ? 'media' : config.mode;
     const base = { config: { ...config, mode, rounds, teams }, players: [...players], round: 0 };
+    const deck = plannedDeck(pool, rounds, options.random, options.excludeContentIds);
     return {
       ...base,
-      topics: drawItems(pool, rounds, options.random, options.excludeContentIds),
+      topics: deck.items, reserve: deck.reserve, skipped: deck.skipped,
       phase: 'intro',
       order: roundOrder(base),
       turn: 0,
@@ -116,6 +118,11 @@ export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> =
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (!(state.phase === 'intro')) return state;
+        const next = replaceContent(state.topics, state.round, state, action.id, item => item.id);
+        return next ? { ...state, topics: next.items, reserve: next.reserve, skipped: next.skipped } : state;
+      }
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'handoff', turn: 0, grades: {} } : state;
       case 'READY':
@@ -150,7 +157,7 @@ export const ratingModule: GameModule<RatingState, RatingAction, RatingConfig> =
     (state.phase === 'handoff' || state.phase === 'rate') && currentGrader(state)
       ? { actors: [currentGrader(state)], hiddenFrom: 'non-actors', waitText: 'A nota é secreta.' }
       : undefined,
-  usedContentIds: (state) => state.topics.map((topic) => topic.id)
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.topics.map((topic) => topic.id)]
 };
 
 export function ratingRanking(state: RatingState) {

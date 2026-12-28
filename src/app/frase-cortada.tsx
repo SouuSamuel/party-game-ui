@@ -1,3 +1,4 @@
+import { FinalPanel } from '../components/game';
 import { SimilarGames } from '../components/SimilarGames';
 import { usePlayedGame } from '../hooks/useDiscovery';
 import { NotEnoughPlayers } from '../components/game';
@@ -101,12 +102,9 @@ export default function FraseCortadaGame() {
   if (finished) {
     return (
       <GameScreen center>
-        <AppText variant="eyebrow" align="center">
-          Fim da rodada
-        </AppText>
-        <AppText variant="title" align="center">
-          Tempo esgotado
-        </AppText>
+        <FinalPanel celebrationTitle="Pistas em equipe!" subtitle="Tempo esgotado" onPlayAgain={() => {
+          setGuesser(players[(players.indexOf(guesser) + 1) % players.length]); setGameStarted(false); setFinished(false); setScore(0); setSkipped(0); setCorrectWords([]); setCurrentWord(drawPhraseCutWord()); setTimeLeft(timeLimit);
+        }} onChangeSettings={() => { setGameStarted(false); setFinished(false); }}>
         <HighlightCard label="Acertos" value={String(score)} tone="success" />
         <Card style={styles.list}>
           {correctWords.length === 0 ? (
@@ -119,18 +117,7 @@ export default function FraseCortadaGame() {
             ))
           )}
         </Card>
-        <AppButton label="Trocar adivinhador" onPress={() => {
-          setGuesser(players[(players.indexOf(guesser) + 1) % players.length]);
-          setGameStarted(false);
-          setFinished(false);
-          setScore(0);
-          setSkipped(0);
-          setCorrectWords([]);
-          setCurrentWord(drawPhraseCutWord());
-          setTimeLeft(timeLimit);
-        }} />
-        <SimilarGames />
-        <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
+        </FinalPanel>
       </GameScreen>
     );
   }

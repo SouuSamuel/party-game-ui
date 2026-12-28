@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
 import { interleaveTeams, teamName, validTeams } from '../engine/teams';
@@ -13,7 +14,7 @@ import { waveWords } from './content';
 export type WaveConfig = { rounds: number; teams?: string[][] };
 export type WavePhase = 'intro' | 'handoff' | 'write' | 'reveal' | 'final';
 
-export type WaveState = {
+export type WaveState = Reserve<{ id: string; word: string }> & {
   config: WaveConfig;
   players: string[];
   /** Pairs mode only. */
@@ -27,7 +28,7 @@ export type WaveState = {
   ledger: ScoreLedger;
 };
 
-export type WaveAction = { type: 'START' } | { type: 'READY' } | { type: 'ANSWER'; text: string } | { type: 'NEXT' };
+export type WaveAction = NeutralSkip | { type: 'START' } | { type: 'READY' } | { type: 'ANSWER'; text: string } | { type: 'NEXT' };
 
 export const WAVE_MIN_PLAYERS = 3;
 export const PAIR_MATCH_POINTS = 3;
@@ -63,11 +64,12 @@ export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
   createInitialState(config, players, options = {}) {
     const count = Math.max(1, Math.min(config.rounds, allPrompts.length));
     const teams = validTeams(config.teams, players);
+    const deck = plannedDeck(allPrompts, count, options.random, options.excludeContentIds);
     return {
       config: { rounds: count, teams },
       players: teams ? interleaveTeams(teams) : [...players],
       teams,
-      prompts: drawItems(allPrompts, count, options.random, options.excludeContentIds),
+      prompts: deck.items, reserve: deck.reserve, skipped: deck.skipped,
       round: 0,
       phase: 'intro',
       turn: 0,
@@ -78,6 +80,11 @@ export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (!(state.phase === 'intro')) return state;
+        const next = replaceContent(state.prompts, state.round, state, action.id, item => item.id);
+        return next ? { ...state, prompts: next.items, reserve: next.reserve, skipped: next.skipped } : state;
+      }
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'handoff', turn: 0, answers: {} } : state;
       case 'READY':
@@ -112,7 +119,7 @@ export const waveModule: GameModule<WaveState, WaveAction, WaveConfig> = {
     (state.phase === 'handoff' || state.phase === 'write') && state.players[state.turn]
       ? { actors: [state.players[state.turn]], hiddenFrom: 'non-actors', waitText: 'Cada um escreve em segredo.' }
       : undefined,
-  usedContentIds: (state) => state.prompts.map((prompt) => prompt.id)
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.prompts.map((prompt) => prompt.id)]
 };
 
 /** Points per scoring unit: players in solo, pair names in pairs mode. */

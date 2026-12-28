@@ -1,3 +1,5 @@
+import { FinalPanel } from '../components/game';
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { SimilarGames } from '../components/SimilarGames';
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
@@ -32,18 +34,9 @@ export default function StoryScreen() {
     return (
       <GameScreen>
         {header}
-        <Reading state={state} />
-        <AppButton
-          label="Nova história"
-          icon="refresh-outline"
-          onPress={() => {
-            void playSoundEffect('start');
-            match.playAgain();
-          }}
-        />
-        <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={match.reset} />
-        <SimilarGames />
-        <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
+        <FinalPanel celebrationTitle="Uma história da galera!" subtitle={`${state.totalTurns} frases criadas juntos`} onPlayAgain={match.playAgain} onChangeSettings={match.reset}>
+          <Reading state={state} />
+        </FinalPanel>
       </GameScreen>
     );
   }
@@ -67,6 +60,7 @@ export default function StoryScreen() {
           </Card>
           <AppText align="center">{`Cada um escreve uma frase vendo só a anterior. São ${state.totalTurns} frases no total.`}</AppText>
           <AppButton label="Começar rodada" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
+          <NeutralSkipButton label="Trocar começo" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP_CONTENT', id: state.opener.id })} />
         </>
       ) : null}
       {state.phase === 'write' ? <Write key={state.turn} state={state} onWrite={(text) => match.dispatch({ type: 'WRITE', text })} /> : null}

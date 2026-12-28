@@ -1,3 +1,4 @@
+import { bestHighlight } from '../games/engine/matchHighlights';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
@@ -1014,11 +1015,11 @@ function Season({ state }: { state: TeamState }) {
 function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: TeamState; onPlayAgain: () => void; onChangeSettings: () => void }) {
   const solo = state.players.length === 1;
   const rows = finalRanking(state);
-  const champion = rows[0]?.playerId;
+  const champion = rows.filter(row => row.position === 1).length === 1 ? rows[0]?.playerId : undefined;
   const build = champion ? state.teams[champion] : undefined;
   return (
     <FinalPanel
-      rows={solo ? undefined : rows}
+      rows={solo ? undefined : rows} highlights={bestHighlight('Melhor nota geral', state.players.map(playerId => ({ playerId, value: teamRatings(state.teams[playerId]).overall })), 'de nota')}
       onPlayAgain={onPlayAgain}
       onChangeSettings={onChangeSettings}
       subtitle={solo ? undefined : state.players.length === 2 ? 'Quem levou a partida:' : 'Classificação final do campeonato:'}

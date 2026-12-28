@@ -1,5 +1,6 @@
 import { phraseCutBank } from '../../data/wordBank';
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { shuffleWith, type GameModule } from '../engine/types';
 import { findTeam, interleaveTeams, teamName, validTeams } from '../engine/teams';
 
@@ -18,7 +19,7 @@ export type WhoAmIIdentity = { id: string; name: string; category: WhoAmICategor
 export type WhoAmIPhase = 'intro' | 'playing' | 'summary' | 'final';
 export type WhoAmIOutcome = 'guessed' | 'gave-up' | 'timeout';
 
-export type WhoAmIState = {
+export type WhoAmIState = Reserve<WhoAmIIdentity> & {
   config: WhoAmIConfig;
   players: string[];
   turn: number;
@@ -27,12 +28,13 @@ export type WhoAmIState = {
   identities: WhoAmIIdentity[];
   skipped?: string[];
   questions: number;
+  guesses?: { playerId: string; value: number }[];
   endsAt?: number;
   outcome?: WhoAmIOutcome;
   ledger: ScoreLedger;
 };
 
-export type WhoAmIAction = { type: "SKIP"; now: number } | { type: 'START'; now: number } | { type: 'QUESTION' } | { type: 'UNDO_QUESTION' } | { type: 'FINISH'; outcome: WhoAmIOutcome } | { type: 'NEXT' };
+export type WhoAmIAction = { type: "SKIP"; now: number; id: string } | { type: 'START'; now: number } | { type: 'QUESTION' } | { type: 'UNDO_QUESTION' } | { type: 'FINISH'; outcome: WhoAmIOutcome } | { type: 'NEXT' };
 
 export const WHO_AM_I_MIN_PLAYERS = 3;
 
@@ -73,23 +75,23 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
     const random = options.random ?? Math.random;
     const allowed = new Set<string>(config.categories.length > 0 ? config.categories : whoAmICategories);
     const pool = whoAmIIdentities.filter((identity) => allowed.has(identity.category));
-    const used = new Set(options.excludeContentIds ?? []);
+
     const teams = validTeams(config.teams, players);
     const order = teams ? interleaveTeams(teams) : [...players];
     const totalTurns = order.length * Math.max(1, Math.min(5, config.turnsPerPlayer));
-    const fresh = shuffleWith(pool.filter((identity) => !used.has(identity.id)), random);
-    const identities = fresh.length >= totalTurns ? fresh : shuffleWith(pool, random);
-    return { config: { ...config, teams }, players: order, turn: 0, totalTurns, phase: 'intro', identities, questions: 0, ledger: [] };
+    const deck = plannedDeck(pool, Math.min(totalTurns, pool.length), random, options.excludeContentIds);
+    const identities = Array.from({length: totalTurns}, (_, i) => deck.items[i % deck.items.length]);
+    return { config: { ...config, teams }, players: order, turn: 0, totalTurns, phase: 'intro', identities, reserve: deck.reserve, skipped: [], questions: 0, ledger: [] };
   },
   applyAction(state, action) {
     switch (action.type) {
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'playing', questions: 0, outcome: undefined, endsAt: action.now + state.config.seconds * 1000 } : state;
       case 'SKIP': {
-        if (state.phase !== 'playing' || state.questions || state.turn + 1 >= state.identities.length || action.now >= (state.endsAt ?? Infinity)) return state;
-        const identities = [...state.identities];
-        const [removed] = identities.splice(state.turn, 1);
-        return { ...state, identities, skipped: [...(state.skipped ?? []), removed.id], endsAt: action.now + state.config.seconds * 1000 };
+        if (state.phase !== 'playing' || state.questions || action.now >= (state.endsAt ?? Infinity)) return state;
+        const next = replaceContent(state.identities, state.turn, state, action.id, identity => identity.id);
+
+        return next ? { ...state, identities: next.items, reserve: next.reserve, skipped: next.skipped, endsAt: action.now + state.config.seconds * 1000 } : state;
       }
       case 'QUESTION':
         return state.phase === 'playing' ? { ...state, questions: state.questions + 1 } : state;
@@ -101,7 +103,7 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
           action.outcome === 'guessed'
             ? addScore(state.ledger, { key: `t${state.turn}`, playerId: scoreId(state, turnPlayer(state)), points: guessPoints(state.questions) })
             : state.ledger;
-        return { ...state, phase: 'summary', outcome: action.outcome, endsAt: undefined, ledger };
+        return { ...state, phase: 'summary', outcome: action.outcome, endsAt: undefined, ledger, guesses: action.outcome === 'guessed' ? [...(state.guesses ?? []), { playerId: scoreId(state, turnPlayer(state)), value: state.questions }] : state.guesses };
       }
       case 'NEXT': {
         if (state.phase !== 'summary') return state;

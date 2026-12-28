@@ -13,7 +13,7 @@ import { spacing } from '../styles/theme';
 /** A local recommendation opens the ordinary setup (saved roster stays editable).
  * Online recommendations do not create local matches or change the room for other players.
  */
-export function SimilarGames({ gameId, playerCount, onlineMode }: { gameId?: GameId; playerCount?: number; onlineMode?: boolean } = {}) {
+export function SimilarGames({ gameId, playerCount, onlineMode, showBack = true }: { gameId?: GameId; playerCount?: number; onlineMode?: boolean; showBack?: boolean } = {}) {
   const path = usePathname();
   const online = useOnlineMatch();
   const players = useGamePlayers();
@@ -29,7 +29,7 @@ export function SimilarGames({ gameId, playerCount, onlineMode }: { gameId?: Gam
     {isOnline ? <>
       {suggestions.map(game => <AppText key={game.id}>{game.name}</AppText>)}
       <AppText variant="caption">O anfitrião escolhe o próximo jogo na Sala da Galera.</AppText>
-      <AppButton label="Voltar à sala" icon="arrow-back-outline" variant="secondary" onPress={() => router.back()} />
+      {showBack ? <AppButton label="Voltar à sala" icon="arrow-back-outline" variant="secondary" onPress={() => router.back()} /> : null}
     </> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {suggestions.map(game => <GameCard key={game.id} game={game} width={140} />)}
     </ScrollView>}

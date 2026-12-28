@@ -1,3 +1,5 @@
+import { FinalPanel } from '../components/game';
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { SimilarGames } from '../components/SimilarGames';
 import { useOnlineMatch } from '../online/match/OnlineMatchContext';
 import { NotEnoughPlayers } from '../components/game';
@@ -78,7 +80,7 @@ export default function MostLikelyScreen() {
       <PromptCard text={currentPrompt(state)?.text ?? ''} />
       {state.phase === 'intro' ? <IntroStep key={currentPrompt(state)?.id} state={state} onNext={() => match.dispatch({ type: 'START_VOTING' })} /> : null}
       {state.phase === 'vote' ? <VoteStep state={state} onVote={(target) => match.dispatch({ type: 'VOTE', target })} /> : null}
-      {state.phase === 'intro' && state.reserve?.length ? <AppButton label="Pular pergunta" variant="ghost" onPress={() => match.dispatch({ type: "SKIP" })} /> : null}
+      {state.phase === 'intro' ? <NeutralSkipButton label="Pular pergunta" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP', id: currentPrompt(state).id })} /> : null}
       {state.phase === 'reveal' ? <RevealStep state={state} onNext={() => match.dispatch({ type: 'NEXT' })} /> : null}
     </GameScreen>
   );
@@ -245,47 +247,10 @@ function RevealStep({ state, onNext }: { state: MostLikelyState; onNext: () => v
 }
 
 function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: MostLikelyState; onPlayAgain: () => void; onChangeSettings: () => void }) {
-  useEffect(() => {
-    void hapticSuccess();
-    void playSoundEffect('victory');
-  }, []);
-
-  const buttons = (
-    <>
-      <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
-      <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
-      <SimilarGames />
-      <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
-    </>
-  );
-
-  if (state.config.mode === 'quick') {
-    return (
-      <>
-        <HighlightCard label="Fim das perguntas" value={`${state.prompts.length} rodadas`} />
-        {buttons}
-      </>
-    );
-  }
-
-  const rows = finalRanking(state);
-  const mostVoted = mostVotedOverall(state);
-  return (
-    <>
-      <AppText variant="title" align="center">
-        Fim de jogo
-      </AppText>
-      <AppText align="center">Quem mais pensou igual ao grupo:</AppText>
-      <Podium rows={rows} />
-      {mostVoted.players.length > 0 ? (
-        <HighlightCard label="Mais votado da noite" value={joinNames(mostVoted.players)}>
-          <AppText variant="caption" align="center">{`${mostVoted.votes} votos no total`}</AppText>
-        </HighlightCard>
-      ) : null}
-      <Scoreboard rows={rows} title="Placar final" />
-      {buttons}
-    </>
-  );
+  return <FinalPanel rows={state.config.mode === 'quick' ? undefined : finalRanking(state)}
+    celebrationTitle={state.config.mode === 'quick' ? 'Resenha concluída!' : undefined}
+    subtitle={state.config.mode === 'quick' ? `${state.prompts.length} rodadas de conversa` : 'Quem mais pensou igual ao grupo'}
+    onPlayAgain={onPlayAgain} onChangeSettings={onChangeSettings} />;
 }
 
 const styles = StyleSheet.create({

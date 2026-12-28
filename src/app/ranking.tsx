@@ -1,3 +1,4 @@
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -68,6 +69,7 @@ export default function RankingScreen() {
         <>
           <AppText align="center">{state.config.group && state.players.length === 2 ? "Descubram a sintonia de vocês! Cada par de itens na mesma ordem vale um ponto para a dupla." : state.config.group ? "Ordene do seu favorito ao último. A menor posição média vence. Cada par na ordem da galera vale 1 ponto. Empates valem para todos." : `Cada um ordena os 5 itens em segredo. 1 ponto por posição certa, +${PERFECT_BONUS} se acertar tudo.`}</AppText>
           <AppButton label="Começar rodada" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
+          <NeutralSkipButton label="Trocar tema" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP_CONTENT', id: current.set.id })} />
         </>
       ) : null}
       {state.phase === 'order' ? <OrderPicker key={`${state.round}-${state.turn}`} state={state} onSubmit={(order) => match.dispatch({ type: 'SUBMIT', order })} /> : null}

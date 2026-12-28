@@ -1,3 +1,5 @@
+import { bestHighlight } from '../games/engine/matchHighlights';
+import { FinalPanel } from '../components/game';
 import { SimilarGames } from '../components/SimilarGames';
 import { usePlayedGame } from '../hooks/useDiscovery';
 import { getGameById } from '../games/registry';
@@ -437,35 +439,11 @@ export default function MimicaScreen() {
   }
 
   function renderGameOver() {
-    const tied = state.winnerIds.length > 1;
-    const winners = state.participants.filter((participant) => state.winnerIds.includes(participant.id)).map((participant) => participant.name).join(', ');
-    return (
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppHeader title={tied ? 'Empate técnico' : 'Fim de jogo'} eyebrow="Resultado final" />
-        <Card style={styles.centerCard}>
-          <Ionicons name={tied ? 'git-compare-outline' : 'trophy-outline'} size={34} color={theme.colors.accent} />
-          <Text style={[styles.bigTitle, { color: theme.colors.text }]}>{tied ? 'Sem campeão único' : winners}</Text>
-          <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>
-            {tied ? `Empate entre ${winners}. Toque em “Jogar de novo” para um desempate com a mesma configuração.` : 'Campeão da partida.'}
-          </Text>
-        </Card>
-        <Card style={styles.stack}>
-          {state.ranking.map((item) => (
-            <View key={item.participant.id} style={styles.resultRow}>
-              <Text style={[styles.place, { color: theme.colors.accent }]}>{item.place}º</Text>
-              <Text style={[styles.resultText, { color: theme.colors.text }]}>{item.participant.name}</Text>
-              <Text style={[styles.optionTitle, { color: theme.colors.text }]}>{item.participant.score}</Text>
-            </View>
-          ))}
-        </Card>
-        <View style={styles.stack}>
-          <AppButton label="Jogar de novo" icon="refresh-outline" onPress={() => dispatch({ type: 'PLAY_AGAIN' })} />
-          <AppButton label="Criar nova partida" icon="options-outline" variant="secondary" onPress={() => dispatch({ type: 'NEW_GAME' })} />
-          <SimilarGames gameId="mimica" playerCount={state.setup.mode === 'teams' ? 0 : state.setup.players.length} />
-          <AppButton label="Voltar aos jogos" icon="grid-outline" variant="secondary" onPress={() => router.replace('/modes')} />
-        </View>
-      </ScrollView>
-    );
+    return <ScrollView contentContainerStyle={styles.content}>
+      <AppHeader title="Mímica" eyebrow="Resultado final" />
+      <FinalPanel rows={state.ranking.map(item => ({ playerId: item.participant.name, position: item.place, points: item.participant.score }))}
+        highlights={bestHighlight('Melhor turno', state.bestTurns ?? [], 'pontos')} onPlayAgain={() => dispatch({ type: 'PLAY_AGAIN' })} onChangeSettings={() => dispatch({ type: 'NEW_GAME' })} />
+    </ScrollView>;
   }
 
   if (state.phase === 'IDLE') return <AppScreen><SafeAreaView style={styles.safe}>{renderIntro()}</SafeAreaView></AppScreen>;

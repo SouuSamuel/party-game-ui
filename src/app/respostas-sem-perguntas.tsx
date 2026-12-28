@@ -1,3 +1,4 @@
+import { NeutralSkipButton } from '../components/NeutralSkipButton';
 import { useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -62,7 +63,8 @@ export default function HiddenQuestionScreen() {
       {state.phase !== 'result' ? <ValueBar state={state} /> : null}
       <Board state={state} dispatch={match.dispatch} />
       {state.phase === 'open' ? <OpenStep state={state} dispatch={match.dispatch} /> : null}
-      {state.phase === 'guess' ? <GuessStep key={`${state.round}-${state.wrong.length}`} state={state} dispatch={match.dispatch} /> : null}
+      {state.phase === 'guess' ? <GuessStep key={`${state.items[state.round].id}-${state.wrong.length}`} state={state} dispatch={match.dispatch} /> : null}
+      {(state.phase === 'open' || state.phase === 'guess') && !state.last && !state.wrong.length ? <NeutralSkipButton label="Pular pergunta" available={Boolean(state.reserve?.length)} onPress={() => match.dispatch({ type: 'SKIP_CONTENT', id: state.items[state.round].id })} /> : null}
       {state.phase === 'result' ? <Result state={state} onNext={() => match.dispatch({ type: 'NEXT' })} /> : null}
       {state.phase !== 'result' && state.wrong.length > 0 ? <WrongList state={state} /> : null}
     </GameScreen>

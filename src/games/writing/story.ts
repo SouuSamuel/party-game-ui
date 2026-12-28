@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { drawItems, type GameModule } from '../engine/types';
 import { storyOpeners } from './content';
 
@@ -8,7 +9,7 @@ import { storyOpeners } from './content';
 export type StoryConfig = { laps: number };
 export type StoryPhase = 'intro' | 'handoff' | 'write' | 'final';
 
-export type StoryState = {
+export type StoryState = Reserve<{ id: string; text: string }> & {
   config: StoryConfig;
   players: string[];
   opener: { id: string; text: string };
@@ -18,7 +19,7 @@ export type StoryState = {
   phase: StoryPhase;
 };
 
-export type StoryAction = { type: 'START' } | { type: 'READY' } | { type: 'WRITE'; text: string };
+export type StoryAction = NeutralSkip | { type: 'START' } | { type: 'READY' } | { type: 'WRITE'; text: string };
 
 export const STORY_MIN_PLAYERS = 3;
 
@@ -35,11 +36,16 @@ export function lastLine(state: StoryState) {
 export const storyModule: GameModule<StoryState, StoryAction, StoryConfig> = {
   createInitialState(config, players, options = {}) {
     const laps = Math.max(1, Math.min(4, config.laps));
-    const [opener] = drawItems(allOpeners, 1, options.random, options.excludeContentIds);
-    return { config: { laps }, players: [...players], opener, lines: [], turn: 0, totalTurns: players.length * laps, phase: 'intro' };
+    const deck = plannedDeck(allOpeners, 1, options.random, options.excludeContentIds); const [opener] = deck.items;
+    return { config: { laps }, players: [...players], opener, reserve: deck.reserve, skipped: [], lines: [], turn: 0, totalTurns: players.length * laps, phase: 'intro' };
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (state.phase !== 'intro') return state;
+        const next = replaceContent([state.opener], 0, state, action.id, item => item.id);
+        return next ? { ...state, opener: next.items[0], reserve: next.reserve, skipped: next.skipped } : state;
+      }
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'handoff' } : state;
       case 'READY':
@@ -60,5 +66,5 @@ export const storyModule: GameModule<StoryState, StoryAction, StoryConfig> = {
     state.phase === 'handoff' || state.phase === 'write'
       ? { actors: [storyAuthor(state)], hiddenFrom: 'non-actors', waitText: 'A história só aparece no final.' }
       : undefined,
-  usedContentIds: (state) => [state.opener.id]
+  usedContentIds: (state) => [...(state.skipped ?? []), state.opener.id]
 };

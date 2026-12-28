@@ -1,3 +1,7 @@
+import assert from 'node:assert/strict';
+import { isEmojiPresenter, emojiPresenter } from '../src/games/emoji-guess/state';
+import { emptyMatch, startMutation, playAgainMutation, parseJson } from '../src/online/match/sync';
+import { isActor } from '../src/games/engine/types';
 import test from 'node:test';
 import { isRightTitle } from '../src/games/emoji-guess/answer';
 import { emojiGuessRanking, guessPoints, turnOf } from '../src/games/emoji-guess/state';
@@ -168,4 +172,79 @@ test('sound mode: listens lower the points and options include the answer', () =
   equal(soundRanking(state)[0].points, 2);
   state = soundModule.applyAction(state, { type: 'NEXT' });
   equal(soundTurn(state), 'Caio & Duda');
+});
+
+test('spoken presenter: both games exclude the host, preserve retries, and allow steal validation', () => {
+  for (const module of [mysteryModule, songEmojiModule]) {
+    const config = { turnsEach: 2, seconds: 30, mode: 'spoken' as const, host: 'Ana' };
+    let state = module.createInitialState(config, ['Ana', 'Bia', 'Caio']);
+    assert.deepEqual(state.players, ['Bia', 'Caio']);
+    assert.equal(state.items.length, 4);
+    assert.equal(turnOf(state), 'Bia');
+    assert.equal(emojiPresenter(state.config), 'Ana');
+    assert.equal(isEmojiPresenter(state.config, 'Ana'), true);
+    assert.equal(isEmojiPresenter(state.config, 'Bia'), false);
+    assert.equal(isEmojiPresenter(state.config), true, 'One phone: the designated presenter controls it.');
+    assert.equal(isActor(module.turn?.(state), 'Ana'), true);
+    assert.equal(isActor(module.turn?.(state), 'Bia'), false);
+    assert.equal(module.applyAction(state, { type: 'RIGHT' }), state, 'Cannot score before showing emojis.');
+    state = module.applyAction(state, { type: 'BEGIN', now: 1000 });
+    const id = state.items[0].id;
+    state = module.applyAction(state, { type: 'SPOKEN_WRONG', id });
+    state = module.applyAction(state, { type: 'SPOKEN_WRONG', id });
+    assert.equal(state.spokenMisses, 2);
+    assert.equal(state.phase, 'guess');
+    assert.equal(state.endsAt, 31000);
+    assert.equal(state.ledger.length, 0);
+    assert.equal(module.applyAction(state, { type: 'SKIP_CONTENT', id }), state, 'No skipping after a failed guess.');
+    state = module.applyAction(state, { type: 'HINT' });
+    state = module.applyAction(state, { type: 'RIGHT' });
+    assert.equal(state.scorer, 'Bia');
+    assert.equal(state.gained, 2);
+    state = module.applyAction(state, { type: 'NEXT' });
+    assert.equal(state.spokenMisses, undefined);
+    assert.equal(turnOf(state), 'Caio');
+    state = module.applyAction(state, { type: 'BEGIN', now: 2000 });
+    assert.equal(module.applyAction(state, { type: 'SPOKEN_WRONG', id }), state, 'Stale guess cannot mutate new content.');
+    state = module.applyAction(state, { type: 'MISS' });
+    assert.equal(isActor(module.turn?.(state), 'Ana'), true);
+    assert.equal(isActor(module.turn?.(state), 'Bia'), false);
+    assert.equal(module.applyAction(state, { type: 'STEAL', player: 'Ana' }), state, 'Presenter cannot take points.');
+    state = module.applyAction(state, { type: 'STEAL', player: 'Bia' });
+    assert.equal(state.gained, 1);
+    assert.deepEqual(emojiGuessRanking(state).map(row => row.playerId), ['Bia', 'Caio']);
+    assert.equal(emojiGuessRanking(state)[0].points, 3);
+  }
+});
+
+test('presenter mode works with teams, rejects too few competitors, and preserves replay', () => {
+  const config = { turnsEach: 2, seconds: 0, mode: 'spoken' as const, host: 'Ana' };
+  assert.throws(() => mysteryModule.createInitialState(config, ['Ana', 'Bia']));
+  assert.throws(() => mysteryModule.createInitialState(config, ['Ana & Bia', 'Caio & Davi']));
+  const units = ['Bia & Caio', 'Davi & Eva'];
+  const match = emptyMatch('imagem-misteriosa');
+  const started = startMutation(mysteryModule, config, units)(match);
+  assert.ok(started);
+  const replay = playAgainMutation(mysteryModule)({ ...match, ...started });
+  assert.ok(replay?.stateJson);
+  const state = parseJson<ReturnType<typeof mysteryModule.createInitialState>>(replay!.stateJson!);
+  assert.deepEqual(state?.players, units);
+  assert.equal(state?.config.host, 'Ana');
+  assert.equal(state?.items.length, 4);
+  const typed = mysteryModule.createInitialState({ ...config, mode: 'typed' }, ['Ana', 'Bia']);
+  assert.equal(emojiPresenter(typed.config), undefined, 'A typed match ignores a stale presenter selection.');
+  assert.deepEqual(typed.players, ['Ana', 'Bia']);
+  assert.equal(mysteryModule.turn?.(typed), undefined);
+});
+
+test('neutral replacement remains available before any spoken guess', () => {
+  const config = { turnsEach: 2, seconds: 30, mode: 'spoken' as const, host: 'Ana' };
+  let state = songEmojiModule.createInitialState(config, ['Bia','Caio']);
+  state = songEmojiModule.applyAction(state, {type:'BEGIN', now:10});
+  const next = songEmojiModule.applyAction(state,{type:'SKIP_CONTENT', id:state.items[0].id});
+  assert.notEqual(next.items[0].id,state.items[0].id);
+  assert.equal(next.index,state.index);
+  assert.equal(next.endsAt,undefined);
+  assert.equal(next.config.host,'Ana');
+  assert.deepEqual(next.ledger,state.ledger);
 });

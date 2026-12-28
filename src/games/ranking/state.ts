@@ -1,3 +1,4 @@
+import { plannedDeck, replaceContent, type NeutralSkip, type Reserve } from '../engine/neutralSkip';
 import { addScores, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, shuffleWith, type GameModule } from '../engine/types';
 import type { ChallengeCategoryId } from '../quiz/categories';
@@ -16,7 +17,7 @@ export type RankingRound = {
   shown: number[];
 };
 
-export type RankingState = {
+export type RankingState = Reserve<RankingRound> & {
   config: RankingConfig;
   players: string[];
   rounds: RankingRound[];
@@ -28,7 +29,7 @@ export type RankingState = {
   ledger: ScoreLedger;
 };
 
-export type RankingAction = { type: 'START' } | { type: 'READY' } | { type: 'SUBMIT'; order: number[] } | { type: 'NEXT' };
+export type RankingAction = NeutralSkip | { type: 'START' } | { type: 'READY' } | { type: 'SUBMIT'; order: number[] } | { type: 'NEXT' };
 
 export const RANKING_MIN_PLAYERS = 2;
 export const PERFECT_BONUS = 2;
@@ -46,15 +47,20 @@ export const rankingModule: GameModule<RankingState, RankingAction, RankingConfi
     const filtered = rankingSets.filter((set) => categories.size === 0 || categories.has(set.category));
     const pool = config.group ? groupSets : filtered.length > 0 ? filtered : rankingSets;
     const count = Math.max(1, Math.min(config.rounds, pool.length));
-    const rounds = drawItems(pool, count, random, options.excludeContentIds).map((set) => {
+    const deck = plannedDeck(pool, count, random, options.excludeContentIds); const mapped = [...deck.items, ...deck.reserve].map((set) => {
       let shown = shuffleWith(set.items.map((_, index) => index), random);
       if (shown.every((value, index) => value === index)) shown = [...shown].reverse();
       return { set, shown };
     });
-    return { config: { ...config, rounds: count }, players: [...players], rounds, round: 0, phase: 'intro', turn: 0, answers: {}, gained: {}, ledger: [] };
+    return { config: { ...config, rounds: count }, players: [...players], rounds: mapped.slice(0,count), reserve: mapped.slice(count), skipped: [], round: 0, phase: 'intro', turn: 0, answers: {}, gained: {}, ledger: [] };
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CONTENT': {
+        if (state.phase !== 'intro') return state;
+        const next = replaceContent(state.rounds, state.round, state, action.id, item => item.set.id);
+        return next ? { ...state, rounds: next.items, reserve: next.reserve, skipped: next.skipped } : state;
+      }
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'handoff', turn: 0, answers: {}, gained: {} } : state;
       case 'READY':
@@ -105,7 +111,7 @@ export const rankingModule: GameModule<RankingState, RankingAction, RankingConfi
     (state.phase === 'handoff' || state.phase === 'order') && state.players[state.turn]
       ? { actors: [state.players[state.turn]], hiddenFrom: 'non-actors', waitText: 'Cada um monta a ordem em segredo.' }
       : undefined,
-  usedContentIds: (state) => state.rounds.map((round) => round.set.id)
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.rounds.map((round) => round.set.id)]
 };
 
 export function rankingRanking(state: RankingState) {

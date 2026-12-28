@@ -8,7 +8,7 @@ import { battleCategories, battleLetters } from './content';
  */
 export type BattleConfig = { simple?: boolean; rounds: number; categoriesPerRound: number; seconds: number };
 export type BattlePhase = 'intro' | 'writing' | 'scoring' | 'reveal' | 'final';
-export type BattleRound = { letter: string; categories: string[] };
+export type BattleRound = { letter: string; categories: string[]; reserve?: string[] };
 export type BattleTally = { unique: number; repeated: number };
 
 export type BattleState = {
@@ -22,7 +22,7 @@ export type BattleState = {
   ledger: ScoreLedger;
 };
 
-export type BattleAction = { type: 'START'; now: number } | { type: 'STOP' } | { type: 'SCORE'; tallies: Record<string, BattleTally> } | { type: 'NEXT' };
+export type BattleAction = { type: 'SKIP_CATEGORY'; round: number; category: string } | { type: 'START'; now: number } | { type: 'STOP' } | { type: 'SCORE'; tallies: Record<string, BattleTally> } | { type: 'NEXT' };
 
 export const BATTLE_MIN_PLAYERS = 2;
 export const UNIQUE_POINTS = 10;
@@ -40,14 +40,24 @@ export const battleModule: GameModule<BattleState, BattleAction, BattleConfig> =
     const perRound = Math.max(3, Math.min(config.categoriesPerRound, battleCategories.length));
     const pool = config.simple ? battleCategories.filter(category => !/anime|herói|cantor|futebol|país|instrumento|flor|filme|jogo eletrônico|celebridade|cor$|cidade|personagem/i.test(category)) : battleCategories;
     const deck = shuffleWith(pool, random);
-    const rounds = letters.slice(0, count).map((letter, round) => ({
-      letter,
-      categories: Array.from({ length: Math.min(perRound, deck.length) }, (_, i) => deck[(round * perRound + i) % deck.length])
-    }));
+    const rounds = letters.slice(0, count).map((letter, round) => {
+      const categories = Array.from({ length: Math.min(perRound, deck.length) }, (_, i) => deck[(round * perRound + i) % deck.length]);
+      return { letter, categories, reserve: deck.filter(category => !categories.includes(category)) };
+    });
     return { config: { ...config, rounds: count, categoriesPerRound: perRound }, players: [...players], rounds, round: 0, phase: 'intro', gained: {}, ledger: [] };
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CATEGORY': {
+        const current = state.rounds[state.round];
+        if (state.phase !== 'intro' || action.round !== state.round || !current.reserve?.length) return state;
+        const index = current.categories.indexOf(action.category);
+        if (index < 0) return state;
+        const [replacement, ...reserve] = current.reserve;
+        const categories = [...current.categories]; categories[index] = replacement;
+        const rounds = [...state.rounds]; rounds[state.round] = { ...current, categories, reserve };
+        return { ...state, rounds };
+      }
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'writing', endsAt: state.config.seconds > 0 ? action.now + state.config.seconds * 1000 : undefined } : state;
       case 'STOP':
