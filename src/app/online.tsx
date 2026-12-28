@@ -78,13 +78,13 @@ export default function OnlineHomeScreen() {
     <AppScreen variant="soft">
       <SafeAreaView style={styles.safe}>
         <KeyboardScroll contentContainerStyle={styles.content}>
-            <AppHeader title="Jogar online" eyebrow="Multiplayer" icon="globe-outline" description="Crie uma sala pela internet ou entre usando um código compartilhado." />
+            <AppHeader title="Jogar online" eyebrow="Cada um no seu celular" icon="globe-outline" description="Crie uma sala ou entre com um código. Até 12 pessoas, todas com internet." />
 
             {!configured ? (
               <>
                 <EmptyState
-                  title="Online chegando em breve"
-                  description="Enquanto isso, todos os jogos funcionam em um celular só: é só passar o aparelho de mão em mão."
+                  title="Online indisponível nesta versão"
+                  description="Vocês podem jogar juntos em um só celular."
                   icon="phone-portrait-outline"
                 />
                 <AppButton label="Ver jogos" icon="grid-outline" onPress={() => router.navigate('/modes')} />

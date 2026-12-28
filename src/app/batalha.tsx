@@ -137,6 +137,7 @@ function Scoring({ state, onScore }: { state: BattleState; onScore: (tallies: Re
 
 function Config({ players, onStart }: { players: readonly string[]; onStart: (config: BattleConfig, units?: string[]) => void }) {
   const pairs = usePairs(players);
+  const [level, setLevel] = useState("Leve");
   const [rounds, setRounds] = useState(5);
   const [categoriesPerRound, setPer] = useState(6);
   const [seconds, setSeconds] = useState(90);
@@ -144,6 +145,8 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
     <GameScreen>
       <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('batalha')} onBack={() => router.back()} />
       <AppText align="center">Cada jogador precisa de papel e caneta (ou do bloco de notas do próprio celular).</AppText>
+      <ChoiceChips label="Dificuldade" options={["Leve", "Tudo misturado"]} value={level} onChange={setLevel} />
+      <AppText variant="caption">No leve, letras comuns e temas do dia a dia. Combinem antes se apelidos e marcas valem.</AppText>
       <ChoiceChips label="Rodadas" options={[3, 5, 8] as const} value={rounds as 3 | 5 | 8} onChange={setRounds} />
       <ChoiceChips label="Categorias por rodada" options={[5, 6, 8] as const} value={categoriesPerRound as 5 | 6 | 8} onChange={setPer} />
       <ChoiceChips label="Tempo" options={[0, 60, 90, 120] as const} value={seconds as 0 | 60 | 90 | 120} onChange={setSeconds} format={(value) => (value === 0 ? 'Até alguém dar Stop' : `${value} s`)} />
@@ -155,7 +158,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
         canPair={pairs.canPair}
         hint="Cada dupla escreve junto, numa folha só. Os pontos vão para a dupla."
       />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, categoriesPerRound, seconds }, pairs.activeTeams?.map(teamName))} />
+      <AppButton label="Começar partida" icon="play-outline" onPress={() => onStart({ simple: level === "Leve", rounds, categoriesPerRound, seconds }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

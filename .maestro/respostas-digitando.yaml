@@ -10,8 +10,8 @@ tags: [local]
     element: 'Pode \(errar tira 3\)'
 - tapOn: 'Pode \(errar tira 3\)'
 - scrollUntilVisible:
-    element: 'Começar'
-- tapOn: 'Começar'
+    element: 'Começar partida'
+- tapOn: 'Começar partida'
 - extendedWaitUntil:
     visible: 'Chutar sem abrir.*'
     timeout: 15000

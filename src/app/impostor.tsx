@@ -5,12 +5,14 @@ import { StyleSheet, View } from 'react-native';
 import { FlipIn } from '../components/motion';
 
 import { AppButton, AppText, Card, Chip, EmptyState, GameScreen, HighlightCard, OptionButton } from '../components/ui';
+import { wordPairs, orientPair } from '../games/impostor/pairs';
 import { impostorWords } from '../data/wordBank';
 import { parsePlayersParam } from '../games/players';
 import { spacing } from '../styles/theme';
 import { playSoundEffect } from '../utils/audio';
 import { createDeck } from '../utils/gameUtils';
 
+const drawPair = createDeck(wordPairs);
 const drawImpostorWord = createDeck(impostorWords);
 
 type Phase = 'settings' | 'reveal' | 'discussion' | 'vote' | 'result';
@@ -35,7 +37,8 @@ export default function ImpostorGame() {
   const impostorIndex = useMemo(() => Math.floor(Math.random() * players.length), [players.length]);
 
   const [phase, setPhase] = useState<Phase>('settings');
-  const [hintEnabled, setHintEnabled] = useState(false);
+  const [hintEnabled, setHintEnabled] = useState(true);
+  const pair = useMemo(() => orientPair(drawPair()), []);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
   const [votes, setVotes] = useState<Record<string, number>>(() =>
@@ -91,15 +94,11 @@ export default function ImpostorGame() {
         <AppText variant="title" align="center">
           Preparar rodada
         </AppText>
-        <AppText align="center">Escolha se o impostor recebe uma dica relacionada à palavra.</AppText>
+        <AppText align="center">Como o impostor vai jogar?</AppText>
         <OptionButton
-          label="Dar dica ao impostor"
-          description={hintEnabled ? 'Ativado' : 'Desativado'}
-          icon="bulb-outline"
-          selected={hintEnabled}
-          onPress={() => setHintEnabled((current) => !current)}
-        />
-        <AppButton label="Começar" icon="play-outline" onPress={startReveal} />
+          label="Só uma dica" description="O impostor sabe quem é e recebe apenas uma dica." selected={hintEnabled} onPress={() => setHintEnabled(true)} />
+        <OptionButton label="Palavra parecida" description="Uma pessoa recebe outra palavra sem saber que é o impostor." selected={!hintEnabled} onPress={() => setHintEnabled(false)} />
+        <AppButton label="Começar partida" icon="play-outline" onPress={startReveal} />
       </GameScreen>
     );
   }
@@ -168,7 +167,7 @@ export default function ImpostorGame() {
               Palavra
             </AppText>
             <AppText variant="subtitle" align="center">
-              {secret.word}
+              {hintEnabled ? secret.word : pair.common + ' • Impostor: ' + pair.other}
             </AppText>
           </View>
           <View style={styles.resultItem}>
@@ -183,7 +182,7 @@ export default function ImpostorGame() {
         <AppText align="center">
           {crowdFoundImpostor ? 'O grupo encontrou o impostor na votação.' : 'O jogador mais votado não era o impostor.'}
         </AppText>
-        <AppButton label="Voltar ao menu" icon="home-outline" onPress={() => router.replace('/')} />
+        <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
       </GameScreen>
     );
   }
@@ -199,8 +198,8 @@ export default function ImpostorGame() {
 
       {!showInfo ? (
         <>
-          <AppText align="center">Quando estiver sozinho com a tela, revele seu papel.</AppText>
-          <AppButton label="Ver minha informação" icon="eye-outline" onPress={() => {
+          <AppText align="center">Só você pode olhar. Memorize e esconda a carta.</AppText>
+          <AppButton label="Ver minha carta" icon="eye-outline" onPress={() => {
             void playSoundEffect('reveal');
             setShowInfo(true);
           }} />
@@ -209,9 +208,9 @@ export default function ImpostorGame() {
         <>
           <FlipIn>
             <HighlightCard
-              label={isImpostor ? 'Seu papel' : 'Palavra secreta'}
-              value={isImpostor ? 'Você é o impostor' : secret.word}
-              tone={isImpostor ? 'danger' : 'default'}
+              label={hintEnabled && isImpostor ? 'Seu papel' : 'Palavra secreta'}
+              value={!hintEnabled ? (isImpostor ? pair.other : pair.common) : isImpostor ? 'Você é o impostor' : secret.word}
+              tone={hintEnabled && isImpostor ? 'danger' : 'default'}
             >
               {isImpostor && hintEnabled ? <AppText align="center">Dica: {secret.hint}</AppText> : null}
             </HighlightCard>

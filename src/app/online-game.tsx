@@ -81,7 +81,7 @@ export default function OnlineGameScreen() {
           key={`${roomId}-${match.gameId}`}
           roomId={roomId}
           uid={uid}
-          myName={me?.name ?? playerName}
+          myName={me?.name ?? ''}
           isHost={snapshot.room.hostUid === uid}
           match={match}
           participants={snapshot.participants}
@@ -105,8 +105,8 @@ export default function OnlineGameScreen() {
 
   return (
     <GameScreen center>
-      <EmptyState title="Sem partida em andamento" description="Volte ao lobby para escolher um jogo." icon="hourglass-outline" />
-      <AppButton label="Voltar ao lobby" icon="arrow-back-outline" variant="secondary" onPress={() => backToLobby(roomId, playerName)} />
+      <EmptyState title="Sem partida em andamento" description="Volte à sala para escolher um jogo." icon="hourglass-outline" />
+      <AppButton label="Voltar à sala" icon="arrow-back-outline" variant="secondary" onPress={() => backToLobby(roomId, playerName)} />
     </GameScreen>
   );
 }

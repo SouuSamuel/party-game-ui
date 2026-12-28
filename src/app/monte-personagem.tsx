@@ -101,18 +101,25 @@ export default function BuildHeroScreen() {
 
   const team = currentTeam(state);
   const solo = state.config.teams.every((members) => members.length === 1);
+  const lastTurn = state.turn + 1 === state.players.length * BUILD_SLOT_COUNT;
+  const next = state.players[(state.turn + 1) % state.players.length];
+  const instruction = !solo ? "Você joga por " + team
+    : state.phase === "place" ? "Escolha uma vaga livre. Só esse atributo entra no seu personagem."
+    : lastTurn ? "Último giro! Escolha o atributo para ver o resultado."
+    : state.players.length > 1 ? "Gire, escolha um atributo e passe o celular para " + next + "."
+    : "Gire e escolha uma vaga livre.";
   return (
     <GameScreen>
       {header}
       <RoundBadge round={currentRound(state) + 1} total={BUILD_SLOT_COUNT} label={`Vez de ${team}`} />
-      {!solo ? <AppText align="center">{`Quem escolhe agora: ${currentChooser(state)}`}</AppText> : null}
+      <HighlightCard label={state.phase === 'spin' ? (state.players.length > 1 ? "Celular com" : "Vez de") : "Escolhe agora"} value={currentChooser(state)} />
+      <AppText align="center">{instruction}</AppText>
       {state.phase === 'spin' ? (
         <SpinStep slots={state.builds[team]} team={team} onSpin={() => match.dispatch({ type: 'SPIN' })} />
       ) : (
-        <PlaceStep
+        <PlaceStep key={team + ":" + state.deckIndex}
           slots={state.builds[team]}
           character={state.current}
-          deck={state.deck}
           rollKey={state.deckIndex}
           rerollsLeft={state.rerollsLeft[team] ?? 0}
           onPlace={(stat) => match.dispatch({ type: 'PLACE', stat })}
@@ -148,7 +155,7 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
             key={item.id}
             label={item.name}
             description={item.description}
-            icon={item.id === 'animes' ? 'flame-outline' : 'flash-outline'}
+            icon={item.id === 'animais' ? 'paw-outline' : item.id === 'mitologia' ? 'shield-outline' : item.id === 'animes' ? 'flame-outline' : 'flash-outline'}
             selected={universe === item.id}
             onPress={() => setUniverse(item.id)}
           />
@@ -187,6 +194,7 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
         {players.length < 4 ? <AppText variant="caption">{`Dupla precisa de 2 jogadores, Trio de 3 e Quarteto de 4.`}</AppText> : null}
       </Card>
 
+      {!online && players.length > 1 ? <AppText align="center">Cada lado monta seu próprio personagem. Alternem o celular após cada escolha. No fim, vence a maior soma dos cinco atributos.</AppText> : null}
       {online ? <AppText align="center">Cada um gira e escolhe no próprio celular, todos ao mesmo tempo. No fim tem o confronto.</AppText> : null}
 
       <Card style={styles.section}>
@@ -200,7 +208,7 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
       </Card>
 
       <AppButton
-        label="Começar"
+        label="Começar partida"
         icon="play-outline"
         disabled={players.length === 0}
         onPress={() => {
@@ -291,7 +299,7 @@ function SpinStep({ slots, team, busy, onSpin }: { slots: BuildSlots | undefined
 }
 
 /** Cycles through names for a moment, then lands on the drawn character. */
-function useRoulette(character: BuildCharacter | undefined, deck: readonly BuildCharacter[], key: number) {
+function useRoulette(character: BuildCharacter | undefined, key: number) {
   const [rolling, setRolling] = useState(true);
   const [name, setName] = useState('');
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -303,8 +311,7 @@ function useRoulette(character: BuildCharacter | undefined, deck: readonly Build
     let ticks = 0;
     timer.current = setInterval(() => {
       ticks += 1;
-      const pick = deck[Math.floor(Math.random() * deck.length)];
-      setName(pick?.name ?? '');
+      setName(buildStats[ticks % buildStats.length].name + '…');
       if (ticks >= 12) {
         if (timer.current) clearInterval(timer.current);
         setRolling(false);
@@ -315,8 +322,7 @@ function useRoulette(character: BuildCharacter | undefined, deck: readonly Build
     return () => {
       if (timer.current) clearInterval(timer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, character?.id]);
 
   return { rolling, name };
 }
@@ -324,7 +330,7 @@ function useRoulette(character: BuildCharacter | undefined, deck: readonly Build
 type PlaceStepProps = {
   slots: BuildSlots | undefined;
   character?: BuildCharacter;
-  deck: readonly BuildCharacter[];
+
   /** Changes on every draw: the roulette spins again. */
   rollKey: number;
   rerollsLeft: number;
@@ -335,13 +341,13 @@ type PlaceStepProps = {
   onReroll: () => void;
 };
 
-function PlaceStep({ slots = {}, character, deck, rollKey, rerollsLeft, busy, chooser, onPlace, onReroll }: PlaceStepProps) {
-  const roulette = useRoulette(character, deck, rollKey);
+function PlaceStep({ slots = {}, character, rollKey, rerollsLeft, busy, chooser, onPlace, onReroll }: PlaceStepProps) {
+  const roulette = useRoulette(character, rollKey);
   const locked = roulette.rolling || Boolean(busy) || Boolean(chooser);
 
   return (
     <>
-      <HighlightCard label={roulette.rolling ? 'Girando...' : 'Saiu'} value={roulette.rolling ? roulette.name : character?.name ?? ''} tone="accent">
+      <HighlightCard label={roulette.rolling ? "Girando..." : "Saiu"} value={roulette.rolling ? roulette.name || "…" : character?.name ?? ""} tone="accent">
         {!roulette.rolling && character ? (
           <View style={styles.center}>
             <CharacterPortrait character={character} size={140} />
@@ -433,10 +439,9 @@ function TogetherStep({ state, onMove }: { state: BuildState; onMove: (team: str
       <RoundBadge round={round} total={BUILD_SLOT_COUNT} label={team === me ? 'Todos ao mesmo tempo' : `Time ${team}`} />
       {team !== me ? <AppText align="center">{myTurn ? 'Agora é você quem escolhe' : `Quem escolhe agora: ${chooser}`}</AppText> : null}
       {hand ? (
-        <PlaceStep
+        <PlaceStep key={team + ":" + step}
           slots={state.builds[team]}
           character={hand}
-          deck={state.deck}
           rollKey={step}
           rerollsLeft={state.rerollsLeft[team] ?? 0}
           busy={busy}

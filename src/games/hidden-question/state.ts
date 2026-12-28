@@ -16,6 +16,7 @@ import { matchesGuess } from '../../utils/guess';
 export type HiddenQuestionItem = {
   id: string;
   category: ChallengeCategoryId;
+  trick?: boolean;
   words: string[];
   answer: string;
   accept: string[];
@@ -23,6 +24,8 @@ export type HiddenQuestionItem = {
 
 export type HiddenQuestionMode = 'host' | 'typed';
 export type HiddenQuestionConfig = {
+  tricks?: boolean;
+  proportional?: boolean;
   mode: HiddenQuestionMode;
   /** Host mode: who reads and checks (doesn't score). */
   host?: string;
@@ -70,9 +73,10 @@ export type HiddenQuestionAction =
 export const HIDDEN_QUESTION_MIN_PLAYERS = 2;
 export const EARLY_PENALTY = 3;
 
-export const hiddenQuestions: HiddenQuestionItem[] = hiddenQuestionItems.map(([category, question, answer, accept = []], index) => ({
+export const hiddenQuestions: HiddenQuestionItem[] = hiddenQuestionItems.map(([category, question, answer, accept = [], trick = false], index) => ({
   id: `hq-${index + 1}`,
   category,
+  trick,
   words: question.split(/\s+/).filter(Boolean),
   answer,
   accept
@@ -104,7 +108,10 @@ export function hiddenCount(state: Pick<HiddenQuestionState, 'items' | 'round' |
 
 /** Points a right answer is worth right now. */
 export function currentValue(state: HiddenQuestionState) {
-  const base = state.early ? hiddenCount(state) + 1 : Math.max(1, hiddenCount(state));
+  const remaining = hiddenCount(state);
+  const base = state.config.proportional
+    ? Math.max(1, Math.ceil(5 * remaining / state.items[state.round].words.length)) + Number(state.early)
+    : state.early ? hiddenCount(state) + 1 : Math.max(1, hiddenCount(state));
   return base * (isLastRound(state) ? 2 : 1);
 }
 
@@ -154,11 +161,12 @@ export const hiddenQuestionModule: GameModule<HiddenQuestionState, HiddenQuestio
     const mode = config.mode === 'host' && host ? 'host' : 'typed';
     const players = roster.filter((player) => player !== host);
     const rotations = Math.max(1, Math.min(4, config.rotations));
-    const count = Math.max(1, Math.min(players.length * rotations, hiddenQuestions.length));
+    const pool = config.tricks === false ? hiddenQuestions.filter(item => !item.trick) : hiddenQuestions;
+    const count = Math.max(1, Math.min(players.length * rotations, pool.length));
     const base: HiddenQuestionState = {
       config: { ...config, mode, host, rotations },
       players,
-      items: drawItems(hiddenQuestions, count, options.random, options.excludeContentIds),
+      items: drawItems(pool, count, options.random, options.excludeContentIds),
       round: 0,
       turn: 0,
       opened: [],

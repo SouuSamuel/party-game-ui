@@ -25,7 +25,7 @@ export type EmojiGuessItem = {
 
 /** typed = the app checks what was written; spoken = said out loud, the group checks. */
 export type EmojiGuessMode = 'typed' | 'spoken';
-export type EmojiGuessConfig = { turnsEach: number; seconds: number; mode?: EmojiGuessMode };
+export type EmojiGuessConfig = { filters?: string[]; turnsEach: number; seconds: number; mode?: EmojiGuessMode };
 export type WrongGuess = { player: string; text: string };
 export type EmojiGuessPhase = 'guess' | 'steal' | 'answer' | 'final';
 export type EmojiGuessOutcome = 'right' | 'stolen' | 'missed';
@@ -87,9 +87,12 @@ function withTimer(state: EmojiGuessState, now: number): EmojiGuessState {
 export function createEmojiGuessModule(pool: () => readonly EmojiGuessItem[]): GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig> {
   const module: GameModule<EmojiGuessState, EmojiGuessAction, EmojiGuessConfig> = {
     createInitialState(config, players, options = {}) {
-      const all = pool();
+      const available = pool();
+      const filter = config.filters;
+      const all = filter?.length ? available.filter(item => filter.includes(item.opening ?? '')) : available;
+      if (filter?.length && all.length < players.length) throw new Error('Selecione mais temas para todos jogarem.');
       const turnsEach = Math.max(1, Math.min(10, config.turnsEach));
-      const count = Math.max(1, Math.min(players.length * turnsEach, all.length));
+      const count = Math.max(1, Math.min(players.length * turnsEach, Math.floor(all.length / players.length) * players.length));
       return {
         config: { ...config, turnsEach },
         players: [...players],

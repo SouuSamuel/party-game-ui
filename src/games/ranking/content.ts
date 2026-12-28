@@ -39,7 +39,11 @@ const raw: Raw[] = [
   ['ciencia-natureza', 'Do mais quente ao mais frio', [['Superfície do Sol', '~5.500 °C'], ['Lava de vulcão', '~1.000 °C'], ['Água fervendo', '100 °C'], ['Corpo humano', '~36,5 °C'], ['Gelo derretendo', '0 °C']]],
   ['esportes', 'Do esporte com menos ao com mais jogadores por time em jogo', [['Tênis (simples)', '1'], ['Vôlei de praia', '2'], ['Basquete', '5'], ['Vôlei', '6'], ['Futebol', '11']]],
   ['gerais', 'Do mais leve ao mais pesado', [['Pena', 'gramas'], ['Celular', '~200 g'], ['Melancia', '~5 kg'], ['Geladeira', '~70 kg'], ['Carro popular', '~1 t']]],
-  ['ciencia-natureza', 'Do mais curto ao mais longo tempo de vida (média)', [['Mosca doméstica', '~1 mês'], ['Hamster', '~2 anos'], ['Cachorro', '~12 anos'], ['Ser humano', '~75 anos'], ['Tartaruga-gigante', '100+ anos']]]
+  ['ciencia-natureza', 'Do mais curto ao mais longo tempo de vida (média)', [['Mosca doméstica', '~1 mês'], ['Hamster', '~2 anos'], ['Cachorro', '~12 anos'], ['Ser humano', '~75 anos'], ['Tartaruga-gigante', '100+ anos']]],
+  ["cultura-pop","Da tecnologia mais antiga à mais recente",[["YouTube","2005"],["WhatsApp","2009"],["Instagram","2010"],["Twitch","2011"],["Discord","2015"]]],
+  ["musica","Do menor ao maior grupo musical",[["Dueto","2"],["Trio","3"],["Quarteto","4"],["Quinteto","5"],["Sexteto","6"]]],
+  ["animes-games","Do console mais antigo ao mais recente (estreia mundial)",[["Game Boy","1989"],["PlayStation","1994"],["Xbox","2001"],["Wii","2006"],["Switch","2017"]]],
+  ["raciocinio","Do menor ao maior valor",[["1/8","0,125"],["20%","0,2"],["1/4","0,25"],["0,4","0,4"],["Metade","0,5"]]]
 ];
 
 export const rankingSets: RankingSet[] = raw.map(([category, criterion, items], index) => ({
@@ -47,4 +51,26 @@ export const rankingSets: RankingSet[] = raw.map(([category, criterion, items], 
   category,
   criterion,
   items: items.map(([label, detail]) => ({ label, detail }))
+}));
+
+const preferences: string[][] = [
+  ["Qual lanche você escolheria primeiro?","Pastel","Pizza","Coxinha","Hambúrguer","Tapioca"],
+  ["Qual rolê merece o sábado?","Praia","Cinema","Trilha","Karaokê","Churrasco"],
+  ["Qual superpoder você escolheria?","Voar","Teletransporte","Invisibilidade","Parar o tempo","Falar com animais"],
+  ["O que faz mais falta na viagem?","Fone","Travesseiro","Internet","Lanche","Câmera"],
+  ["O que mais atrapalha uma festa?","Fila","Calor","Som baixo","Chuva","Falta de comida"],
+  ["Qual seria o melhor prêmio?","Viagem","Ingressos","Celular","Bicicleta","Um ano de pizza"],
+  ["Qual a melhor parte da escola?","Recreio","Excursão","Educação física","Feira cultural","Último sinal"],
+  ["Qual sobremesa vence?","Pudim","Açaí","Sorvete","Brownie","Brigadeiro"],
+  ["Qual bicho seria o melhor mascote?","Capivara","Gato","Pato","Cachorro","Coelho"],
+  ["Onde você passaria as férias?","Sítio","Praia","Cidade grande","Montanha","Parque aquático"],
+  ["Qual habilidade você queria dominar?","Dança","Culinária","Desenho","Canto","Mágica"],
+  ["Qual gênero ganha a noite?","Comédia","Terror","Aventura","Romance","Suspense"],
+  ["O que dá mais vergonha?","Errar o nome","Tropeçar no palco","Acenar para estranho","Mandar áudio errado","Cantar fora do tom"],
+  ["Qual competição a turma faria hoje?","Mímica","Dança","Quiz","Videogame","Caça ao tesouro"],
+  ["Qual café da manhã você prefere?","Pão de queijo","Frutas","Ovos","Cereal","Bolo"],
+  ["Qual invenção você compraria?","Meia que se acha","Mochila sem peso","Cama que arruma sozinha","Fone com bateria infinita","Caneta que corrige"]
+];
+export const groupSets: RankingSet[] = preferences.map(([criterion, ...labels], i) => ({
+  id: "preferences-" + i, category: "gerais", criterion, items: labels.map(label => ({ label, detail: "" }))
 }));

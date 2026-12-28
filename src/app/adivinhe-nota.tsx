@@ -252,7 +252,7 @@ export default function AdivinheNotaGame() {
         </Card>
 
         {errorText}
-        <AppButton label="Começar" icon="play-outline" onPress={startGame} />
+        <AppButton label="Começar partida" icon="play-outline" onPress={startGame} />
       </GameScreen>
     );
   }
@@ -287,7 +287,7 @@ export default function AdivinheNotaGame() {
           );
         })}
 
-        <AppButton label="Ir para tentativas" icon="arrow-forward-outline" onPress={() => setPhase('guess')} />
+        <AppButton label="Hora de adivinhar" icon="arrow-forward-outline" onPress={() => setPhase('guess')} />
       </GameScreen>
     );
   }
@@ -387,7 +387,7 @@ export default function AdivinheNotaGame() {
         </Card>
       ))}
 
-      <AppButton label="Voltar ao menu" icon="home-outline" onPress={() => router.replace('/')} />
+      <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
     </GameScreen>
   );
 }

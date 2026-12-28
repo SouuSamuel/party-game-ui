@@ -51,6 +51,8 @@ export function GameCard({ game, width, meta }: { game: GameDefinition; width?: 
   const openFromCard = useCardMorph();
   const artRef = useRef<View>(null);
   const art = getGameArt(game.id);
+  const music = game.id === 'complete-a-musica';
+  const count = game.maxPlayers ? `${game.minPlayers}–${game.maxPlayers}` : `${game.minPlayers}+`;
   return (
     <PressableScale
       haptic
@@ -58,18 +60,28 @@ export function GameCard({ game, width, meta }: { game: GameDefinition; width?: 
         openFromCard(artRef.current, art, () => openGame(game, { silent: true }));
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${game.name}. ${game.description}`}
+      accessibilityLabel={`${game.name}. ${playersLabel(game)}. Cerca de ${game.estimatedMinutes} minutos. ${music ? "O modo com som precisa de internet." : ""} ${game.description}`}
       style={[styles.card, width ? { width } : styles.cardFlex]}
     >
       <View ref={artRef} collapsable={false}>
         <GameArt source={art} style={styles.cardArt} />
       </View>
-      <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={1}>
+      <Text style={[styles.cardTitle, { color: colors.text }]} numberOfLines={2}>
         {game.name}
       </Text>
-      <Text style={[styles.cardMeta, { color: colors.muted }]} numberOfLines={1}>
-        {meta ?? playersLabel(game)}
-      </Text>
+      {meta ? <Text style={[styles.cardMeta, { color: colors.mutedStrong }]}>{meta}</Text> : (
+        <View style={styles.details}>
+          <View style={styles.detail}>
+            <Ionicons name="people-outline" size={15} color={colors.mutedStrong} />
+            <Text style={[styles.cardMeta, { color: colors.mutedStrong }]}>{count}</Text>
+          </View>
+          <View style={styles.detail}>
+            <Ionicons name="time-outline" size={15} color={colors.mutedStrong} />
+            <Text style={[styles.cardMeta, { color: colors.mutedStrong }]}>~{game.estimatedMinutes} min</Text>
+          </View>
+        </View>
+      )}
+      {music ? <Text style={[styles.cardMeta, { color: colors.accentText }]}>Som requer internet</Text> : null}
     </PressableScale>
   );
 }
@@ -180,7 +192,9 @@ const styles = StyleSheet.create({
   card: { gap: 6 },
   cardFlex: { flex: 1 },
   cardArt: { borderRadius: radii.md },
-  cardTitle: { fontFamily: fonts.display, fontSize: 15, marginTop: 4 },
+  cardTitle: { fontFamily: fonts.display, fontSize: 15, lineHeight: 19, minHeight: 38, marginTop: 4 },
+  details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 },
+  detail: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   cardMeta: { fontFamily: fonts.medium, fontSize: 12 },
   nav: {
     position: 'absolute',

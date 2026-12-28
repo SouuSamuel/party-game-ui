@@ -1,9 +1,10 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, HighlightCard, OptionButton } from '../components/ui';
-import { FinalPanel, RoundBadge } from '../components/game';
+import { ChoiceChips, FinalPanel, RoundBadge } from '../components/game';
 import { Confetti } from '../components/motion';
 import {
   COACH_FORMATION_BONUS,
@@ -16,7 +17,7 @@ import {
 } from '../games/build-team/content';
 import { footballImages, PLAYER_IMAGES_CREDIT, PLAYER_IMAGES_HEADERS, SHOW_PLAYER_IMAGES } from '../games/build-team/images';
 import {
-  buildTeamModule,
+  buildTeamModule, teamModes, teamPools, balance, cost, BUDGET, type TeamAction,
   currentRound,
   currentTeam,
   emptySlots,
@@ -69,7 +70,7 @@ export default function BuildTeamScreen() {
   else if (state.phase === 'spin') body = <SpinStep state={state} onSpin={() => dispatch({ type: 'SPIN' })} />;
   else if (state.phase === 'place')
     body = <PlaceStep state={state} onPlace={(slot) => dispatch({ type: 'PLACE', slot })} onReroll={() => dispatch({ type: 'REROLL' })} />;
-  else if (state.phase === 'lineups') body = <LineupsStep state={state} onNext={() => dispatch({ type: 'NEXT' })} onCup={() => dispatch({ type: 'START_CUP' })} />;
+  else if (state.phase === 'lineups') body = <>{state.config.variant === "Trocas" && !state.tradeDone ? <Trade state={state} send={dispatch} /> : null}{!state.offer ? <LineupsStep state={state} onNext={() => dispatch({ type: 'NEXT' })} onCup={() => dispatch({ type: 'START_CUP' })} /> : null}</>;
   else if (state.phase === 'match') body = <MatchStep state={state} onNext={() => dispatch({ type: 'NEXT' })} />;
   else if (state.phase === 'cup' && state.cup) body = <CupStep cup={state.cup} team={state.players[0]} onNext={() => dispatch({ type: 'NEXT' })} />;
   else if (state.phase === 'cup-match' && state.cup) body = <CupMatchStep cup={state.cup} team={state.players[0]} onNext={() => dispatch({ type: 'NEXT' })} />;
@@ -94,26 +95,34 @@ export default function BuildTeamScreen() {
 }
 
 function ConfigStep({ players, onStart }: { players: string[]; onStart: (config: TeamConfig, units: readonly string[]) => void }) {
+  const [variant, setVariant] = useState("Clássico");
+  const [pool, setPool] = useState("Todos");
   const [rerolls, setRerolls] = useState<number>(2);
   const [hideOveralls, setHideOveralls] = useState(false);
   return (
     <GameScreen>
       <AppHeader eyebrow="Configurar partida" title={NAME} art={getGameArt('monte-time')} onBack={() => router.back()} />
+      <ChoiceChips label="Formato" options={players.length > 1 ? teamModes : ["Clássico", "Orçamento"]} value={variant} onChange={setVariant} />
+      {variant !== "Orçamento" ? <ChoiceChips label="Elenco • seleções e épocas" options={teamPools} value={pool} onChange={setPool} /> : null}
+      {variant === "Orçamento" ? <AppText>{BUDGET} créditos para 11 contratações. Cada atleta custa de 1 a 3. A roleta reserva 1 por vaga e só oferece quem cabe no saldo.</AppText> : null}
+      {variant === "Mesmo sorteio" ? <AppText>Os mesmos 11 atletas para todos, na mesma ordem e sem pulos. A escalação decide!</AppText> : null}
+      {variant === "Trocas" ? <AppText>Antes da partida, o primeiro técnico pode negociar uma troca com outro time. Os dois precisam aceitar.</AppText> : null}
+      {variant === "Voto coletivo" ? <AppText>Um time para a Copa. O primeiro técnico gira e cada um vota em uma vaga. Vence a mais votada. Em empate, vale o primeiro voto entre as empatadas. Sem pulos.</AppText> : null}
       <Card style={styles.section}>
-        <AppText variant="subtitle">{players.length === 1 ? 'Modo solo' : `${players.length} técnicos na disputa`}</AppText>
+        <AppText variant="subtitle">{variant === "Voto coletivo" ? "Uma seleção da galera" : players.length === 1 ? 'Modo solo' : `${players.length} técnicos na disputa`}</AppText>
         <AppText>
-          {players.length === 1
-            ? 'Sorteie o técnico, escolha a formação e monte o seu time na roleta. No fim você vê o overall do time e pode disputar uma copa contra a IA.'
+          {variant === 'Voto coletivo' || players.length === 1
+            ? 'Sorteie o técnico, escolha a formação e monte o seu time na roleta. No fim você vê a nota geral do time e pode disputar uma copa contra a IA.'
             : players.length === 2
               ? 'Cada um monta o seu time na roleta e depois os dois se enfrentam numa partida. Empatou, vai para os pênaltis.'
               : 'Cada um monta o seu time na roleta e depois todos se enfrentam num campeonato de pontos corridos.'}
         </AppText>
-        <AppText variant="caption">Jogador fora de posição perde nota. As lendas são raras de sair na roleta.</AppText>
+        <AppText variant="caption">Jogador fora de posição perde nota. As seleções e décadas são recortes do elenco, com notas do jogo.</AppText>
         <AppText variant="caption">As notas são a opinião do app, para gerar discussão. Jogo de fã, sem ligação com jogadores, clubes ou ligas.</AppText>
         {SHOW_PLAYER_IMAGES ? <AppText variant="caption">{PLAYER_IMAGES_CREDIT}</AppText> : null}
       </Card>
 
-      <Card style={styles.section}>
+      {variant !== 'Voto coletivo' && variant !== 'Mesmo sorteio' ? <Card style={styles.section}>
         <AppText variant="subtitle">Pular sorteio</AppText>
         <AppText variant="caption">Quantas vezes cada um pode descartar o jogador sorteado e girar de novo.</AppText>
         <View style={styles.chips}>
@@ -121,11 +130,11 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
             <Chip key={option} label={option === 0 ? 'Nenhuma' : String(option)} selected={rerolls === option} onPress={() => setRerolls(option)} />
           ))}
         </View>
-      </Card>
+      </Card> : null}
 
       <Card style={styles.section}>
-        <AppText variant="subtitle">Overall dos jogadores</AppText>
-        <AppText variant="caption">No modo mistério, ninguém vê o overall de quem sai na roleta. Só a posição. As notas aparecem no fim.</AppText>
+        <AppText variant="subtitle">Nota geral dos jogadores</AppText>
+        <AppText variant="caption">No modo mistério, ninguém vê a nota geral de quem sai na roleta. Só a posição. As notas aparecem no fim.</AppText>
         <View style={styles.chips}>
           <Chip label="Mostrar" icon="eye-outline" selected={!hideOveralls} onPress={() => setHideOveralls(false)} />
           <Chip label="Esconder (mistério)" icon="eye-off-outline" selected={hideOveralls} onPress={() => setHideOveralls(true)} />
@@ -133,12 +142,13 @@ function ConfigStep({ players, onStart }: { players: string[]; onStart: (config:
       </Card>
 
       <AppButton
-        label="Começar"
+        label="Começar partida"
         icon="play-outline"
         disabled={players.length === 0}
         onPress={() => {
           void playSoundEffect('start');
-          onStart({ rerolls, hideOveralls }, players);
+          const collective = variant === 'Voto coletivo';
+          onStart({ variant, pool: variant === 'Orçamento' ? 'Todos' : pool, voters: collective ? [...players] : undefined, rerolls, hideOveralls }, collective ? players.slice(0, 1) : players);
         }}
       />
     </GameScreen>
@@ -284,12 +294,12 @@ function RatingsRow({ build, hidden }: { build: TeamBuild; hidden?: boolean }) {
   if (hidden) {
     return (
       <AppText variant="caption" align="center">
-        Modo mistério: o overall do time aparece quando todos terminarem.
+        Modo mistério: a nota geral do time aparece quando todos terminarem.
       </AppText>
     );
   }
   const items = [
-    { label: 'Overall', value: ratings.overall },
+    { label: 'Nota geral', value: ratings.overall },
     { label: 'Ataque', value: ratings.ataque },
     { label: 'Meio', value: ratings.meio },
     { label: 'Defesa', value: ratings.defesa }
@@ -379,7 +389,7 @@ function CoachStep({ state, onSpin }: { state: TeamState; onSpin: () => void }) 
         <AppText variant="title" align="center">
           Sorteie o técnico
         </AppText>
-        <AppText align="center">{`Cada técnico tem uma formação favorita. Jogando nela, o time ganha +${COACH_FORMATION_BONUS} de overall.`}</AppText>
+        <AppText align="center">{`Cada técnico tem uma formação favorita. Jogando nela, o time ganha +${COACH_FORMATION_BONUS} de nota geral.`}</AppText>
       </Card>
       <AppButton
         label="Sortear técnico"
@@ -473,12 +483,14 @@ function PlaceStep({ state, onPlace, onReroll }: { state: TeamState; onPlace: (s
   return (
     <>
       <RoundBadge round={currentRound(state) + 1} total={TEAM_SLOT_COUNT} label={state.players.length === 1 ? 'Montando o time' : `Vez de ${team}`} />
+      {state.config.voters ? <HighlightCard label="Quem vota na vaga" value={state.config.voters[state.ballots?.length ?? 0]} /> : null}
+      {!roulette.rolling && state.config.variant === "Orçamento" ? <AppText align="center">Saldo {balance(build)} • Custa {cost(player)} • Sobram {balance(build) - cost(player)}</AppText> : null}
       <HighlightCard label={roulette.rolling ? 'Girando...' : player.legend ? 'Saiu uma lenda!' : 'Saiu'} value={roulette.rolling ? roulette.name : player.name} tone="accent">
         {!roulette.rolling ? (
           <View style={styles.center}>
             <Portrait id={player.id} name={player.name} size={120} />
             <View style={styles.chips}>
-              <Chip label={state.config.hideOveralls ? 'Overall: ?' : `${player.overall} de overall`} icon="star-outline" selected />
+              <Chip label={state.config.hideOveralls ? 'Nota geral: ?' : `${player.overall} de nota geral`} icon="star-outline" selected />
               <Chip label={positionNames[player.position]} icon="shirt-outline" />
               {player.legend ? <Chip label="Lenda" icon="trophy-outline" selected /> : null}
             </View>
@@ -525,6 +537,28 @@ function TeamSummary({ team, build, title }: { team: string; build: TeamBuild; t
   );
 }
 
+function Trade({ state, send }: { state: TeamState; send: (action: TeamAction) => void }) {
+  const from = state.players[0];
+  const [to, setTo] = useState(state.players[1]);
+  const [give, setGive] = useState(0);
+  const [take, setTake] = useState(0);
+  const offer = state.offer;
+  if (offer) return <Card style={styles.section}>
+    <AppText variant="subtitle">{offer.to}, aceita a troca?</AppText>
+    <AppText>{offer.from} oferece {state.teams[offer.from].lineup[offer.give]?.name} por {state.teams[offer.to].lineup[offer.take]?.name}. Cada um ocupa a vaga do outro.</AppText>
+    <AppButton label="Aceitar" onPress={() => send({ type: "RESPOND", accept: true })} />
+    <AppButton label="Recusar" variant="secondary" onPress={() => send({ type: "RESPOND", accept: false })} />
+  </Card>;
+  const a = state.teams[from].lineup, b = state.teams[to].lineup;
+  const duplicate = a.some(p => p?.id === b[take]?.id) || b.some(p => p?.id === a[give]?.id);
+  return <Card style={styles.section}>
+    <ChoiceChips label={from + " oferece"} options={a.map((_, i) => i)} value={give} format={i => a[i]?.name ?? ""} onChange={setGive} />
+    <ChoiceChips label="Negociar com" options={state.players.slice(1)} value={to} onChange={setTo} />
+    <ChoiceChips label="Em troca de" options={b.map((_, i) => i)} value={take} format={i => b[i]?.name ?? ""} onChange={setTake} />
+    <AppButton label={duplicate ? "Escolha atletas que não se repetem" : "Propor troca"} disabled={duplicate} onPress={() => send({ type: "OFFER", from, to, give, take })} />
+  </Card>;
+}
+
 function LineupsStep({ state, onNext, onCup }: { state: TeamState; onNext: () => void; onCup: () => void }) {
   const solo = state.players.length === 1;
   const order = useMemo(() => [...state.players].sort((a, b) => teamRatings(state.teams[b]).overall - teamRatings(state.teams[a]).overall), [state]);
@@ -537,7 +571,7 @@ function LineupsStep({ state, onNext, onCup }: { state: TeamState; onNext: () =>
     const ratings = teamRatings(state.teams[team]);
     return (
       <>
-        <HighlightCard label="Overall do seu time" value={String(ratings.overall)} tone="accent">
+        <HighlightCard label="Nota geral do seu time" value={String(ratings.overall)} tone="accent">
           <AppText align="center">{overallVerdict(ratings.overall)}</AppText>
         </HighlightCard>
         <Card style={styles.section}>
@@ -561,7 +595,7 @@ function LineupsStep({ state, onNext, onCup }: { state: TeamState; onNext: () =>
     <>
       <HighlightCard label="Times escalados" value="Bola rolando!" tone="accent">
         {order.map((team) => (
-          <AppText key={team} align="center">{`${team}: ${teamRatings(state.teams[team]).overall} de overall`}</AppText>
+          <AppText key={team} align="center">{`${team}: ${teamRatings(state.teams[team]).overall} de nota geral`}</AppText>
         ))}
       </HighlightCard>
       {order.map((team) => (
@@ -804,7 +838,7 @@ function CupStep({ cup, team, onNext }: { cup: Cup; team: string; onNext: () => 
   const other = teamRatings(cup.teams[rival]);
   const inGroups = cup.step < CUP_GROUP_ROUNDS;
   const compare = [
-    { label: 'Overall', own: own.overall, other: other.overall },
+    { label: 'Nota geral', own: own.overall, other: other.overall },
     { label: 'Ataque', own: own.ataque, other: other.ataque },
     { label: 'Meio', own: own.meio, other: other.meio },
     { label: 'Defesa', own: own.defesa, other: other.defesa }
@@ -942,11 +976,39 @@ function CupFinalStep({ cup, team, onNewCup, onPlayAgain, onChangeSettings }: { 
       </Card>
       <AppButton label="Disputar outra copa com este time" icon="trophy-outline" onPress={onNewCup} />
       <AppButton label="Montar outro time" icon="refresh-outline" variant="secondary" onPress={onPlayAgain} />
-      <AppButton label="Mudar configuração" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
       <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
       <TeamSummary team={team} build={cup.teams[team]} title="Seu time" />
     </>
   );
+}
+
+const seasonKey = 'groupgames:monte-time:temporadas';
+function Season({ state }: { state: TeamState }) {
+  const [history, setHistory] = useState<Array<{ seed: number; result: string }>>([]);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(seasonKey).then(raw => {
+      if (active && raw) setHistory(JSON.parse(raw));
+    }).catch(() => setError(true));
+    return () => { active = false; };
+  }, []);
+  async function save() {
+    const result = finalRanking(state).map(row => row.position + 'º ' + row.playerId).join(' • ');
+    const next = [{ seed: state.seed, result }, ...history.filter(h => h.seed !== state.seed)].slice(0, 10);
+    try {
+      await AsyncStorage.setItem(seasonKey, JSON.stringify(next));
+      setHistory(next);
+      setError(false);
+    } catch { setError(true); }
+  }
+  const saved = history.some(item => item.seed === state.seed);
+  return <Card style={styles.section}>
+    <AppButton variant="secondary" disabled={saved} label={saved ? "Temporada salva" : "Salvar classificação neste celular"} onPress={() => void save()} />
+    {error ? <AppText>Não foi possível acessar o histórico.</AppText> : null}
+    {history.map(item => <AppText key={item.seed}>{item.result}</AppText>)}
+  </Card>;
 }
 
 function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: TeamState; onPlayAgain: () => void; onChangeSettings: () => void }) {
@@ -961,8 +1023,9 @@ function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: TeamState;
       onChangeSettings={onChangeSettings}
       subtitle={solo ? undefined : state.players.length === 2 ? 'Quem levou a partida:' : 'Classificação final do campeonato:'}
     >
-      {build && champion ? <TeamSummary team={champion} build={build} title={solo ? `Seu time: ${teamRatings(build).overall} de overall` : `Time campeão: ${champion}`} /> : null}
+      {build && champion ? <TeamSummary team={champion} build={build} title={solo ? `Seu time: ${teamRatings(build).overall} de nota geral` : `Time campeão: ${champion}`} /> : null}
       {!solo && state.players.length > 2 ? <LeagueTable state={state} /> : null}
+      {!solo ? <Season state={state} /> : null}
     </FinalPanel>
   );
 }

@@ -33,13 +33,15 @@ export const WAVE_MIN_PLAYERS = 3;
 export const PAIR_MATCH_POINTS = 3;
 
 export function normalizeAnswer(text: string) {
-  return text
+  const key = text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9 ]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  const equivalents: Record<string, string> = { tv: "televisao", smartphone: "celular", pc: "computador", refri: "refrigerante", whats: "whatsapp", zap: "whatsapp", "wi fi": "wifi", "video game": "videogame" };
+  return Object.prototype.hasOwnProperty.call(equivalents, key) ? equivalents[key] : key;
 }
 
 /** Groups players by normalized answer, biggest group first. */

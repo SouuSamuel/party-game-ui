@@ -25,13 +25,14 @@ export type WhoAmIState = {
   totalTurns: number;
   phase: WhoAmIPhase;
   identities: WhoAmIIdentity[];
+  skipped?: string[];
   questions: number;
   endsAt?: number;
   outcome?: WhoAmIOutcome;
   ledger: ScoreLedger;
 };
 
-export type WhoAmIAction = { type: 'START'; now: number } | { type: 'QUESTION' } | { type: 'UNDO_QUESTION' } | { type: 'FINISH'; outcome: WhoAmIOutcome } | { type: 'NEXT' };
+export type WhoAmIAction = { type: "SKIP"; now: number } | { type: 'START'; now: number } | { type: 'QUESTION' } | { type: 'UNDO_QUESTION' } | { type: 'FINISH'; outcome: WhoAmIOutcome } | { type: 'NEXT' };
 
 export const WHO_AM_I_MIN_PLAYERS = 3;
 
@@ -84,6 +85,12 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
     switch (action.type) {
       case 'START':
         return state.phase === 'intro' ? { ...state, phase: 'playing', questions: 0, outcome: undefined, endsAt: action.now + state.config.seconds * 1000 } : state;
+      case 'SKIP': {
+        if (state.phase !== 'playing' || state.questions || state.turn + 1 >= state.identities.length || action.now >= (state.endsAt ?? Infinity)) return state;
+        const identities = [...state.identities];
+        const [removed] = identities.splice(state.turn, 1);
+        return { ...state, identities, skipped: [...(state.skipped ?? []), removed.id], endsAt: action.now + state.config.seconds * 1000 };
+      }
       case 'QUESTION':
         return state.phase === 'playing' ? { ...state, questions: state.questions + 1 } : state;
       case 'UNDO_QUESTION':
@@ -115,7 +122,7 @@ export const whoAmIModule: GameModule<WhoAmIState, WhoAmIAction, WhoAmIConfig> =
     const judges = partners.length > 0 ? partners : state.players.filter((other) => other !== player);
     return { actors: judges, hiddenFrom: [player], waitTitle: 'Você é o mistério!', waitText: 'Faça perguntas de sim ou não em voz alta. O grupo vê quem você é e marca as perguntas.' };
   },
-  usedContentIds: (state) => state.identities.slice(0, state.turn + 1).map((identity) => identity.id)
+  usedContentIds: (state) => [...(state.skipped ?? []), ...state.identities.slice(0, state.turn + 1).map((identity) => identity.id)]
 };
 
 export function whoAmIRanking(state: WhoAmIState) {

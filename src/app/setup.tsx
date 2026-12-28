@@ -52,6 +52,8 @@ export default function SetupScreen() {
         <AppText variant="eyebrow">{gameSections.find((item) => item.id === game.section)?.title ?? 'Preparar partida'}</AppText>
         <AppText variant="title">{game.name}</AppText>
         <AppText>{game.description}</AppText>
+        <AppText variant="caption" tone="accent">Um celular · Cerca de {game.estimatedMinutes} min</AppText>
+        <AppText variant="caption">{game.id === 'complete-a-musica' ? 'Emojis sem internet. Som e playlists precisam de internet.' : game.id === 'monte-time' || game.id === 'monte-personagem' ? 'Jogue sem internet. As fotos precisam de conexão.' : 'Funciona sem internet.'}</AppText>
       </View>
 
       <Card style={styles.section}>

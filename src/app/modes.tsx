@@ -43,6 +43,10 @@ export default function ModesScreen() {
           <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
             Jogos
           </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="phone-portrait-outline" size={17} color={colors.accentText} />
+            <Text style={[styles.sectionDescription, { color: colors.text, marginTop: 0 }]}>Todos juntos em um celular</Text>
+          </View>
           <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="search" size={18} color={colors.muted} />
             <TextInput
@@ -69,7 +73,7 @@ export default function ModesScreen() {
           ) : null}
 
           {rows.length === 0 ? (
-            <Text style={[styles.empty, { color: colors.muted }]}>Nenhum jogo encontrado.</Text>
+            <Text style={[styles.empty, { color: colors.muted }]}>Nenhum jogo encontrado. Tente outra busca ou categoria.</Text>
           ) : (
             rows.map((row, rowIndex) => (
               <FadeInUp key={row.map((game) => game.id).join('-')} delay={staggerDelay(rowIndex + 1)} style={styles.row}>

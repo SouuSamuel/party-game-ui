@@ -1,3 +1,4 @@
+import { useOnlineMatch } from '../online/match/OnlineMatchContext';
 import { NotEnoughPlayers } from '../components/game';
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
@@ -74,8 +75,9 @@ export default function MostLikelyScreen() {
       {header}
       <RoundBadge round={state.round + 1} total={state.prompts.length} label={mostLikelyCategories.find((category) => category.id === currentPrompt(state)?.category)?.name} />
       <PromptCard text={currentPrompt(state)?.text ?? ''} />
-      {state.phase === 'intro' ? <IntroStep state={state} onNext={() => match.dispatch({ type: 'START_VOTING' })} /> : null}
+      {state.phase === 'intro' ? <IntroStep key={currentPrompt(state)?.id} state={state} onNext={() => match.dispatch({ type: 'START_VOTING' })} /> : null}
       {state.phase === 'vote' ? <VoteStep state={state} onVote={(target) => match.dispatch({ type: 'VOTE', target })} /> : null}
+      {state.phase === 'intro' && state.reserve?.length ? <AppButton label="Pular pergunta" variant="ghost" onPress={() => match.dispatch({ type: "SKIP" })} /> : null}
       {state.phase === 'reveal' ? <RevealStep state={state} onNext={() => match.dispatch({ type: 'NEXT' })} /> : null}
     </GameScreen>
   );
@@ -95,7 +97,8 @@ function PromptCard({ text }: { text: string }) {
 }
 
 function ConfigStep({ onStart }: { onStart: (config: { rounds: number; mode: MostLikelyMode; categories: MostLikelyCategoryId[] }) => void }) {
-  const [mode, setMode] = useState<MostLikelyMode>('secret');
+  const online = useOnlineMatch();
+  const [mode, setMode] = useState<MostLikelyMode>(online ? 'secret' : 'quick');
   const [rounds, setRounds] = useState<number>(10);
   const [categories, setCategories] = useState<MostLikelyCategoryId[]>(mostLikelyCategories.map((category) => category.id));
 
@@ -114,14 +117,14 @@ function ConfigStep({ onStart }: { onStart: (config: { rounds: number; mode: Mos
         <AppText variant="subtitle">Modo</AppText>
         <OptionButton
           label="Votação secreta"
-          description="Cada um vota escondido passando o celular. Quem votar com a maioria ganha 1 ponto."
+          description="Cada um vota em segredo, na sua vez. Quem votar com a maioria ganha 1 ponto."
           icon="lock-closed-outline"
           selected={mode === 'secret'}
           onPress={() => setMode('secret')}
         />
         <OptionButton
           label="Aponta no 3"
-          description="O celular só mostra as perguntas. Contem até 3 e todos apontam ao mesmo tempo. Sem placar."
+          description="Leiam a pergunta e apontem juntos após a contagem. Vale contar o motivo. Sem placar."
           icon="flash-outline"
           selected={mode === 'quick'}
           onPress={() => setMode('quick')}
@@ -152,7 +155,7 @@ function ConfigStep({ onStart }: { onStart: (config: { rounds: number; mode: Mos
       </Card>
 
       <AppButton
-        label="Começar"
+        label="Começar partida"
         icon="play-outline"
         onPress={() => {
           void playSoundEffect('start');
@@ -164,12 +167,22 @@ function ConfigStep({ onStart }: { onStart: (config: { rounds: number; mode: Mos
 }
 
 function IntroStep({ state, onNext }: { state: MostLikelyState; onNext: () => void }) {
+  const online = useOnlineMatch();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!count || count >= 4) return;
+    const timer = setTimeout(() => setCount(count + 1), 750);
+    return () => clearTimeout(timer);
+  }, [count]);
   if (state.config.mode === 'quick') {
     const isLast = state.round + 1 >= state.prompts.length;
     return (
       <>
-        <AppText align="center">Contem até 3 em voz alta e todo mundo aponta para alguém ao mesmo tempo.</AppText>
-        <AppButton label={isLast ? 'Terminar' : 'Próxima pergunta'} icon="arrow-forward-outline" onPress={onNext} />
+        {online ? <AppText align="center">Contem até 3 em voz alta e apontem juntos!</AppText> : count === 0 ?
+          <AppButton label="Contar até 3" onPress={() => setCount(1)} /> :
+          <HighlightCard label="Todo mundo junto" value={count === 4 ? "Apontem!" : String(count)} />}
+        {count === 4 ? <AppText align="center">Quem quiser, conte em dez segundos o que imaginou!</AppText> : null}
+        {online || count === 4 ? <AppButton label={isLast ? "Terminar" : "Próxima pergunta"} icon="arrow-forward-outline" onPress={onNext} /> : null}
       </>
     );
   }
@@ -239,7 +252,7 @@ function FinalStep({ state, onPlayAgain, onChangeSettings }: { state: MostLikely
   const buttons = (
     <>
       <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
-      <AppButton label="Mudar configuração" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
       <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
     </>
   );

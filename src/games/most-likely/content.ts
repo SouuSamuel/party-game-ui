@@ -62,7 +62,13 @@ const texts: Record<MostLikelyCategoryId, string[]> = {
     'acordar de madrugada para comer',
     'esquecer a senha que acabou de criar',
     'acenar para alguém que estava acenando para outra pessoa',
-    'colocar o casaco ao contrário e passar o dia assim'
+    'colocar o casaco ao contrário e passar o dia assim',
+    "ensaiar um pedido e dizer “pra você também” quando o garçom desejar bom apetite",
+    "abrir a geladeira de novo esperando uma novidade",
+    "achar o celular no bolso enquanto pede ajuda pra procurar",
+    "levar um lanche extra pra dividir",
+    "fazer amizade com quem acabou de chegar",
+    "dar um nome pra planta da sala"
   ],
   role: [
     'ser o último a ir embora da festa',
@@ -104,7 +110,13 @@ const texts: Record<MostLikelyCategoryId, string[]> = {
     'pedir música no bar e cantar mais alto que a banda',
     'fazer amizade com o cachorro do anfitrião e ignorar as pessoas',
     'voltar de viagem com mais malas do que levou',
-    'roncar tão alto que acorda o quarto inteiro'
+    'roncar tão alto que acorda o quarto inteiro',
+    "sair da festa com um pote de bolo e três amizades novas",
+    "puxar os parabéns no tom errado e continuar firme",
+    "montar o time de quem chegou sozinho",
+    "inventar uma coreografia que todo mundo copia",
+    "virar DJ com a caixa de som a 2%",
+    "levar jogo pra fila do brinquedo"
   ],
   futuro: [
     'ficar famoso por um motivo totalmente aleatório',
@@ -146,7 +158,13 @@ const texts: Record<MostLikelyCategoryId, string[]> = {
     'voltar a estudar depois dos 50',
     'virar campeão de um jogo eletrônico',
     'dar a volta ao mundo de mochila',
-    'ser o último solteiro do grupo por escolha própria'
+    'ser o último solteiro do grupo por escolha própria',
+    "abrir uma lanchonete só de sobremesas",
+    "virar guia turístico da própria rua",
+    "apresentar um programa sobre a turma",
+    "dar nome de comida a todos os bichos de casa",
+    "juntar essa turma de novo daqui a vinte anos",
+    "ganhar um campeonato de algo que acabou de aprender"
   ],
   internet: [
     'mandar áudio de cinco minutos',
@@ -188,7 +206,13 @@ const texts: Record<MostLikelyCategoryId, string[]> = {
     'mandar "oi" e sumir',
     'criar enquete no grupo para decidir o lugar do rolê e ignorar o resultado',
     'ser o administrador de todos os grupos',
-    'chorar com vídeo de cachorro reencontrando o dono'
+    'chorar com vídeo de cachorro reencontrando o dono',
+    "mandar um áudio explicando que não pode falar",
+    "virar figurinha por acidente",
+    "reagir à própria mensagem pra ninguém esquecer",
+    "desligar a câmera e continuar fazendo pose",
+    "dar bom dia no grupo de madrugada",
+    "ter um álbum só de fotos engraçadas da turma"
   ],
   caos: [
     'sobreviver a um apocalipse zumbi',
@@ -230,7 +254,13 @@ const texts: Record<MostLikelyCategoryId, string[]> = {
     'pintar a parede de uma cor e se arrepender no mesmo dia',
     'ser o único a gostar de uma ideia terrível e insistir nela',
     'virar lenda urbana do bairro',
-    'cair no sono durante a própria festa'
+    'cair no sono durante a própria festa',
+    "entrar no carro errado e perguntar por que trocaram o banco",
+    "começar uma ola numa fila de pastel",
+    "quase aplaudir quando o ônibus estaciona",
+    "dar tchau pro boneco de uma loja",
+    "pedir silêncio pra conseguir enxergar melhor",
+    "salvar a apresentação improvisando uma música"
   ]
 };
 

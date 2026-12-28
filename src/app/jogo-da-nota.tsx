@@ -14,7 +14,7 @@ import { playSoundEffect } from '../utils/audio';
 import { hapticSuccess, hapticTap } from '../utils/haptics';
 import { getGameArt } from '../games/art';
 
-const NAME = 'Jogo da Nota';
+const NAME = 'Sintonia da Galera';
 
 export default function RatingScreen() {
   const players = useGamePlayers();
@@ -69,7 +69,7 @@ export default function RatingScreen() {
                 ? 'Cada um dá uma nota de 0 a 10 em segredo. Dupla que der a mesma nota ganha 3 pontos, 1 de diferença ganha 1.'
                 : 'Cada um dá uma nota de 0 a 10 em segredo. Ganha ponto quem ficar perto da média.'}
           </AppText>
-          <AppButton label="Começar" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
+          <AppButton label="Começar rodada" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
         </>
       ) : null}
       {state.phase === 'rate' ? <GradePicker state={state} onGrade={(value) => match.dispatch({ type: 'GRADE', value })} /> : null}
@@ -129,6 +129,9 @@ function Reveal({ state, onNext }: { state: RatingState; onNext: () => void }) {
         <ResultBars rows={rows} unit="ponto" unitPlural="pontos" />
       </Card>
       <Scoreboard rows={ratingRanking(state)} gained={result.gained} />
+      <AppText align="center">{result.target ? 'Quem chegou mais perto? Conta como descobriu!' :
+        Math.max(...Object.values(result.grades)) === Math.min(...Object.values(result.grades)) ? 'Todo mundo na mesma nota! Foi pelo mesmo motivo?' :
+        'Quem deu a maior e a menor nota topa contar o motivo?'}</AppText>
       <AppButton label={isLast ? 'Ver resultado final' : 'Próxima rodada'} icon="arrow-forward-outline" onPress={onNext} />
     </>
   );
@@ -163,7 +166,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
           <OptionButton key={category.id} label={category.name} description={category.description} selected={categories.includes(category.id)} onPress={() => toggle(category.id)} />
         ))}
       </Card>
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ mode, rounds, categories, teams: mode === 'dupla' ? pairs.teams : undefined })} />
+      <AppButton label="Começar partida" icon="play-outline" onPress={() => onStart({ mode, rounds, categories, teams: mode === 'dupla' ? pairs.teams : undefined })} />
     </GameScreen>
   );
 }

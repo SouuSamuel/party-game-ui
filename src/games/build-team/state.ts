@@ -24,7 +24,34 @@ import {
  *    simulated match (2 teams, penalties on a draw) or an all-against-all league (3 or more).
  * Every random choice comes from the seed stored in the state, so all phones see the same result online.
  */
+const selections: Record<string, string[]> = {
+  "Brasil": ["alisson","ederson","bento","hugo-souza","weverton","john-victor","gabriel-magalhaes","marquinhos","militao","bremer","beraldo","fabricio-bruno","leo-ortiz","murillo","wesley","vanderson","dodo","arana","alex-sandro","bruno-guimaraes","casemiro","joao-gomes","andre","fabinho","gerson","joelinton","andrey-santos","neymar","paqueta","veiga","raphinha","rodrygo","estevao","luiz-henrique","savinho","antony","vinicius","martinelli","bruno-henrique","joao-pedro","matheus-cunha","gabriel-jesus","richarlison","igor-jesus","pedro","kaio-jorge","vitor-roque","yuri-alberto","endrick","hulk","marcos","thiago-silva","lucio","cafu","carlos-alberto","daniel-alves","roberto-carlos","nilton-santos","marcelo","dunga","falcao","zico","ronaldinho","kaka","socrates","garrincha","rivaldo","pele","ronaldo","romario"],
+  "França": ["maignan","kounde","saliba","konate","upamecano","theo-hernandez","mendy","tchouameni","camavinga","kante","platini","zidane","mbappe","henry","dembele","olise","doue","thuram","ekitike","ribery"],
+  "Espanha": ["casillas","raya","unai-simon","sergio-ramos","porro","balde","cucurella","grimaldo","huijsen","cubarsi","pedri","rodri","gavi","zubimendi","xavi","iniesta","busquets","nico-williams","yamal"],
+  "Anos 2000": ["buffon","casillas","marcos","maldini","cannavaro","cafu","roberto-carlos","lucio","daniel-alves","sergio-ramos","makelele","xavi","iniesta","pirlo","gerrard","zidane","ronaldinho","kaka","figo","robben","cristiano-ronaldo","rivaldo","ribery","ronaldo","henry","messi"],
+  "Anos 2010": ["buffon","casillas","neuer","courtois","alisson","ederson","sergio-ramos","thiago-silva","marcelo","daniel-alves","van-dijk","busquets","modric","kroos","xavi","iniesta","pirlo","kante","casemiro","de-bruyne","neymar","robben","messi","cristiano-ronaldo","salah","kane","lewandowski","mbappe","son"],
+  "Anos 2020": ["alisson","ederson","courtois","maignan","donnarumma","raya","van-dijk","saliba","ruben-dias","gabriel-magalhaes","marquinhos","rudiger","bastoni","gvardiol","hakimi","alexander-arnold","nuno-mendes","davies","rodri","rice","pedri","vitinha","valverde","bellingham","musiala","wirtz","bruno-fernandes","yamal","saka","raphinha","vinicius","haaland","mbappe","kane","lewandowski","salah"]
+};
+export const teamPools = ['Todos', 'Lendas', ...Object.keys(selections)];
+export const teamModes = ['Clássico', 'Mesmo sorteio', 'Orçamento', 'Trocas', 'Voto coletivo'];
+export function roster(pool?: string) {
+  if (pool === 'Lendas') return footballPlayers.filter(p => p.legend);
+  const ids = pool && Object.prototype.hasOwnProperty.call(selections, pool) ? selections[pool] : undefined;
+  return ids ? footballPlayers.filter(p => ids.includes(p.id.split(':')[1])) : footballPlayers;
+}
+
+export function cost(player: FootballPlayer) {
+  return player.overall >= 92 ? 3 : player.overall >= 87 ? 2 : 1;
+}
+export const BUDGET = 21;
+export function balance(build: TeamBuild) {
+  return BUDGET - build.lineup.reduce((sum, p) => sum + (p ? cost(p) : 0), 0);
+}
+
 export type TeamConfig = {
+  pool?: string;
+  variant?: string;
+  voters?: string[];
   /** Draws each team can skip in the whole match (0 to 3). */
   rerolls: number;
   /** Mystery mode: overalls stay hidden while the teams are built and show up at the end. */
@@ -62,6 +89,9 @@ export type MatchResult = {
 };
 
 export type TeamState = {
+  ballots?: number[];
+  offer?: { from: string; to: string; give: number; take: number };
+  tradeDone?: boolean;
   config: TeamConfig;
   players: string[];
   seed: number;
@@ -85,6 +115,8 @@ export type TeamState = {
 };
 
 export type TeamAction =
+  | { type: "OFFER"; from: string; to: string; give: number; take: number }
+  | { type: "RESPOND"; accept: boolean }
   | { type: 'SPIN_COACH' }
   | { type: 'FORMATION'; formation: FormationId }
   | { type: 'SPIN' }
@@ -224,9 +256,16 @@ function drawPlayer(state: TeamState, team: string): TeamState {
   const slots = build?.formation ? formationSlots(build.formation) : [];
   const openSectors = new Set(emptySlots(build).map((index) => positionSector[slots[index]]));
   const used = new Set(state.usedIds);
-  let pool = footballPlayers.filter((player) => !used.has(player.id) && openSectors.has(positionSector[player.position]));
-  if (pool.length === 0) pool = footballPlayers.filter((player) => openSectors.has(positionSector[player.position]));
-  const player = weightedPick(pool, (item) => (item.legend ? LEGEND_WEIGHT : 1), rngFor(state, 1000 + state.draws));
+  const same = state.config.variant === 'Mesmo sorteio';
+  const own = new Set(build.lineup.map(p => p?.id));
+  const cap = balance(build) - (emptySlots(build).length - 1);
+  const options = roster(state.config.variant === "Orçamento" ? undefined : state.config.pool).filter(p => !own.has(p.id) && (state.config.variant !== 'Orçamento' || cost(p) <= cap));
+  const available = options.filter(p => openSectors.has(positionSector[p.position]));
+  const candidates = available.length ? available : options;
+  const fresh = candidates.filter(p => !used.has(p.id));
+  const pool = same ? options : fresh.length ? fresh : candidates;
+  const salt = same ? currentRound(state) : state.draws;
+  const player = weightedPick(pool, item => item.legend && (!state.config.pool || state.config.pool === 'Todos') ? LEGEND_WEIGHT : 1, rngFor(state, 1000 + salt));
   if (!player) return state;
   return { ...state, current: player, draws: state.draws + 1, usedIds: [...state.usedIds, player.id] };
 }
@@ -408,9 +447,9 @@ export function roundMatches(state: TeamState, round = state.round) {
 export const buildTeamModule: GameModule<TeamState, TeamAction, TeamConfig> = {
   createInitialState(config, players, options = {}) {
     const random = options.random ?? Math.random;
-    const rerolls = clamp(Math.round(config.rerolls) || 0, 0, 3);
+    const rerolls = config.variant === "Mesmo sorteio" || config.variant === "Voto coletivo" ? 0 : clamp(Math.round(config.rerolls) || 0, 0, 3);
     return {
-      config: { rerolls, hideOveralls: Boolean(config.hideOveralls) },
+      config: { ...config, rerolls, hideOveralls: Boolean(config.hideOveralls) },
       players: [...players],
       seed: Math.floor(random() * 2 ** 31),
       draws: 0,
@@ -462,14 +501,37 @@ export const buildTeamModule: GameModule<TeamState, TeamAction, TeamConfig> = {
         const team = currentTeam(state);
         const build = state.teams[team];
         if (state.phase !== 'place' || !state.current || !build || !emptySlots(build).includes(action.slot)) return state;
+        const voters = state.config.voters;
+        const votes = [...(state.ballots ?? []), action.slot];
+        if (voters && votes.length < voters.length) return { ...state, ballots: votes };
+        const frequency = (slot: number) => votes.filter(v => v === slot).length;
+        const winner = votes.reduce((best, slot) => frequency(slot) > frequency(best) ? slot : best);
         const lineup = [...build.lineup];
-        lineup[action.slot] = state.current;
+        lineup[winner] = state.current;
         const turn = state.turn + 1;
-        const placed: TeamState = { ...state, teams: { ...state.teams, [team]: { ...build, lineup } }, turn, current: undefined };
+        const placed: TeamState = { ...state, ballots: [], teams: { ...state.teams, [team]: { ...build, lineup } }, turn, current: undefined };
         if (turn >= state.players.length * TEAM_SLOT_COUNT) return { ...playAllMatches(placed), phase: 'lineups' };
         return { ...placed, phase: 'spin' };
       }
+      case 'OFFER': {
+        if (state.config.variant !== 'Trocas' || state.phase !== 'lineups' || state.offer || state.tradeDone) return state;
+        const { from, to, give, take } = action;
+        if (from !== state.players[0] || from === to || !state.players.includes(from) || !state.players.includes(to) ||
+          !Number.isInteger(give) || !Number.isInteger(take) || !state.teams[from].lineup[give] || !state.teams[to].lineup[take]) return state;
+        return { ...state, offer: { from, to, give, take } };
+      }
+      case 'RESPOND': {
+        if (state.phase !== 'lineups' || !state.offer) return state;
+        if (!action.accept) return { ...state, offer: undefined };
+        const { from, to, give, take } = state.offer;
+        const a = [...state.teams[from].lineup], b = [...state.teams[to].lineup];
+        if (a.some(p => p?.id === b[take]?.id) || b.some(p => p?.id === a[give]?.id)) return { ...state, offer: undefined };
+        [a[give], b[take]] = [b[take], a[give]];
+        const teams = { ...state.teams, [from]: { ...state.teams[from], lineup: a }, [to]: { ...state.teams[to], lineup: b } };
+        return playAllMatches({ ...state, teams, tradeDone: true, offer: undefined });
+      }
       case 'NEXT':
+        if (state.offer) return state;
         if (state.phase === 'lineups') return state.rounds > 0 ? { ...state, phase: 'match', round: 0 } : { ...state, phase: 'final' };
         if (state.phase === 'match') return state.round + 1 < state.rounds ? { ...state, round: state.round + 1 } : { ...state, phase: 'final' };
         if (state.phase === 'cup') return { ...state, phase: 'cup-match' };
@@ -487,6 +549,11 @@ export const buildTeamModule: GameModule<TeamState, TeamAction, TeamConfig> = {
   },
 
   turn(state) {
+    if (state.offer) return { actors: [state.offer.to], waitText: 'Aguardando resposta à troca.' };
+    if (state.phase === "lineups" && state.config.variant === "Trocas" && !state.tradeDone) return { actors: [state.players[0]], waitText: "O primeiro técnico pode propor uma troca antes da partida." };
+    if (state.phase === 'place' && state.config.voters?.length) {
+      return { actors: [state.config.voters[state.ballots?.length ?? 0]], hiddenFrom: 'non-actors', waitText: 'Votação da vaga em andamento.' };
+    }
     const team = currentTeam(state);
     if (state.phase === 'coach' || state.phase === 'formation') return { actors: [team], waitText: 'Ele está sorteando o técnico e escolhendo a formação.' };
     if (state.phase === 'spin' || state.phase === 'place') return { actors: [team], waitText: 'A roleta é dele agora. Torça para vir um perna de pau!' };

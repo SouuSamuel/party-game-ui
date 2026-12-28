@@ -5,7 +5,7 @@ import { buildTeams, clueModule, clueRanking, clueTabooCards, clueWordCards, tur
 import { guessPoints, turnPlayer, whoAmIIdentities, whoAmIModule, whoAmIRanking } from '../src/games/who-am-i/state';
 import { battleModule, battleRanking } from '../src/games/writing/battle';
 import { groupAnswers, normalizeAnswer, waveModule, waveRanking } from '../src/games/writing/wave';
-import { doubtModule, doubtRanking, currentTurnPlayer } from '../src/games/writing/doubt';
+import { canSkipDoubtChallenge, doubtModule, doubtRanking, currentTurnPlayer } from '../src/games/writing/doubt';
 import { lastLine, storyModule } from '../src/games/writing/story';
 
 function ok(value: unknown, message: string) {
@@ -138,6 +138,58 @@ test('doubt: bids must rise, success pays the bidder, failure pays the doubter',
   state = doubtModule.applyAction(state, { type: 'DOUBT', now: 0 });
   state = doubtModule.applyAction(state, { type: 'TIME_UP' });
   equal(doubtRanking(state).find((row) => row.playerId === 'Caio')?.points, 4);
+});
+
+test('doubt: replacing unknown content keeps round, turn and scores unchanged', () => {
+  let state = doubtModule.createInitialState({ rounds: 3, seconds: 30 }, ['Ana', 'Bia', 'Caio'], { random: seeded() });
+  const initial = state;
+  const skipped = state.challenges[0].id;
+  const action = { type: 'SKIP_CHALLENGE' as const, challengeId: skipped };
+  ok(canSkipDoubtChallenge(state), 'A fresh challenge can be replaced.');
+  state = doubtModule.applyAction(state, action);
+  ok(state.challenges[0].id !== skipped, 'The skipped challenge must be replaced.');
+  equal(state.challenges.length, initial.challenges.length);
+  equal(state.challenges[1].id, initial.challenges[1].id);
+  equal(state.round, initial.round);
+  equal(currentTurnPlayer(state), currentTurnPlayer(initial));
+  equal(state.ledger, initial.ledger);
+  equal(state.bid, 0);
+  ok(doubtModule.usedContentIds?.(state).includes(skipped), 'The skipped challenge is remembered for replay.');
+  equal(doubtModule.applyAction(state, action), state, 'A stale or double tap must not replace a second challenge.');
+  state = doubtModule.applyAction(state, { type: 'BID', value: 3 });
+  equal(doubtModule.applyAction(state, { type: 'SKIP_CHALLENGE', challengeId: state.challenges[0].id }), state, 'No replacement after a bid.');
+});
+
+test('doubt: repeated neutral skips use unique reserve content and safely stop when exhausted', () => {
+  let state = doubtModule.createInitialState({ rounds: 2, seconds: 30 }, four, { random: seeded() });
+  const seen = new Set(state.challenges.map(({ id }) => id));
+  const originalCount = state.reserveChallenges?.length ?? 0;
+  for (let i = 0; i < originalCount; i += 1) {
+    state = doubtModule.applyAction(state, { type: 'SKIP_CHALLENGE', challengeId: state.challenges[0].id });
+    ok(!seen.has(state.challenges[0].id), 'Replacement must never repeat already scheduled or skipped content.');
+    seen.add(state.challenges[0].id);
+    equal(state.round, 0);
+    equal(state.turn, 0);
+    equal(state.ledger.length, 0);
+  }
+  equal(canSkipDoubtChallenge(state), false);
+  equal(doubtModule.applyAction(state, { type: 'SKIP_CHALLENGE', challengeId: state.challenges[0].id }), state);
+});
+
+test('doubt: a skip in an older match preserves points already earned and the next player', () => {
+  let state = doubtModule.createInitialState({ rounds: 2, seconds: 30 }, four, { random: seeded() });
+  state = doubtModule.applyAction(state, { type: 'BID', value: 2 });
+  state = doubtModule.applyAction(state, { type: 'DOUBT', now: 0 });
+  state = doubtModule.applyAction(state, { type: 'COUNT', delta: 1 });
+  state = doubtModule.applyAction(state, { type: 'COUNT', delta: 1 });
+  state = doubtModule.applyAction(state, { type: 'NEXT' });
+  const previous = { ...state, reserveChallenges: undefined, skippedChallengeIds: undefined };
+  const next = doubtModule.applyAction(previous, { type: 'SKIP_CHALLENGE', challengeId: previous.challenges[1].id });
+  ok(next.challenges[1].id !== previous.challenges[1].id, 'Legacy serialized state can still replace a challenge.');
+  equal(next.round, 1);
+  equal(currentTurnPlayer(next), 'Bia');
+  equal(next.ledger, previous.ledger);
+  equal(doubtRanking(next)[0].points, 2);
 });
 
 test('story shows only the last line and ends after every lap', () => {

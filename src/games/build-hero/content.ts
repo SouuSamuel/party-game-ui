@@ -2,7 +2,7 @@
  * Characters for "Monte o Personagem". Each one has a rating from 1 to 10 in the five attributes.
  * Ratings are the app's own opinion, made to start discussions. Only names: no official images.
  */
-export type BuildUniverse = 'animes' | 'herois';
+export type BuildUniverse = 'animes' | 'herois' | 'mitologia' | 'animais';
 export type BuildStatId = 'forca' | 'habilidade' | 'qi' | 'velocidade' | 'durabilidade';
 
 export type BuildStat = { id: BuildStatId; name: string; icon: 'barbell-outline' | 'sparkles-outline' | 'bulb-outline' | 'speedometer-outline' | 'shield-outline' };
@@ -16,6 +16,8 @@ export const buildStats: readonly BuildStat[] = [
 ];
 
 export const buildUniverses: readonly { id: BuildUniverse; name: string; description: string }[] = [
+  { id: 'mitologia', name: 'Mitologia grega', description: 'Deuses, heróis e criaturas dos mitos gregos.' },
+  { id: 'animais', name: 'Reino animal', description: 'Da força da formiga à velocidade do guepardo.' },
   { id: 'animes', name: 'Animes', description: 'Mais de 100 personagens: Dragon Ball, Naruto, One Piece, Jujutsu, Demon Slayer e muito mais.' },
   { id: 'herois', name: 'Super-heróis', description: 'Vingadores, Liga da Justiça, X-Men e outros.' }
 ];
@@ -230,7 +232,71 @@ const heroRows: Row[] = [
   ['capitao-patria', 'Capitão Pátria', 'The Boys', 10, 6, 6, 9, 10]
 ];
 
-export const buildCharacters: readonly BuildCharacter[] = [...toCharacters('animes', animeRows), ...toCharacters('herois', heroRows)];
+const mitologiaRows: Row[] = [
+  ["zeus","Zeus","Mitologia grega",10,8,10,8,10],
+  ["hera","Hera","Mitologia grega",7,8,10,6,7],
+  ["poseidon","Poseidon","Mitologia grega",10,8,10,8,10],
+  ["atena","Atena","Mitologia grega",8,10,10,8,8],
+  ["hercules","Hércules","Mitologia grega",10,10,6,8,10],
+  ["hermes","Hermes","Mitologia grega",6,10,8,10,10],
+  ["medusa","Medusa","Mitologia grega",6,10,6,6,8],
+  ["minotauro","Minotauro","Mitologia grega",10,5,4,6,10],
+  ["cerbero","Cérbero","Mitologia grega",8,6,5,8,10],
+  ["icaro","Ícaro","Mitologia grega",5,6,5,8,5],
+  ["perseu","Perseu","Mitologia grega",8,8,8,8,7],
+  ["aquiles","Aquiles","Mitologia grega",10,8,8,10,10],
+  ["ulisses","Ulisses","Mitologia grega",7,8,10,7,6],
+  ["artemis","Artemis","Mitologia grega",7,10,8,10,7],
+  ["apolo","Apolo","Mitologia grega",8,8,10,8,8],
+  ["hades","Hades","Mitologia grega",8,10,10,7,10],
+  ["atlas","Atlas","Mitologia grega",10,6,6,6,10],
+  ["hefesto","Hefesto","Mitologia grega",10,10,8,5,10],
+  ["afrodite","Afrodite","Mitologia grega",5,10,7,7,6],
+  ["dionisio","Dionísio","Mitologia grega",7,8,8,7,7],
+  ["ares","Ares","Mitologia grega",10,8,7,8,10],
+  ["demeter","Deméter","Mitologia grega",7,8,10,6,8],
+  ["cronos","Cronos","Mitologia grega",10,8,8,7,10],
+  ["pegaso","Pegaso","Mitologia grega",7,7,5,10,8],
+  ["esfinge","Esfinge","Mitologia grega",7,8,10,6,7],
+  ["hidra","Hidra","Mitologia grega",10,8,5,7,10],
+  ["ciclope","Ciclope","Mitologia grega",10,5,4,5,10],
+  ["orfeu","Orfeu","Mitologia grega",4,10,8,6,6],
+  ["quiron","Quíron","Mitologia grega",7,8,10,8,7],
+  ["teseu","Teseu","Mitologia grega",8,8,7,8,7]
+];
+const animaisRows: Row[] = [
+  ["elefante","Elefante","Reino animal",10,7,8,5,10],
+  ["guepardo","Guepardo","Reino animal",7,7,6,10,6],
+  ["gorila","Gorila","Reino animal",10,8,8,6,8],
+  ["orca","Orca","Reino animal",10,10,10,8,10],
+  ["polvo","Polvo","Reino animal",5,10,10,7,7],
+  ["aguia","Águia","Reino animal",7,10,8,10,7],
+  ["formiga","Formiga","Reino animal",10,8,5,7,10],
+  ["tubarao","Tubarão","Reino animal",10,7,6,8,8],
+  ["capivara","Capivara","Reino animal",5,6,7,6,7],
+  ["onca","Onça","Reino animal",8,8,7,10,8],
+  ["tartaruga","Tartaruga","Reino animal",5,5,6,3,10],
+  ["rinoceronte","Rinoceronte","Reino animal",10,5,5,7,10],
+  ["hipopotamo","Hipopótamo","Reino animal",10,7,5,7,10],
+  ["crocodilo","Crocodilo","Reino animal",10,8,6,7,10],
+  ["abelha","Abelha","Reino animal",4,8,7,8,5],
+  ["camaleao","Camaleão","Reino animal",4,10,7,5,6],
+  ["golfinho","Golfinho","Reino animal",7,8,10,10,8],
+  ["corvo","Corvo","Reino animal",4,10,10,7,6],
+  ["lobo","Lobo","Reino animal",8,7,8,8,8],
+  ["leao","Leão","Reino animal",10,8,6,8,8],
+  ["urso","Urso","Reino animal",10,8,7,7,10],
+  ["falcao","Falcão","Reino animal",7,10,7,10,7],
+  ["raposa","Raposa","Reino animal",6,8,8,8,6],
+  ["coelho","Coelho","Reino animal",4,6,5,8,5],
+  ["baleia","Baleia","Reino animal",10,7,7,6,10],
+  ["canguru","Canguru","Reino animal",8,7,6,8,8],
+  ["cavalo","Cavalo","Reino animal",8,6,7,10,8],
+  ["morcego","Morcego","Reino animal",4,10,7,8,6],
+  ["aranha","Aranha","Reino animal",5,10,6,7,8],
+  ["macaco","Macaco","Reino animal",6,10,10,8,6]
+];
+export const buildCharacters: readonly BuildCharacter[] = [...toCharacters('animes', animeRows), ...toCharacters('herois', heroRows), ...toCharacters('mitologia', mitologiaRows), ...toCharacters('animais', animaisRows)];
 
 export function charactersFor(universe: BuildUniverse) {
   return buildCharacters.filter((character) => character.universe === universe);

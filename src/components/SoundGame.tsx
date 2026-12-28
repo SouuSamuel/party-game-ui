@@ -350,7 +350,7 @@ function Config({ players, source, onBack, onStart }: { players: readonly string
           </Card>
         ) : null}
         {shared}
-        <AppButton label="Começar" icon="musical-notes-outline" disabled={loading || !playlist} onPress={startPlaylist} />
+        <AppButton label="Começar partida" icon="musical-notes-outline" disabled={loading || !playlist} onPress={startPlaylist} />
       </GameScreen>
     );
   }

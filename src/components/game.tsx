@@ -403,7 +403,7 @@ export function FinalPanel({ rows, onPlayAgain, onChangeSettings, children, subt
       {children}
       {rows && rows.length > 0 ? <Scoreboard rows={rows} title="Placar final" /> : null}
       <AppButton label="Jogar de novo" icon="refresh-outline" onPress={onPlayAgain} />
-      <AppButton label="Mudar configuração" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
+      <AppButton label="Alterar regras" icon="options-outline" variant="secondary" onPress={onChangeSettings} />
       <AppButton label="Sair" icon="exit-outline" variant="ghost" onPress={() => router.back()} />
     </>
   );

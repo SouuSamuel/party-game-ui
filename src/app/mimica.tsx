@@ -1,3 +1,4 @@
+import { getGameById } from '../games/registry';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -182,7 +183,7 @@ export default function MimicaScreen() {
   function renderIntro() {
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <AppHeader title="Mímica" eyebrow="Novo jogo" art={getGameArt('mimica')} onBack={() => router.back()} description="Represente termos sem falar e faça seu time adivinhar antes do tempo acabar." />
+        <AppHeader title="Mímica" eyebrow="Um celular" art={getGameArt('mimica')} onBack={() => router.back()} description={`Represente sem falar e faça seu time adivinhar antes do tempo acabar. Cerca de ${getGameById('mimica').estimatedMinutes} min · Sem internet`} />
         <Card style={styles.stack}>
           {['Escolha times ou todos jogam.', 'Selecione categorias e dificuldades.', 'Acertos valem 1, 2 ou 3 pontos.', 'Nenhuma palavra se repete na mesma partida.'].map((item, index) => (
             <View key={item} style={styles.ruleRow}>
@@ -346,7 +347,7 @@ export default function MimicaScreen() {
           </View>
         </Card>
         {error ? <Text style={[styles.error, { color: theme.colors.danger }]}>{error}</Text> : null}
-        <AppButton label="Iniciar partida" icon="play-outline" onPress={confirmRules} />
+        <AppButton label="Começar partida" icon="play-outline" onPress={confirmRules} />
       </KeyboardScroll>
     );
   }
@@ -442,7 +443,7 @@ export default function MimicaScreen() {
           <Ionicons name={tied ? 'git-compare-outline' : 'trophy-outline'} size={34} color={theme.colors.accent} />
           <Text style={[styles.bigTitle, { color: theme.colors.text }]}>{tied ? 'Sem campeão único' : winners}</Text>
           <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>
-            {tied ? `Empate entre ${winners}. Use jogar novamente para um desempate com a mesma configuração.` : 'Campeão da partida.'}
+            {tied ? `Empate entre ${winners}. Toque em “Jogar de novo” para um desempate com a mesma configuração.` : 'Campeão da partida.'}
           </Text>
         </Card>
         <Card style={styles.stack}>
@@ -455,7 +456,7 @@ export default function MimicaScreen() {
           ))}
         </Card>
         <View style={styles.stack}>
-          <AppButton label="Jogar novamente" icon="refresh-outline" onPress={() => dispatch({ type: 'PLAY_AGAIN' })} />
+          <AppButton label="Jogar de novo" icon="refresh-outline" onPress={() => dispatch({ type: 'PLAY_AGAIN' })} />
           <AppButton label="Criar nova partida" icon="options-outline" variant="secondary" onPress={() => dispatch({ type: 'NEW_GAME' })} />
           <AppButton label="Voltar aos jogos" icon="grid-outline" variant="secondary" onPress={() => router.replace('/modes')} />
         </View>

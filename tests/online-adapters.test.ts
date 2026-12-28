@@ -65,3 +65,23 @@ test('impostor online stores roles privately and accepts one vote per player', (
   const voteBeforePhase = adapter.applyAction(state, action('u2', 'CAST_VOTE', { targetUid: 'u1' }), players[1], { hostUid: 'u1', players, privateStateByPlayer: initial.privateStateByPlayer });
   equal(voteBeforePhase.ok, false);
 });
+
+test('similar word gives each player only a word and resolves the minority at the end', () => {
+  const adapter = getOnlineGameAdapter('impostor');
+  const initial = adapter.createInitialState(undefined, players, 'u1');
+  const context = { hostUid: 'u1', players, privateStateByPlayer: initial.privateStateByPlayer };
+  const state = envelope('impostor', adapter.protocolVersion, initial.publicState);
+  const selected = adapter.applyAction(state, action('u1', 'SET_HINT', { enabled: false }), players[0], context);
+  if (!selected.ok) throw Error(selected.message);
+  const deal = adapter.applyAction(selected.nextState, action('u1', 'START_REVEAL', {}), players[0], context);
+  if (!deal.ok) throw Error(deal.message);
+  const cards = Object.entries(deal.privateStateByPlayer ?? {}) as [string, { pairedWord: string }][];
+  equal(new Set(cards.map(([, card]) => card.pairedWord)).size, 2);
+  ok(cards.every(([,card]) => Object.keys(card).length === 1 && !!card.pairedWord));
+  const odd = cards.find(([,card]) => cards.filter(([,other]) => card.pairedWord === other.pairedWord).length === 1);
+  if (!odd) throw Error('missing minority');
+  const vote = envelope('impostor', adapter.protocolVersion, { ...(deal.nextState.publicState as object), stage: 'vote' });
+  const end = adapter.applyAction(vote, action('u1', 'REVEAL_RESULT', {}), players[0], { ...context, privateStateByPlayer: deal.privateStateByPlayer });
+  if (!end.ok) throw Error(end.message);
+  equal((end.nextState.publicState as { result: { impostorName: string } }).result.impostorName, players.find(p => p.uid === odd[0])!.name);
+});

@@ -26,24 +26,24 @@ export function cleanPlayerName(value: string) {
 }
 
 export function canJoinRoom(room: OnlineRoom | undefined, participants: OnlineParticipant[], uid: string, name: string): OnlineCommandResult {
-  if (!room) return { ok: false, code: 'not-found', message: 'Sala nao encontrada. Confira o codigo e tente novamente.' };
-  if (room.status === 'ended' || room.status === 'finished') return { ok: false, code: 'ended', message: 'Esta sala ja foi encerrada.' };
+  if (!room) return { ok: false, code: 'not-found', message: 'Sala não encontrada. Confira o código e tente novamente.' };
+  if (room.status === 'ended' || room.status === 'finished') return { ok: false, code: 'ended', message: 'Esta sala já foi encerrada.' };
   if ((room.status === 'playing' || room.status === 'configuring') && !participants.some((participant) => participant.uid === uid)) {
-    return { ok: false, code: 'already-started', message: 'A partida ja comecou.' };
+    return { ok: false, code: 'already-started', message: 'A partida já começou.' };
   }
 
   const cleanName = cleanPlayerName(name);
   const duplicateName = participants.some((participant) => participant.uid !== uid && participant.status !== 'left' && participant.name.toLowerCase() === cleanName.toLowerCase());
-  if (duplicateName) return { ok: false, code: 'duplicate-name', message: 'Ja existe um jogador com esse nome na sala.' };
+  if (duplicateName) return { ok: false, code: 'duplicate-name', message: 'Já existe um jogador com esse nome na sala.' };
 
   const activeCount = participants.filter((participant) => participant.status !== 'left').length;
   const alreadyInside = participants.some((participant) => participant.uid === uid);
-  if (!alreadyInside && activeCount >= room.maxParticipants) return { ok: false, code: 'full', message: 'Esta sala esta cheia.' };
+  if (!alreadyInside && activeCount >= room.maxParticipants) return { ok: false, code: 'full', message: 'Esta sala está cheia.' };
   return { ok: true };
 }
 
 export function assertHost(room: OnlineRoom, uid: string): OnlineCommandResult {
-  if (room.hostUid !== uid) return { ok: false, code: 'not-host', message: 'Somente o anfitriao pode fazer isso.' };
+  if (room.hostUid !== uid) return { ok: false, code: 'not-host', message: 'Somente o anfitrião pode fazer isso.' };
   return { ok: true };
 }
 
@@ -51,15 +51,15 @@ export function canStartGame(room: OnlineRoom, participants: OnlineParticipant[]
   const host = assertHost(room, uid);
   if (!host.ok) return host;
   if (room.status !== 'lobby' && room.status !== 'waiting' && room.status !== 'configuring') {
-    return { ok: false, code: 'invalid-state', message: 'A sala nao esta no lobby.' };
+    return { ok: false, code: 'invalid-state', message: 'A sala ainda não está pronta para uma nova partida.' };
   }
 
   const game = getGameById(normalizeGameId(gameId));
-  if (!game.supportsOnline) return { ok: false, code: 'invalid-action', message: 'Este jogo online ainda estara disponivel em breve.' };
+  if (!game.supportsOnline) return { ok: false, code: 'invalid-action', message: 'Este jogo online ainda não está disponível.' };
 
   const activeParticipants = participants.filter((participant) => participant.status !== 'left');
   if (activeParticipants.length < game.minPlayers) return { ok: false, code: 'invalid-state', message: `${game.name} online precisa de pelo menos ${game.minPlayers} jogadores.` };
-  if (game.maxPlayers && activeParticipants.length > game.maxPlayers) return { ok: false, code: 'invalid-state', message: `${game.name} online aceita no maximo ${game.maxPlayers} jogadores.` };
+  if (game.maxPlayers && activeParticipants.length > game.maxPlayers) return { ok: false, code: 'invalid-state', message: `${game.name} online aceita no máximo ${game.maxPlayers} jogadores.` };
   return { ok: true };
 }
 

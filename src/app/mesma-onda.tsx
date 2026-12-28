@@ -53,7 +53,7 @@ export default function WaveScreen() {
     <GameScreen keyboard>
       {header}
       <RoundBadge round={state.round + 1} total={state.prompts.length} />
-      <HighlightCard label="A palavra é" value={prompt.word} tone="accent" />
+      <HighlightCard label={prompt.word.includes("___") ? "Complete com uma palavra" : "O que vem à cabeça?"} value={prompt.word} tone="accent" />
       {state.phase === 'intro' ? (
         <>
           <AppText align="center">
@@ -61,7 +61,7 @@ export default function WaveScreen() {
               ? 'Cada um escreve, em segredo, a primeira palavra que vier à cabeça. Se você e sua dupla escreverem a mesma palavra, a dupla ganha 3 pontos.'
               : 'Cada um escreve, em segredo, a primeira palavra que vier à cabeça. Você ganha 1 ponto para cada pessoa que escrever igual a você.'}
           </AppText>
-          <AppButton label="Começar" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
+          <AppButton label="Começar rodada" icon="play-outline" onPress={() => match.dispatch({ type: 'START' })} />
         </>
       ) : null}
       {state.phase === 'write' ? <Write key={`${state.round}-${state.turn}`} state={state} onAnswer={(text) => match.dispatch({ type: 'ANSWER', text })} /> : null}
@@ -126,7 +126,8 @@ function Reveal({ state, onNext }: { state: WaveState; onNext: () => void }) {
         ))}
       </Card>
       <Scoreboard rows={waveRanking(state)} gained={state.gained} />
-      <AppButton label={state.round + 1 >= state.prompts.length ? 'Ver resultado final' : 'Próxima palavra'} icon="arrow-forward-outline" onPress={onNext} />
+      <AppText align="center">Quem pensou diferente? Contem como chegaram lá.</AppText>
+      <AppButton label={state.round + 1 >= state.prompts.length ? 'Ver resultado final' : 'Próxima rodada'} icon="arrow-forward-outline" onPress={onNext} />
     </>
   );
 }
@@ -146,7 +147,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
         hint="Cada um escreve sem ver a resposta do parceiro. Escreveram a mesma palavra: 3 pontos para a dupla."
       />
       <ChoiceChips label="Rodadas" options={[5, 8, 12] as const} value={rounds as 5 | 8 | 12} onChange={setRounds} />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ rounds, teams: pairs.activeTeams })} />
+      <AppButton label="Começar partida" icon="play-outline" onPress={() => onStart({ rounds, teams: pairs.activeTeams })} />
     </GameScreen>
   );
 }

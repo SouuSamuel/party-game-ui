@@ -50,7 +50,7 @@ type ImpostorState = {
   result?: { impostorName: string; word: string; voteLeaders: string[]; crowdFoundImpostor: boolean };
 };
 
-type ImpostorPrivate = { role?: 'impostor' | 'civilian'; word?: string; hint?: string };
+type ImpostorPrivate = { pairedWord?: string; role?: 'impostor' | 'civilian'; word?: string; hint?: string };
 
 type ContactState = {
   stage: 'selectMaster' | 'control' | 'finished';
@@ -71,6 +71,7 @@ type PhraseState = {
   timeLeft: number;
   endsAt?: number;
   score: number;
+  skipped?: number;
   correctWords: string[];
 };
 
@@ -220,7 +221,7 @@ export function LegacyOnlineGame() {
               </Card>
             );
           })}
-          {isHost ? <AppButton label="Ir para tentativas" icon="arrow-forward-outline" disabled={busy} onPress={() => send('GO_TO_GUESSES')} /> : <EmptyState title="Aguardando anfitriao" description="O anfitriao avanca para os palpites." />}
+          {isHost ? <AppButton label="Hora de adivinhar" icon="arrow-forward-outline" disabled={busy} onPress={() => send('GO_TO_GUESSES')} /> : <EmptyState title="Aguardando anfitriao" description="O anfitriao avanca para os palpites." />}
         </>
       ));
     }
@@ -303,8 +304,9 @@ export function LegacyOnlineGame() {
       <>
         {state.stage === 'settings' && isHost ? (
           <>
-            <AppButton label={state.hintEnabled ? 'Dica ao impostor: ativa' : 'Dica ao impostor: inativa'} icon="bulb-outline" variant="secondary" disabled={busy} onPress={() => send('SET_HINT', { enabled: !state.hintEnabled })} />
-            <AppButton label="Comecar revelacao" icon="eye-outline" disabled={busy} onPress={() => send('START_REVEAL')} />
+            <AppButton label={state.hintEnabled ? 'Só uma dica • toque para trocar' : 'Palavra parecida • toque para trocar'} icon="bulb-outline" variant="secondary" disabled={busy} onPress={() => send('SET_HINT', { enabled: !state.hintEnabled })} />
+            <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{state.hintEnabled ? "O impostor vê só a categoria e sabe o papel dele." : "Uma pessoa recebe uma palavra diferente sem saber. Ninguém vê o próprio papel."}</Text>
+            <AppButton label="Começar revelação" icon="eye-outline" disabled={busy} onPress={() => send('START_REVEAL')} />
           </>
         ) : null}
         {state.stage === 'reveal' ? (
@@ -313,7 +315,7 @@ export function LegacyOnlineGame() {
             <Text style={[styles.bigTitle, { color: theme.colors.text }]}>{state.players[state.currentRevealIndex]?.name}</Text>
             {state.players[state.currentRevealIndex]?.uid === uid ? (
               <>
-                <Text style={[styles.secret, { color: theme.colors.text }]}>{mine?.role === 'impostor' ? 'Voce e o impostor' : mine?.word}</Text>
+                <Text style={[styles.secret, { color: theme.colors.text }]}>{!state.hintEnabled ? mine?.pairedWord : mine?.role === 'impostor' ? 'Você é o impostor' : mine?.word}</Text>
                 {mine?.role === 'impostor' && state.hintEnabled ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{mine.hint}</Text> : null}
                 <AppButton label="Ja vi meu papel" icon="checkmark-outline" disabled={busy} onPress={() => send('MARK_REVEALED')} />
               </>
@@ -355,6 +357,8 @@ export function LegacyOnlineGame() {
     const state = publicState as PhraseState;
     const mine = privateState as PhrasePrivate | undefined;
     const isGuesser = state.guesserUid === uid;
+    const speakers = state.players.filter(p => p.uid !== state.guesserUid);
+    const starter = speakers[(state.score + (state.skipped ?? 0)) % speakers.length];
     return shell('Frase Cortada', (
       <>
         {state.stage === 'setup' && isHost ? (
@@ -369,7 +373,7 @@ export function LegacyOnlineGame() {
             <Card style={styles.center}>
               <TimerBadge seconds={secondsLeft} urgent={secondsLeft <= 10} />
               <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Adivinhador: {playerName(snapshot, state.guesserUid ?? '')}</Text>
-              {isGuesser ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Aguarde as dicas dos outros jogadores.</Text> : <><Text style={[styles.caption, { color: theme.colors.muted }]}>{mine?.currentWord?.category}</Text><Text style={[styles.secret, { color: theme.colors.text }]}>{mine?.currentWord?.word}</Text></>}
+              {isGuesser ? <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Ouça a frase que o grupo monta, uma palavra por vez.</Text> : <><Text style={[styles.caption, { color: theme.colors.muted }]}>{mine?.currentWord?.category}</Text><Text style={[styles.secret, { color: theme.colors.text }]}>{mine?.currentWord?.word}</Text><Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{starter?.name} começa. Uma palavra por pessoa, sem dizer a resposta!</Text></>}
             </Card>
             {!isGuesser ? <><AppButton label="Acertou" icon="checkmark-outline" disabled={busy} onPress={() => send('CORRECT')} /><AppButton label="Pular palavra" icon="play-skip-forward-outline" variant="secondary" disabled={busy} onPress={() => send('SKIP')} /><AppButton label="Finalizar" icon="stop-outline" variant="secondary" disabled={busy} onPress={() => send('FINISH')} /></> : null}
           </>

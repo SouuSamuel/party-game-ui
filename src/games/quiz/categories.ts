@@ -8,6 +8,8 @@ export type ChallengeCategoryId =
   | 'gerais'
   | 'historia-geo'
   | 'ciencia-natureza'
+  | 'tecnologia'
+  | 'sabores'
   | 'raciocinio';
 
 export const challengeCategories: Array<{ id: ChallengeCategoryId; name: string; icon: string }> = [
@@ -19,5 +21,7 @@ export const challengeCategories: Array<{ id: ChallengeCategoryId; name: string;
   { id: 'gerais', name: 'Conhecimentos gerais', icon: 'bulb-outline' },
   { id: 'historia-geo', name: 'História e geografia', icon: 'earth-outline' },
   { id: 'ciencia-natureza', name: 'Ciência e natureza', icon: 'leaf-outline' },
+  { id: 'tecnologia', name: 'Tecnologia', icon: 'hardware-chip-outline' },
+  { id: 'sabores', name: 'Comidas e bebidas', icon: 'restaurant-outline' },
   { id: 'raciocinio', name: 'Raciocínio', icon: 'extension-puzzle-outline' }
 ];

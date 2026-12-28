@@ -32,6 +32,7 @@ export type GameDefinition = {
   emoji: string;
   color: string;
   gradient: readonly [string, string];
+  estimatedMinutes: number;
   minPlayers: number;
   maxPlayers?: number;
   /** '/setup' uses the shared player list screen; a game route means the game has its own setup. */

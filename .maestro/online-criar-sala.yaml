@@ -13,7 +13,7 @@ tags: [online]
 - hideKeyboard
 - tapOn: 'Criar sala online'
 - extendedWaitUntil:
-    visible: 'Lobby online'
+    visible: 'Sala da Galera'
     timeout: 20000
 - assertVisible: 'Teste \(você\)'
 - scrollUntilVisible:

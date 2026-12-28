@@ -46,7 +46,7 @@ export default function HomeScreen() {
           </FadeInUp>
 
           <FadeInUp delay={staggerDelay(1)}>
-            <Text style={[styles.kicker, { color: colors.muted }]}>Hoje tem jogo</Text>
+            <Text style={[styles.kicker, { color: colors.muted }]}>Um celular · Todo mundo junto</Text>
             <Text style={[styles.headline, { color: colors.text }]} accessibilityRole="header">
               Bora jogar{'\n'}com a galera?
             </Text>

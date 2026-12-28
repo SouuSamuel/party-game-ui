@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { AppHeader, AppText, Card, GameScreen, OptionButton } from '../components/ui';
 import { EmojiGuessScreen } from '../components/EmojiGuessGame';
 import { SoundGameScreen } from '../components/SoundGame';
-import { songEmojiModule } from '../games/music/state';
+import { songEmojiModule, songItems } from '../games/music/state';
 import { getGameArt } from '../games/art';
 import { spacing } from '../styles/theme';
 
@@ -22,6 +22,7 @@ export default function SongScreen() {
         eyebrow="Música em emojis"
         icon="musical-notes-outline"
         art={getGameArt('complete-a-musica')}
+        topics={songItems.map(item => item.opening ?? '')}
         module={songEmojiModule}
         target="a música"
         onBack={back}

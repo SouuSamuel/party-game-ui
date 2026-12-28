@@ -1,7 +1,7 @@
 import { addScore, ranking, type ScoreLedger } from '../engine/scoreboard';
 import { drawItems, type GameModule } from '../engine/types';
 import { teamName, validTeams } from '../engine/teams';
-import { doubtChallenges } from './content';
+import { doubtChallenges, doubtTopics } from './content';
 
 /**
  * "Desafio do Duvido": players take turns raising a bet ("I can name 6 countries in Europe")
@@ -11,7 +11,7 @@ import { doubtChallenges } from './content';
  * Pairs mode: each round one member of every pair is the caller and bets on the partner
  * ("acho que o Bruno fala 5"). The partner of the last bidder must prove it. Points go to the pair.
  */
-export type DoubtConfig = { rounds: number; seconds: number; teams?: string[][] };
+export type DoubtConfig = { topic?: string; rounds: number; seconds: number; teams?: string[][] };
 export type DoubtPhase = 'bidding' | 'proving' | 'result' | 'final';
 
 export type DoubtState = {
@@ -21,6 +21,9 @@ export type DoubtState = {
   /** Pairs mode only: members of each entry of `players`, same order. */
   teams?: string[][];
   challenges: Array<{ id: string; text: string }>;
+  /** A shuffled reserve, shared online, so replacing content is deterministic on every device. */
+  reserveChallenges?: Array<{ id: string; text: string }>;
+  skippedChallengeIds?: string[];
   round: number;
   phase: DoubtPhase;
   turn: number;
@@ -35,6 +38,7 @@ export type DoubtState = {
 
 export type DoubtAction =
   | { type: 'BID'; value: number }
+  | { type: 'SKIP_CHALLENGE'; challengeId: string }
   | { type: 'DOUBT'; now: number }
   | { type: 'COUNT'; delta: 1 | -1 }
   | { type: 'TIME_UP' }
@@ -76,15 +80,31 @@ function finish(state: DoubtState, success: boolean): DoubtState {
 
 const allChallenges = doubtChallenges.map((text, index) => ({ id: `doubt-${index + 1}`, text }));
 
+/** Old online matches might not yet contain a reserve; use a deterministic fallback. */
+function remainingChallenges(state: DoubtState) {
+  if (state.reserveChallenges) return state.reserveChallenges;
+  const used = new Set([...state.challenges.map((challenge) => challenge.id), ...(state.skippedChallengeIds ?? [])]);
+  return allChallenges.filter((challenge) => !used.has(challenge.id));
+}
+
+export function canSkipDoubtChallenge(state: DoubtState) {
+  return state.phase === 'bidding' && state.bid === 0 && !state.bidder && remainingChallenges(state).length > 0;
+}
+
 export const doubtModule: GameModule<DoubtState, DoubtAction, DoubtConfig> = {
   createInitialState(config, players, options = {}) {
-    const count = Math.max(1, Math.min(config.rounds, allChallenges.length));
+    const selected = allChallenges.filter((_, i) => doubtTopics[i] === config.topic);
+    const pool = selected.length ? selected : allChallenges;
+    const count = Math.max(1, Math.min(config.rounds, pool.length));
     const teams = validTeams(config.teams, players);
+    const challenges = drawItems(pool, pool.length, options.random, options.excludeContentIds);
     return {
       config: { ...config, rounds: count, teams },
       players: teams ? teams.map(teamName) : [...players],
       teams,
-      challenges: drawItems(allChallenges, count, options.random, options.excludeContentIds),
+      challenges: challenges.slice(0, count),
+      reserveChallenges: challenges.slice(count),
+      skippedChallengeIds: [],
       round: 0,
       phase: 'bidding',
       turn: 0,
@@ -95,6 +115,15 @@ export const doubtModule: GameModule<DoubtState, DoubtAction, DoubtConfig> = {
   },
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP_CHALLENGE': {
+        const current = state.challenges[state.round];
+        if (!current || current.id !== action.challengeId || !canSkipDoubtChallenge(state)) return state;
+        const [replacement, ...reserveChallenges] = remainingChallenges(state);
+        if (!replacement) return state;
+        const challenges = [...state.challenges];
+        challenges[state.round] = replacement;
+        return { ...state, challenges, reserveChallenges, skippedChallengeIds: [...(state.skippedChallengeIds ?? []), current.id] };
+      }
       case 'BID': {
         if (state.phase !== 'bidding' || !Number.isInteger(action.value) || action.value <= state.bid || action.value > 50) return state;
         return { ...state, bid: action.value, bidder: currentTurnPlayer(state), turn: state.turn + 1 };
@@ -130,7 +159,7 @@ export const doubtModule: GameModule<DoubtState, DoubtAction, DoubtConfig> = {
     const counters = everyone.filter((player) => player !== performer);
     return { actors: counters.length > 0 ? counters : everyone };
   },
-  usedContentIds: (state) => state.challenges.map((challenge) => challenge.id)
+  usedContentIds: (state) => [...state.challenges.map((challenge) => challenge.id), ...(state.skippedChallengeIds ?? [])]
 };
 
 export function doubtRanking(state: DoubtState) {

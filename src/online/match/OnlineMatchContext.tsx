@@ -207,7 +207,7 @@ function WaitPanel({ icon, title, text, action }: { icon: 'options-outline' | 'e
           <AppText align="center">{text}</AppText>
         </Card>
         {action ? <AppButton label={action.label} icon="swap-horizontal-outline" variant="secondary" onPress={action.onPress} /> : null}
-        <AppButton label="Voltar ao lobby" icon="arrow-back-outline" variant="ghost" onPress={() => router.back()} />
+        <AppButton label="Voltar à sala" icon="arrow-back-outline" variant="ghost" onPress={() => router.back()} />
       </GameScreen>
     </View>
   );

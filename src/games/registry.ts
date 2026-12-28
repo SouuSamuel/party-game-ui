@@ -10,6 +10,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#2563EB',
     gradient: ['#2563EB', '#0891B2'],
+    estimatedMinutes: 15,
     minPlayers: 2,
     maxPlayers: 24,
     setupRoute: '/mimica',
@@ -46,6 +47,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#DB2777',
     gradient: ['#DB2777', '#F97316'],
+    estimatedMinutes: 5,
     minPlayers: 3,
     setupRoute: '/setup',
     playRoute: '/contato',
@@ -75,6 +77,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#D97706',
     gradient: ['#D97706', '#FACC15'],
+    estimatedMinutes: 10,
     minPlayers: 4,
     maxPlayers: 22,
     setupRoute: '/setup',
@@ -102,11 +105,12 @@ export const gameRegistry: GameDefinition[] = [
     id: 'impostor',
     name: 'Impostor',
     shortName: 'Impostor',
-    description: 'Todos sabem a palavra, menos o impostor, que tenta se misturar ao grupo.',
+    description: 'Uma pessoa recebe só uma dica ou uma palavra diferente. Descubram quem é!',
     icon: 'eye-off-outline',
     emoji: '',
     color: '#0891B2',
     gradient: ['#0891B2', '#2563EB'],
+    estimatedMinutes: 10,
     minPlayers: 4,
     setupRoute: '/setup',
     playRoute: '/impostor',
@@ -117,10 +121,10 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     onlineProtocolVersion: 1,
     rules: [
-      'Todos recebem a mesma palavra secreta, exceto um jogador.',
+      'Só uma dica: o impostor vê apenas a categoria. Palavra parecida: uma pessoa recebe uma palavra diferente sem saber.',
       'Cada pessoa fala pistas, frases ou comentários sobre a palavra.',
       'Quem sabe a palavra precisa ajudar sem entregar demais.',
-      'O impostor tenta fingir que sabe e sobreviver à votação.',
+      'No modo de palavra parecida, até você pode ser o impostor. Preste atenção nas pistas.',
       'No final, o grupo vota e o app revela se acertaram.'
     ],
     config: {
@@ -136,6 +140,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#7C3AED',
     gradient: ['#7C3AED', '#DB2777'],
+    estimatedMinutes: 5,
     minPlayers: 3,
     setupRoute: '/setup',
     playRoute: '/frase-cortada',
@@ -149,7 +154,7 @@ export const gameRegistry: GameDefinition[] = [
       'Todos conhecem uma palavra, exceto quem vai adivinhar.',
       'Os jogadores que sabem a palavra montam frases juntos, uma palavra por vez.',
       'A frase deve ajudar sem revelar diretamente a resposta.',
-      'O desafio é ser claro, engraçado e estratégico.',
+      'O app indica quem começa cada pista. Depois, sigam em roda. Quem travar pode passar a vez.',
       'Se ninguém conhecer a palavra, toque em "Pular palavra" e siga para a próxima.',
       'O app controla o tempo, a palavra atual e a pontuação do turno.'
     ],
@@ -162,11 +167,12 @@ export const gameRegistry: GameDefinition[] = [
     id: 'mais-provavel',
     name: 'Quem é Mais Provável?',
     shortName: 'Mais Provável',
-    description: 'Uma pergunta, todos votam em quem combina mais com ela. Ponto para quem pensar igual ao grupo.',
+    description: 'Quem combina mais com a pergunta? Apontem no três ou votem em segredo.',
     icon: 'hand-left-outline',
     emoji: '',
     color: '#E11D48',
     gradient: ['#E11D48', '#F59E0B'],
+    estimatedMinutes: 10,
     minPlayers: 3,
     maxPlayers: 16,
     setupRoute: '/setup',
@@ -176,10 +182,10 @@ export const gameRegistry: GameDefinition[] = [
     supportsLocal: true,
     supportsOnline: true,
     rules: [
-      'O app mostra uma pergunta: "quem é mais provável de...".',
+      'Leiam a pergunta. Se alguém preferir, pulem antes de votar, sem perder a rodada.',
       'Na votação secreta, o celular passa de mão em mão e cada um vota em alguém (não vale votar em si mesmo).',
       'Na revelação aparece quem o grupo escolheu. Quem votou com a maioria ganha 1 ponto.',
-      'No modo Aponta no 3, todos apontam ao mesmo tempo e não há placar.',
+      'No Aponta no 3, apontem juntos depois da contagem. Sem placar. Quem quiser conta o motivo.',
       'Escolha categorias e número de rodadas antes de começar.'
     ],
     config: {
@@ -190,13 +196,14 @@ export const gameRegistry: GameDefinition[] = [
   },
   {
     id: 'jogo-da-nota',
-    name: 'Jogo da Nota',
-    shortName: 'Jogo da Nota',
+    name: 'Sintonia da Galera',
+    shortName: 'Sintonia da Galera',
     description: 'Todo mundo dá nota de 0 a 10 para o mesmo tema. Acerte a média do grupo ou a nota de um amigo.',
     icon: 'star-half-outline',
     emoji: '',
     color: '#CA8A04',
     gradient: ['#CA8A04', '#F97316'],
+    estimatedMinutes: 10,
     minPlayers: 3,
     maxPlayers: 16,
     setupRoute: '/setup',
@@ -207,9 +214,10 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     rules: [
       'O app mostra um tema, como "pizza com abacaxi".',
-      'Média do grupo: cada um dá uma nota em segredo, passando o celular. Fica perto da média (até 1 ponto) ganha 1 ponto; quem chegar mais perto ganha mais 1.',
+      'Média do grupo: cada um dá uma nota em segredo, passando o celular. Quem ficar a até 1 ponto da média ganha 1 ponto. Quem chegar mais perto ganha mais 1.',
       'Adivinhe a nota do amigo: um jogador dá a nota e os outros tentam acertar. Exato vale 3 pontos, errar por 1 vale 1.',
-      'A vez de ser o amigo da rodada passa por todos.'
+      'A vez de ser o amigo da rodada passa por todos.',
+      'Sintonia da dupla: notas iguais valem 3 pontos para a dupla. Com 1 de diferença, a dupla ganha 1 ponto.'
     ],
     config: {
       players: true,
@@ -219,13 +227,14 @@ export const gameRegistry: GameDefinition[] = [
   },
   {
     id: 'desafios',
-    name: 'Desafios',
-    shortName: 'Desafios',
+    name: 'Quiz da Galera',
+    shortName: 'Quiz da Galera',
     description: 'Quiz em grupo por categoria: verdadeiro ou falso, qual não combina, frases famosas e quem falta.',
     icon: 'trophy-outline',
     emoji: '',
     color: '#0D9488',
     gradient: ['#0D9488', '#2563EB'],
+    estimatedMinutes: 10,
     minPlayers: 2,
     maxPlayers: 20,
     setupRoute: '/setup',
@@ -251,11 +260,12 @@ export const gameRegistry: GameDefinition[] = [
     id: 'ranking',
     name: 'Ranking Impossível',
     shortName: 'Ranking',
-    description: 'Coloque cinco itens na ordem certa: por ano, tamanho, distância e outros critérios.',
+    description: 'Ordene cinco itens por um critério ou descubra o top 5 da galera.',
     icon: 'podium-outline',
     emoji: '',
     color: '#4F46E5',
     gradient: ['#4F46E5', '#0EA5E9'],
+    estimatedMinutes: 10,
     minPlayers: 2,
     maxPlayers: 12,
     setupRoute: '/setup',
@@ -265,10 +275,10 @@ export const gameRegistry: GameDefinition[] = [
     supportsLocal: true,
     supportsOnline: true,
     rules: [
-      'O app mostra um critério e cinco itens embaralhados.',
+      'No clássico, o app mostra um critério e cinco itens embaralhados. No Ranking da Galera, ordenem por preferência.',
       'Cada jogador, em segredo e passando o celular, toca nos itens na ordem que acha certa.',
-      'Cada item na posição certa vale 1 ponto. Acertar tudo vale mais 2.',
-      'Na revelação aparecem a ordem certa e os dados de cada item.'
+      'No clássico, cada item na posição certa vale 1 ponto. Acertar tudo vale mais 2.',
+      'Na Galera, a menor posição média vence. Cada par na mesma ordem da turma vale 1 ponto. Empates pontuam para todos. Com dois votos, somem os pares em que vocês concordaram.'
     ],
     config: {
       players: true,
@@ -285,6 +295,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#EA580C',
     gradient: ['#EA580C', '#DB2777'],
+    estimatedMinutes: 15,
     minPlayers: 4,
     maxPlayers: 24,
     setupRoute: '/setup',
@@ -316,6 +327,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#9333EA',
     gradient: ['#9333EA', '#EC4899'],
+    estimatedMinutes: 10,
     minPlayers: 3,
     maxPlayers: 16,
     setupRoute: '/setup',
@@ -326,7 +338,7 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     rules: [
       'Na sua vez, segure o celular na testa com a tela virada para o grupo, sem olhar.',
-      'Faça perguntas de sim ou não para descobrir quem (ou o que) você é.',
+      'Antes da primeira pergunta, o grupo pode pular um nome desconhecido. Depois, faça perguntas de sim ou não.',
       'O grupo responde e conta as perguntas no app.',
       'Acertou com até 10 perguntas vale 3 pontos, até 20 vale 2, mais que isso vale 1. Tempo esgotado ou desistência vale 0.'
     ],
@@ -346,6 +358,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#16A34A',
     gradient: ['#16A34A', '#0D9488'],
+    estimatedMinutes: 15,
     minPlayers: 2,
     maxPlayers: 20,
     setupRoute: '/setup',
@@ -356,7 +369,7 @@ export const gameRegistry: GameDefinition[] = [
     supportsOnline: true,
     rules: [
       'Cada jogador precisa de papel e caneta (ou das notas do próprio celular).',
-      'O app sorteia uma letra e as categorias da rodada.',
+      'No leve, joguem com letras comuns e temas do cotidiano. As categorias circulam antes de repetir.',
       'Escreva uma resposta por categoria começando com a letra. Quem terminar grita "Stop!".',
       'Na correção, resposta só sua vale 10, repetida vale 5 e em branco ou inválida vale 0. O grupo decide o que vale.'
     ],
@@ -375,6 +388,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#0284C7',
     gradient: ['#0284C7', '#7C3AED'],
+    estimatedMinutes: 5,
     minPlayers: 3,
     maxPlayers: 16,
     setupRoute: '/setup',
@@ -384,10 +398,10 @@ export const gameRegistry: GameDefinition[] = [
     supportsLocal: true,
     supportsOnline: true,
     rules: [
-      'O app mostra uma palavra, como "praia".',
+      'Associe uma palavra ou complete a lacuna, por exemplo “Pão com ___”.',
       'Passando o celular, cada um escreve em segredo a primeira palavra que vier à cabeça.',
       'Você ganha 1 ponto para cada pessoa que escreveu igual a você.',
-      'Acentos e maiúsculas não contam na comparação.'
+      'Acentos e maiúsculas não contam. Algumas abreviações, como TV e televisão, valem igual.'
     ],
     config: {
       players: true,
@@ -403,6 +417,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#DC2626',
     gradient: ['#DC2626', '#F59E0B'],
+    estimatedMinutes: 10,
     minPlayers: 3,
     maxPlayers: 12,
     setupRoute: '/setup',
@@ -412,7 +427,8 @@ export const gameRegistry: GameDefinition[] = [
     supportsLocal: true,
     supportsOnline: true,
     rules: [
-      'O app mostra um desafio de lista, como "países da Europa".',
+      'Escolham um tema ou misturem tudo. A lista só aparece quando a rodada começa.',
+      'Se ninguém conhecer o tema, toque em "Pular desafio" antes da primeira aposta. Ninguém perde pontos, rodada ou vez.',
       'Na sua vez, aumente a aposta ("consigo 7") ou duvide de quem apostou por último.',
       'Quando alguém duvida, quem apostou tem pouco tempo para citar os itens. O grupo conta.',
       'Cumpriu: quem apostou ganha os pontos da aposta. Falhou: quem duvidou ganha.'
@@ -432,6 +448,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#B45309',
     gradient: ['#B45309', '#DB2777'],
+    estimatedMinutes: 5,
     minPlayers: 3,
     maxPlayers: 16,
     setupRoute: '/setup',
@@ -444,7 +461,7 @@ export const gameRegistry: GameDefinition[] = [
       'O app dá o começo da história.',
       'Passando o celular, cada pessoa vê só a última frase e escreve a próxima.',
       'No final, a história completa aparece para ser lida em voz alta.',
-      'Não tem placar: o objetivo é rir. Escolham juntos a melhor frase.'
+      'Leiam em voz alta, uma frase por vez, ou revelem tudo de uma vez. Escolham juntos a frase mais engraçada.'
     ],
     config: {
       players: true,
@@ -453,13 +470,14 @@ export const gameRegistry: GameDefinition[] = [
   },
   {
     id: 'imagem-misteriosa',
-    name: 'Imagem Misteriosa',
-    shortName: 'Imagem',
+    name: 'Filmes em Emojis',
+    shortName: 'Filmes em Emojis',
     description: 'Emojis que contam um filme ou uma série. Adivinhe com o mínimo de dicas.',
     icon: 'film-outline',
     emoji: '',
     color: '#7C3AED',
     gradient: ['#7C3AED', '#2563EB'],
+    estimatedMinutes: 10,
     minPlayers: 2,
     maxPlayers: 20,
     setupRoute: '/setup',
@@ -490,6 +508,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#DB2777',
     gradient: ['#DB2777', '#F59E0B'],
+    estimatedMinutes: 10,
     minPlayers: 2,
     maxPlayers: 20,
     setupRoute: '/setup',
@@ -520,6 +539,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#0E8A6A',
     gradient: ['#0E8A6A', '#2563EB'],
+    estimatedMinutes: 10,
     minPlayers: 2,
     maxPlayers: 16,
     setupRoute: '/setup',
@@ -531,7 +551,7 @@ export const gameRegistry: GameDefinition[] = [
     rules: [
       'O app esconde uma pergunta: cada palavra vira um quadradinho numerado. A pontuação (vírgula, interrogação) aparece.',
       'Na sua vez, toque num número para abrir uma palavra e chute a resposta da pergunta.',
-      'Acertou: ganha tantos pontos quantas palavras ainda estão escondidas. Errou: a vez passa para o próximo.',
+      'Ative as pegadinhas se quiser. Acertar vale de 1 a 5 pela proporção ainda escondida. Errou, passa a vez.',
       'Com apresentador, ele vê a resposta, confere o chute falado e não joga. Sem apresentador, o chute é digitado e o app confere.',
       'Cada rodada começa com um jogador diferente. A última rodada vale o dobro.',
       'Opcional: chutar sem abrir palavra vale mais, mas errar tira 3 pontos.'
@@ -545,11 +565,12 @@ export const gameRegistry: GameDefinition[] = [
     id: 'monte-personagem',
     name: 'Monte o Personagem',
     shortName: 'Monte o Personagem',
-    description: 'A roleta sorteia personagens de anime ou super-heróis e você decide em qual atributo cada um entra. Quem montar o mais forte vence.',
+    description: 'A roleta sorteia nomes do universo escolhido e você decide em qual atributo cada um entra. Quem montar o mais forte vence.',
     icon: 'body-outline',
     emoji: '',
     color: '#EA580C',
     gradient: ['#EA580C', '#DC2626'],
+    estimatedMinutes: 10,
     minPlayers: 1,
     maxPlayers: 12,
     setupRoute: '/setup',
@@ -559,7 +580,7 @@ export const gameRegistry: GameDefinition[] = [
     supportsLocal: true,
     supportsOnline: true,
     rules: [
-      'Escolha o universo: Animes ou Super-heróis. Jogue Solo ou em Dupla, Trio ou Quarteto.',
+      'Escolha entre animes, heróis, mitologia grega e animais. Em um celular, cada lado escolhe um atributo e passa a vez.',
       'Na sua vez, gire a roleta: sai um personagem e você escolhe em qual atributo ele entra (Força, Habilidade, QI, Velocidade ou Durabilidade).',
       'Cada atributo recebe um personagem só, e depois de escolhido não dá para trocar. Em time, os membros revezam quem escolhe.',
       'Se combinarem, dá para descartar o sorteado e girar de novo algumas vezes na partida.',
@@ -580,6 +601,7 @@ export const gameRegistry: GameDefinition[] = [
     emoji: '',
     color: '#16A34A',
     gradient: ['#16A34A', '#0F766E'],
+    estimatedMinutes: 15,
     minPlayers: 1,
     maxPlayers: 12,
     setupRoute: '/setup',
@@ -589,12 +611,12 @@ export const gameRegistry: GameDefinition[] = [
     supportsLocal: true,
     supportsOnline: true,
     rules: [
-      'Cada um sorteia um técnico e escolhe a formação. Jogando na formação favorita do técnico, o time ganha +2 de overall.',
-      'Na sua vez, gire a roleta: sai um jogador com posição e overall, e você escolhe em qual vaga do campo ele entra. Depois não dá para trocar.',
+      'Escolham elenco e formato. No voto coletivo, todos votam numa vaga da mesma seleção. Nos outros formatos, cada um sorteia um técnico e escolhe a formação. Jogando na formação favorita do técnico, o time ganha +2 de nota geral.',
+      'Na sua vez, gire a roleta: sai um jogador com posição e nota geral, e você escolhe em qual vaga do campo ele entra. Na modalidade Trocas, o primeiro técnico pode propor uma troca antes da partida. O outro precisa aceitar.',
       'Fora da posição dele, o jogador perde nota. Goleiro na linha (ou jogador de linha no gol) cai para 30.',
-      'Dá para pular alguns sorteios na partida. As lendas são raras de sair na roleta.',
-      'No modo mistério, o overall de cada jogador fica escondido durante a montagem e só aparece no fim.',
-      'Solo: no fim você vê o overall do seu time e pode disputar uma copa de 16 times contra a IA, com fase de grupos e mata-mata. Com 2 jogadores, os times fazem uma partida (empate vai para os pênaltis). Com 3 ou mais, vira um campeonato de pontos corridos.'
+      'No Mesmo sorteio, todos recebem os mesmos atletas. Esse formato e o voto coletivo não têm pulos. No Orçamento, são 21 créditos para 11 atletas.',
+      'No modo mistério, as notas só aparecem no fim. Em partidas entre técnicos, dá para salvar as últimas dez classificações no aparelho.',
+      'Solo: no fim você vê a nota geral do seu time e pode disputar uma copa de 16 times contra a IA, com fase de grupos e mata-mata. Com 2 jogadores, os times fazem uma partida (empate vai para os pênaltis). Com 3 ou mais, vira um campeonato de pontos corridos.'
     ],
     config: {
       players: true

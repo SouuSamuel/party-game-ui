@@ -1,3 +1,4 @@
+import { wordPairs, orientPair } from './pairs';
 import { impostorWords } from '../../data/wordBank';
 import type { OnlineGameAction, OnlineGameApplyResult, OnlineGameEnvelope, RoomPlayer } from '../../online/types';
 import type { OnlineGameAdapter } from '../online/types';
@@ -16,9 +17,10 @@ type ImpostorPublicState = {
 };
 
 type ImpostorPrivateState = {
-  role: 'impostor' | 'civilian';
+  role?: 'impostor' | 'civilian';
   word?: string;
   hint?: string;
+  pairedWord?: string;
 };
 
 type ImpostorAction = OnlineGameAction<'SET_HINT' | 'START_REVEAL' | 'MARK_REVEALED' | 'START_VOTE' | 'CAST_VOTE' | 'REVEAL_RESULT', { enabled?: boolean; targetUid?: string }>;
@@ -49,7 +51,7 @@ export const onlineImpostorAdapter: OnlineGameAdapter<ImpostorPublicState, Impos
     const publicState: ImpostorPublicState = {
       stage: 'settings',
       players: active.map((player) => ({ uid: player.uid, name: player.name })),
-      hintEnabled: false,
+      hintEnabled: true,
       currentRevealIndex: 0,
       revealedUids: [],
       votesByVoter: {},
@@ -74,7 +76,15 @@ export const onlineImpostorAdapter: OnlineGameAdapter<ImpostorPublicState, Impos
     }
     if (action.type === 'START_REVEAL') {
       if (!isHost || current.stage !== 'settings') return { ok: false, code: 'not-host', message: 'Somente o anfitrião inicia a revelação.' };
-      return { ok: true, nextState: rememberAction(state, action.id, { ...current, stage: 'reveal' }, 'playing') };
+      const nextState = rememberAction(state, action.id, { ...current, stage: 'reveal' as const }, 'playing');
+      if (current.hintEnabled) return { ok: true, nextState };
+      // Draw again so the initial hint role cannot identify the odd word.
+      const pair = orientPair(wordPairs[Math.floor(Math.random() * wordPairs.length)]);
+      const odd = Math.floor(Math.random() * current.players.length);
+      const privateStateByPlayer = Object.fromEntries(current.players.map((p, i) => [
+        p.uid, { pairedWord: i === odd ? pair.other : pair.common }
+      ]));
+      return { ok: true, nextState, privateStateByPlayer };
     }
     if (action.type === 'MARK_REVEALED') {
       const expectedUid = current.players[current.currentRevealIndex]?.uid;
@@ -102,8 +112,15 @@ export const onlineImpostorAdapter: OnlineGameAdapter<ImpostorPublicState, Impos
     if (action.type === 'REVEAL_RESULT') {
       if (!isHost || current.stage !== 'vote') return { ok: false, code: 'not-host', message: 'Somente o anfitrião revela o resultado.' };
       const privateEntries = Object.entries(context.privateStateByPlayer ?? {}) as Array<[string, ImpostorPrivateState]>;
-      const impostorUid = privateEntries.find(([, value]) => value.role === 'impostor')?.[0] ?? '';
-      const word = privateEntries.find(([, value]) => value.word)?.[1].word ?? '';
+      const active = privateEntries.filter(([uid]) => current.players.some(p => p.uid === uid));
+      const minority = active.find(([, card]) => card.pairedWord &&
+        active.filter(([, other]) => other.pairedWord === card.pairedWord).length === 1);
+      const impostorUid = current.hintEnabled
+        ? active.find(([, card]) => card.role === 'impostor')?.[0]
+        : minority?.[0];
+      const civil = active.find(([uid]) => uid !== impostorUid)?.[1];
+      if (!impostorUid || !civil) return { ok: false, code: 'invalid-state', message: 'Aguarde a sincronização das cartas.' };
+      const word = current.hintEnabled ? civil.word ?? '' : [civil.pairedWord, minority?.[1].pairedWord].join(' • Impostor: ');
       const leaders = voteLeaders(current.votesByVoter);
       const result = {
         impostorName: current.players.find((player) => player.uid === impostorUid)?.name ?? 'Impostor',

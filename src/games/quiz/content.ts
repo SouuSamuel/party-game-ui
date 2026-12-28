@@ -82,7 +82,31 @@ export const trueFalseItems: Array<[C, string, boolean, string]> = [
   ['raciocinio', 'Às 3h15, os ponteiros de um relógio de ponteiros ficam exatamente um sobre o outro.', false, 'O ponteiro das horas já andou um pouco depois do 3.'],
   ['raciocinio', 'Todo mês de 30 dias tem exatamente 4 sábados.', false, 'Pode ter 4 ou 5.'],
   ['raciocinio', 'O número 0 é par.', true, 'Zero é divisível por 2.'],
-  ['raciocinio', '10% de 50 é 5.', true, '50 dividido por 10.']
+  ['raciocinio', '10% de 50 é 5.', true, '50 dividido por 10.'],
+  ["tecnologia","O modo avião apaga as fotos do aparelho.",false,"Não, ele controla conexões sem fio."],
+  ["tecnologia","O QR Code pode armazenar um texto.",true,"Sim, inclusive sem link."],
+  ["tecnologia","Todo arquivo PNG é um vídeo.",false,"Não, PNG é um formato de imagem."],
+  ["tecnologia","Um byte tem oito bits.",true,"Sim, são oito bits."],
+  ["tecnologia","Uma senha maior é sempre impossível de adivinhar.",false,"Não, uma frase muito previsível continua fraca."],
+  ["tecnologia","Um teclado pode funcionar sem fio.",true,"Sim, por exemplo por Bluetooth."],
+  ["tecnologia","O Bluetooth precisa de conexão com a internet.",false,"Não, os aparelhos podem se comunicar diretamente."],
+  ["tecnologia","Um celular pode ler códigos de barras com a câmera.",true,"Sim, com um aplicativo de leitura."],
+  ["tecnologia","Toda tela de computador é sensível ao toque.",false,"Não, muitas apenas exibem imagens."],
+  ["tecnologia","Um fone de ouvido pode ter microfone.",true,"Sim, ele pode receber e captar áudio."],
+  ["tecnologia","O formato MP3 foi criado para planilhas.",false,"Não, ele armazena áudio."],
+  ["tecnologia","Dá para usar mapas offline depois de baixar os dados.",true,"Sim, quando o aplicativo oferece esse recurso."],
+  ["sabores","Guacamole é feito principalmente com banana.",false,"Não, a base é o abacate."],
+  ["sabores","A tapioca é feita com fécula de mandioca.",true,"Sim, a goma vem da mandioca."],
+  ["sabores","O grão de pipoca é um tipo de arroz.",false,"Não, é milho."],
+  ["sabores","O cacau é usado para produzir chocolate.",true,"Sim, usam-se as sementes."],
+  ["sabores","O tofu tradicional é feito com leite de vaca.",false,"Não, ele é feito de soja."],
+  ["sabores","A uva-passa é uma uva desidratada.",true,"Sim, ela perde água durante a secagem."],
+  ["sabores","O polvilho vem do trigo.",false,"Não, vem da mandioca."],
+  ["sabores","O pão de queijo tradicional leva polvilho.",true,"Sim, doce ou azedo."],
+  ["sabores","O café cresce embaixo da terra como uma batata.",false,"Não, é fruto do cafeeiro."],
+  ["sabores","A paçoca doce costuma levar amendoim.",true,"Sim, é um dos ingredientes principais."],
+  ["sabores","O queijo é o ingrediente principal da limonada tradicional.",false,"Não, a fruta usada é o limão."],
+  ["sabores","O cuscuz nordestino pode ser feito no vapor.",true,"Sim, usa-se uma cuscuzeira."]
 ];
 
 /** [category, four items, index of the odd one, explanation] */
@@ -127,7 +151,13 @@ export const oddOneOutItems: Array<[C, [string, string, string, string], number,
   ['raciocinio', ['Ana', 'Osso', 'Radar', 'Casa'], 3, 'Casa não se lê igual de trás para frente.'],
   ['raciocinio', ['Três', 'Cinco', 'Sete', 'Nove'], 3, 'Nove não é número primo.'],
   ['raciocinio', ['Norte', 'Sul', 'Leste', 'Centro'], 3, 'Centro não é ponto cardeal.'],
-  ['raciocinio', ['Abril', 'Junho', 'Setembro', 'Março'], 3, 'Março tem 31 dias; os outros têm 30.']
+  ['raciocinio', ['Abril', 'Junho', 'Setembro', 'Março'], 3, 'Março tem 31 dias; os outros têm 30.'],
+  ["tecnologia",["Mouse","Teclado","Microfone","Impressora"],3,"Só a impressora é exclusivamente de saída na função de imprimir."],
+  ["tecnologia",["PNG","JPEG","GIF","MP3"],3,"MP3 é áudio."],
+  ["tecnologia",["Byte","Megabyte","Gigabyte","Hertz"],3,"Hertz mede frequência."],
+  ["sabores",["Goiaba","Manga","Mamão","Alface"],3,"Só a alface é uma folha."],
+  ["sabores",["Garfo","Colher","Faca","Copo"],3,"O copo não é talher."],
+  ["sabores",["Laranja","Tangerina","Limão","Melancia"],3,"Melancia não é cítrica."]
 ];
 
 /** [category, quote, options (correct first)] */
@@ -184,5 +214,7 @@ export const missingPools: Array<{ id: string; category: C; theme: string; items
   { id: 'herois', category: 'filmes', theme: 'Super-heróis', items: ['Batman', 'Superman', 'Homem-Aranha', 'Hulk', 'Thor', 'Mulher-Maravilha', 'Flash', 'Pantera Negra', 'Capitão América', 'Homem de Ferro', 'Aquaman', 'Viúva Negra'] },
   { id: 'emojis', category: 'raciocinio', theme: 'Emojis', items: ['🍕', '🚀', '🐶', '⚽', '🎸', '🌵', '🍩', '🎈', '🦄', '📱', '🌙', '🔥'] },
   { id: 'games', category: 'animes-games', theme: 'Personagens de games', items: ['Mario', 'Luigi', 'Sonic', 'Pikachu', 'Link', 'Kirby', 'Pac-Man', 'Yoshi', 'Donkey Kong', 'Zelda', 'Bowser', 'Steve'] },
-  { id: 'novelas', category: 'cultura-pop', theme: 'Coisas de festa', items: ['Balão', 'Bolo', 'Vela', 'Confete', 'Presente', 'Chapéu', 'Docinho', 'Refrigerante', 'Música', 'Guardanapo', 'Convite', 'Brinde'] }
+  { id: 'novelas', category: 'cultura-pop', theme: 'Coisas de festa', items: ['Balão', 'Bolo', 'Vela', 'Confete', 'Presente', 'Chapéu', 'Docinho', 'Refrigerante', 'Música', 'Guardanapo', 'Convite', 'Brinde'] },
+  {"id":"tecnologia","category":"tecnologia","theme":"Periféricos","items":["Mouse","Teclado","Fone","Monitor","Impressora","Webcam","Microfone","Scanner","Controle","Caixa de som"]},
+  {"id":"sabores","category":"sabores","theme":"Doces","items":["Pudim","Sorvete","Brownie","Paçoca","Pavê","Brigadeiro","Quindim","Beijinho","Churros","Gelatina"]}
 ];

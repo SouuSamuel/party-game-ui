@@ -279,6 +279,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const [mode, setMode] = useState<HiddenQuestionMode>('typed');
   const [host, setHost] = useState(players[0]);
   const [rotations, setRotations] = useState(2);
+  const [tricks, setTricks] = useState("Desativadas");
   const [earlyGuess, setEarlyGuess] = useState<'sim' | 'nao'>('nao');
   const playing = mode === 'host' ? players.filter((player) => player !== host).length : players.length;
   const enough = playing >= HIDDEN_QUESTION_MIN_PLAYERS;
@@ -306,6 +307,8 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
           </View>
         </Card>
       ) : null}
+      <ChoiceChips label="Pegadinhas" options={["Desativadas", "Ativadas"]} value={tricks} onChange={setTricks} />
+      <AppText variant="caption">De 1 a 5 pontos pela proporção escondida. Chutar antes de abrir vale mais 1. A última rodada vale o dobro.</AppText>
       <ChoiceChips label="Voltas (cada um começa uma rodada por volta)" options={[1, 2, 3] as const} value={rotations as 1 | 2 | 3} onChange={setRotations} format={(value) => `${value} ${value === 1 ? 'volta' : 'voltas'}`} />
       <ChoiceChips
         label="Chute sem abrir palavra"
@@ -316,12 +319,12 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
       />
       {!enough ? <AppText tone="danger" align="center">{`Precisa de pelo menos ${HIDDEN_QUESTION_MIN_PLAYERS} jogadores além do apresentador.`}</AppText> : null}
       <AppButton
-        label="Começar"
+        label="Começar partida"
         icon="play-outline"
         disabled={!enough}
         onPress={() => {
           void playSoundEffect('start');
-          onStart({ mode, host: mode === 'host' ? host : undefined, rotations, earlyGuess: earlyGuess === 'sim' });
+          onStart({ tricks: tricks === "Ativadas", proportional: true, mode, host: mode === 'host' ? host : undefined, rotations, earlyGuess: earlyGuess === 'sim' });
         }}
       />
     </GameScreen>

@@ -84,6 +84,9 @@ export default function FraseCortadaGame() {
     void playSoundEffect('correct');
   }
 
+  const speakers = players.filter(p => p !== guesser);
+  const starter = speakers[(score + skipped) % speakers.length];
+
   if (players.length < 3) {
     return (
       <GameScreen center>
@@ -113,7 +116,17 @@ export default function FraseCortadaGame() {
             ))
           )}
         </Card>
-        <AppButton label="Voltar ao menu" icon="home-outline" onPress={() => router.replace('/')} />
+        <AppButton label="Trocar adivinhador" onPress={() => {
+          setGuesser(players[(players.indexOf(guesser) + 1) % players.length]);
+          setGameStarted(false);
+          setFinished(false);
+          setScore(0);
+          setSkipped(0);
+          setCorrectWords([]);
+          setCurrentWord(drawPhraseCutWord());
+          setTimeLeft(timeLimit);
+        }} />
+        <AppButton label="Voltar ao início" icon="home-outline" onPress={() => router.replace('/')} />
       </GameScreen>
     );
   }
@@ -127,7 +140,7 @@ export default function FraseCortadaGame() {
         <AppText variant="title" align="center">
           Quem vai adivinhar?
         </AppText>
-        <AppText align="center">Os outros jogadores verão a palavra e darão pistas na vida real.</AppText>
+        <AppText align="center">Quem adivinha fica de costas. Os outros dão a pista em roda, uma palavra por pessoa, sem falar a resposta.</AppText>
 
         <View style={styles.list}>
           {players.map((player) => (
@@ -144,6 +157,7 @@ export default function FraseCortadaGame() {
           ))}
         </View>
 
+        <AppText align="center">Exemplo para “pipoca” • uma pessoa diz “Estoura”, a próxima diz “na”, a outra diz “panela”.</AppText>
         <AppText variant="subtitle">Tempo</AppText>
         <View style={styles.row}>
           {[60, 120, 180].map((time) => (
@@ -156,7 +170,7 @@ export default function FraseCortadaGame() {
             {error}
           </AppText>
         ) : null}
-        <AppButton label="Começar" icon="play-outline" onPress={startGame} />
+        <AppButton label="Começar partida" icon="play-outline" onPress={startGame} />
       </GameScreen>
     );
   }
@@ -177,7 +191,7 @@ export default function FraseCortadaGame() {
         <HighlightCard label={currentWord.category} value={currentWord.word} />
       </Animated.View>
 
-      <AppText align="center">Mostre esta palavra apenas para quem vai dar as dicas.</AppText>
+      <AppText align="center">{starter} começa. Uma palavra por pessoa, em roda. Travou? Passe a vez.</AppText>
 
       <AppButton label="Acertou" icon="checkmark-circle-outline" onPress={handleCorrect} />
       <AppButton label="Pular palavra" icon="play-skip-forward-outline" variant="secondary" onPress={handleSkip} />

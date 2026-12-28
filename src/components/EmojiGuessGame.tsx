@@ -21,6 +21,7 @@ import { hapticSuccess, hapticTap } from '../utils/haptics';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export type EmojiGuessScreenProps = {
+  topics?: string[];
   name: string;
   eyebrow: string;
   icon: IconName;
@@ -297,11 +298,14 @@ function Answer({ state, onNext }: { state: EmojiGuessState; onNext: () => void 
   );
 }
 
-function Config({ name, icon, art, rulesText, onBack, players, onStart }: EmojiGuessScreenProps & { players: readonly string[]; onStart: (config: EmojiGuessConfig, units?: string[]) => void }) {
+function Config({ topics, name, icon, art, rulesText, onBack, players, onStart }: EmojiGuessScreenProps & { players: readonly string[]; onStart: (config: EmojiGuessConfig, units?: string[]) => void }) {
   const [turnsEach, setTurns] = useState(3);
+  const [filters, setFilters] = useState<string[]>([]);
+  const available = topics?.filter(t => !filters.length || filters.includes(t)).length;
   const [seconds, setSeconds] = useState(45);
   const [mode, setMode] = useState<EmojiGuessMode>('typed');
   const pairs = usePairs(players, 'solo', { trios: true });
+  const perPlayer = Math.min(turnsEach, Math.floor((available ?? Infinity) / (pairs.activeTeams?.length ?? players.length)));
   return (
     <GameScreen>
       <AppHeader eyebrow="Configurar partida" title={name} icon={icon} art={art} onBack={onBack ?? (() => router.back())} />
@@ -322,9 +326,17 @@ function Config({ name, icon, art, rulesText, onBack, players, onStart }: EmojiG
         canTrio={pairs.canTrio}
         hint="A vez passa de grupo em grupo. O grupo da vez combina a resposta e os pontos vão para o grupo."
       />
+      {topics ? <Card>
+        <AppText variant="subtitle">Escolha um ou mais temas</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Chip label="Todos" selected={!filters.length} onPress={() => setFilters([])} />
+          {[...new Set(topics)].map(topic => <Chip key={topic} label={topic.replace('Gênero: ', '') + ' (' + topics.filter(t => t === topic).length + ')'} selected={filters.includes(topic)} onPress={() => setFilters(prev => prev.includes(topic) ? prev.filter(t => t !== topic) : [...prev, topic])} />)}
+        </View>
+        <AppText variant="caption">{perPlayer ? perPlayer + ' vez(es) por jogador ou equipe, sem repetir.' : 'Marque mais temas para todo mundo jogar.'}</AppText>
+      </Card> : null}
       <ChoiceChips label="Vezes para cada um" options={[2, 3, 5] as const} value={turnsEach as 2 | 3 | 5} onChange={setTurns} />
       <ChoiceChips label="Tempo por vez" options={[0, 30, 45, 60] as const} value={seconds as 0 | 30 | 45 | 60} onChange={setSeconds} format={(value) => (value === 0 ? 'Sem tempo' : `${value} s`)} />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ turnsEach, seconds, mode }, pairs.activeTeams?.map(teamName))} />
+      <AppButton label="Começar partida" icon="play-outline" disabled={!perPlayer} onPress={() => onStart({ filters, turnsEach: perPlayer, seconds, mode }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

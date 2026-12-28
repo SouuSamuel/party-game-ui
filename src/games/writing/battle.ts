@@ -6,7 +6,7 @@ import { battleCategories, battleLetters } from './content';
  * "Batalha de Categorias": a letter and a list of categories; everyone writes on paper.
  * Scoring on the phone: unique valid answer = 10, repeated = 5, blank or invalid = 0.
  */
-export type BattleConfig = { rounds: number; categoriesPerRound: number; seconds: number };
+export type BattleConfig = { simple?: boolean; rounds: number; categoriesPerRound: number; seconds: number };
 export type BattlePhase = 'intro' | 'writing' | 'scoring' | 'reveal' | 'final';
 export type BattleRound = { letter: string; categories: string[] };
 export type BattleTally = { unique: number; repeated: number };
@@ -35,10 +35,15 @@ export function tallyPoints(tally: BattleTally) {
 export const battleModule: GameModule<BattleState, BattleAction, BattleConfig> = {
   createInitialState(config, players, options = {}) {
     const random = options.random ?? Math.random;
-    const letters = shuffleWith(battleLetters, random);
+    const letters = shuffleWith(config.simple ? battleLetters.filter(letter => 'ABCFMPRSTL'.includes(letter)) : battleLetters, random);
     const count = Math.max(1, Math.min(config.rounds, letters.length));
     const perRound = Math.max(3, Math.min(config.categoriesPerRound, battleCategories.length));
-    const rounds = letters.slice(0, count).map((letter) => ({ letter, categories: shuffleWith(battleCategories, random).slice(0, perRound) }));
+    const pool = config.simple ? battleCategories.filter(category => !/anime|herói|cantor|futebol|país|instrumento|flor|filme|jogo eletrônico|celebridade|cor$|cidade|personagem/i.test(category)) : battleCategories;
+    const deck = shuffleWith(pool, random);
+    const rounds = letters.slice(0, count).map((letter, round) => ({
+      letter,
+      categories: Array.from({ length: Math.min(perRound, deck.length) }, (_, i) => deck[(round * perRound + i) % deck.length])
+    }));
     return { config: { ...config, rounds: count, categoriesPerRound: perRound }, players: [...players], rounds, round: 0, phase: 'intro', gained: {}, ledger: [] };
   },
   applyAction(state, action) {

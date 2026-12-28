@@ -33,7 +33,14 @@ export default function OnlineLobbyScreen() {
   const selectedGameId = normalizeGameId(String(snapshot?.room.selectedGameId ?? 'nota'));
   const selectedGame = getGameById(selectedGameId);
   const activeCount = snapshot?.participants.filter((participant) => participant.status !== 'left').length ?? 0;
-  const canStart = activeCount >= selectedGame.minPlayers && (!selectedGame.maxPlayers || activeCount <= selectedGame.maxPlayers);
+  const startError = activeCount < selectedGame.minPlayers
+    ? `${selectedGame.name} precisa de pelo menos ${selectedGame.minPlayers} jogadores.`
+    : selectedGame.maxPlayers && activeCount > selectedGame.maxPlayers
+      ? `${selectedGame.name} aceita até ${selectedGame.maxPlayers} jogadores.`
+      : selectedGame.id === 'nota' && activeCount % 2 !== 0
+        ? 'Adivinhe a Nota precisa de um número par de jogadores.'
+        : '';
+  const canStart = !startError;
 
   useEffect(() => {
     void getAnonymousIdentity().then((identity) => {
@@ -123,9 +130,9 @@ export default function OnlineLobbyScreen() {
     return (
       <AppScreen>
         <SafeAreaView style={styles.safe}>
-          <EmptyState title="Conectando ao lobby" description="Buscando participantes e estado da sala em tempo real." icon="sync-outline" />
+          <EmptyState title="Conectando à sala" description="Buscando participantes e estado da sala em tempo real." icon="sync-outline" />
           <Card style={styles.loadingCard}>
-            <SkeletonRows rows={4} label="Conectando ao lobby" />
+            <SkeletonRows rows={4} label="Conectando à sala" />
           </Card>
         </SafeAreaView>
       </AppScreen>
@@ -136,7 +143,7 @@ export default function OnlineLobbyScreen() {
     <AppScreen variant="soft">
       <SafeAreaView style={styles.safe}>
         <ScrollView contentContainerStyle={styles.content}>
-          <AppHeader title="Lobby online" eyebrow={`Código ${code || snapshot.room.code}`} icon="globe-outline" onBack={leaveRoom} description="Passe o código para quem vai jogar. Cada um joga no próprio celular." />
+          <AppHeader title="Sala da Galera" eyebrow={`Código ${code || snapshot.room.code}`} icon="globe-outline" onBack={leaveRoom} description="Passe o código para a galera. Cada pessoa joga no próprio celular com internet." />
 
           <Card style={styles.codeCard}>
             <Text style={[styles.code, { color: theme.colors.text }]}>{snapshot.room.code}</Text>
@@ -178,7 +185,7 @@ export default function OnlineLobbyScreen() {
                     <Text style={[styles.participantName, { color: theme.colors.text }]}>{game.name}</Text>
                     <Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>{game.description}</Text>
                   </View>
-                  <Chip label={`${game.minPlayers}+`} selected={selectedGameId === game.id} />
+                  <Chip label={`${game.minPlayers}–${Math.min(game.maxPlayers ?? snapshot.room.maxParticipants, snapshot.room.maxParticipants)}`} selected={selectedGameId === game.id} />
                 </View>
               </Pressable>
             ))}
@@ -190,7 +197,7 @@ export default function OnlineLobbyScreen() {
           {inMatch ? null : isHost ? (
             <>
               <AppButton label={`Começar ${selectedGame.shortName}`} icon="play-outline" disabled={busy || !canStart} onPress={startGame} />
-              {!canStart ? <Text style={[styles.error, { color: theme.colors.mutedStrong }]}>{selectedGame.name} precisa de pelo menos {selectedGame.minPlayers} jogadores.</Text> : null}
+              {!canStart ? <Text style={[styles.error, { color: theme.colors.mutedStrong }]}>{startError}</Text> : null}
               <AppButton label="Encerrar sala" icon="close-circle-outline" variant="danger" disabled={busy} onPress={endRoom} />
             </>
           ) : (

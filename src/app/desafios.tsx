@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppButton, AppHeader, AppText, Card, Chip, GameScreen, OptionButton } from '../components/ui';
 import { ChoiceChips, CountdownBar, FinalPanel, NotEnoughPlayers, PlayerChecklist, RoundBadge, PairsPicker } from '../components/game';
 import { challengeCategories, type ChallengeCategoryId } from '../games/quiz/categories';
-import { answerText, currentQuestion, QUIZ_MIN_PLAYERS, quizModule, quizRanking, quizTypes, type QuizConfig, type QuizQuestion, type QuizState, type QuizType } from '../games/quiz/state';
+import { questionPool, answerText, currentQuestion, QUIZ_MIN_PLAYERS, quizModule, quizRanking, quizTypes, type QuizConfig, type QuizQuestion, type QuizState, type QuizType } from '../games/quiz/state';
 import { useGamePlayers } from '../hooks/useGamePlayers';
 import { useCountdown } from '../hooks/useCountdown';
 import { useLocalMatch } from '../hooks/useLocalMatch';
@@ -16,7 +16,7 @@ import { playSoundEffect } from '../utils/audio';
 import { hapticTap } from '../utils/haptics';
 import { getGameArt } from '../games/art';
 
-const NAME = 'Desafios';
+const NAME = 'Quiz da Galera';
 const MEMORIZE_SECONDS = 8;
 
 export default function QuizScreen() {
@@ -181,6 +181,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
   const initialCategory = typeof params.category === 'string' ? (params.category as ChallengeCategoryId) : undefined;
   const [types, setTypes] = useState<QuizType[]>(quizTypes.map((type) => type.id));
   const [categories, setCategories] = useState<ChallengeCategoryId[]>(initialCategory ? [initialCategory] : []);
+  const available = questionPool({ types, categories }, () => 0.5).length;
   const [rounds, setRounds] = useState(15);
   const [seconds, setSeconds] = useState(0);
 
@@ -216,7 +217,8 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
         canPair={pairs.canPair}
         hint="Cada dupla combina a resposta antes da revelação. Acertou: +1 para a dupla."
       />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ types, categories, rounds, seconds }, pairs.activeTeams?.map(teamName))} />
+      <AppText align="center">{available ? Math.min(rounds, available) + " rodadas nesta seleção" : "Esse tema não tem esse tipo de pergunta. Marque outro tipo."}</AppText>
+      <AppButton disabled={!available} label="Começar partida" icon="play-outline" onPress={() => onStart({ types, categories, rounds, seconds }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

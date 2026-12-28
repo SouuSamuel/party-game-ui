@@ -77,7 +77,7 @@ export default function WhoAmIScreen() {
               : 'O grupo responde e toca em "+1 pergunta" a cada pergunta feita.'}
           </AppText>
           <AppButton
-            label={online ? 'Começar' : 'Celular na testa, começar'}
+            label={online ? 'Começar partida' : 'Celular na testa, começar'}
             icon="play-outline"
             onPress={() => {
               void playSoundEffect('start');
@@ -148,6 +148,7 @@ function Playing({ state, dispatch }: { state: WhoAmIState; dispatch: (action: P
           dispatch({ type: 'FINISH', outcome: 'guessed' });
         }}
       />
+      {!state.questions && state.turn + 1 < state.identities.length ? <AppButton label="Ninguém conhece? Pular" variant="secondary" onPress={() => dispatch({ type: "SKIP", now: Date.now() })} /> : null}
       <AppButton label="Desistir" icon="flag-outline" variant="ghost" onPress={() => dispatch({ type: 'FINISH', outcome: 'gave-up' })} />
     </GameScreen>
   );
@@ -166,6 +167,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
       <ChoiceChips label="Vezes por jogador" options={[1, 2, 3] as const} value={turnsPerPlayer as 1 | 2 | 3} onChange={setTurns} />
       <Card style={styles.section}>
         <AppText variant="subtitle">Categorias</AppText>
+        <AppText variant="caption">Para começar, tente “Eu existo de verdade?”, “Caibo numa mochila?” ou “Trabalho ao ar livre?”. Se ninguém conhecer, pule.</AppText>
         <View style={styles.chips}>
           {whoAmICategories.map((category) => (
             <Chip key={category} label={category} selected={categories.includes(category)} onPress={() => toggle(category)} />
@@ -180,7 +182,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
         canPair={pairs.canPair}
         hint="Na sua vez, só a sua dupla responde às perguntas. Acertou: os pontos vão para a dupla."
       />
-      <AppButton label="Começar" icon="play-outline" onPress={() => onStart({ seconds, turnsPerPlayer, categories, teams: pairs.activeTeams })} />
+      <AppButton label="Começar partida" icon="play-outline" onPress={() => onStart({ seconds, turnsPerPlayer, categories, teams: pairs.activeTeams })} />
     </GameScreen>
   );
 }

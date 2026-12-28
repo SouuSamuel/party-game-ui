@@ -29,6 +29,8 @@ export type MostLikelyState = {
   config: MostLikelyConfig;
   players: string[];
   prompts: MostLikelyPrompt[];
+  reserve?: MostLikelyPrompt[];
+  skipped?: string[];
   round: number;
   phase: MostLikelyPhase;
   voterIndex: number;
@@ -38,6 +40,7 @@ export type MostLikelyState = {
 };
 
 export type MostLikelyAction =
+  | { type: "SKIP" }
   | { type: 'START_VOTING' }
   | { type: 'READY' }
   | { type: 'VOTE'; target: string }
@@ -101,10 +104,12 @@ export const mostLikelyModule: GameModule<MostLikelyState, MostLikelyAction, Mos
   createInitialState(config, players, options = {}) {
     const pool = promptsForCategories(config.categories);
     const rounds = clampRounds(config.rounds, pool.length);
+    const deck = drawItems(pool, pool.length, options.random, options.excludeContentIds);
     return {
       config: { ...config, rounds },
       players: [...players],
-      prompts: drawItems(pool, rounds, options.random, options.excludeContentIds),
+      prompts: deck.slice(0, rounds),
+      reserve: deck.slice(rounds),
       round: 0,
       phase: 'intro',
       voterIndex: 0,
@@ -116,6 +121,14 @@ export const mostLikelyModule: GameModule<MostLikelyState, MostLikelyAction, Mos
 
   applyAction(state, action) {
     switch (action.type) {
+      case 'SKIP': {
+        if (state.phase !== 'intro' || !state.reserve?.length) return state;
+        const [replacement, ...reserve] = state.reserve;
+        const prompts = [...state.prompts];
+        const skipped = [...(state.skipped ?? []), prompts[state.round].id];
+        prompts[state.round] = replacement;
+        return { ...state, prompts, reserve, skipped };
+      }
       case 'START_VOTING':
         if (state.phase !== 'intro') return state;
         if (state.config.mode === 'quick') return nextRound(state);
@@ -149,7 +162,7 @@ export const mostLikelyModule: GameModule<MostLikelyState, MostLikelyAction, Mos
   },
 
   usedContentIds(state) {
-    return state.prompts.map((prompt) => prompt.id);
+    return [...state.prompts.map((prompt) => prompt.id), ...(state.skipped ?? [])];
   }
 };
 

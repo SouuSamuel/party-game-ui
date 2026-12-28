@@ -248,7 +248,7 @@ export function createFirestoreRoomService(db: Firestore, getAnonymousIdentity: 
     }).catch((error: unknown) => {
       // Outsiders can't read a room once a match started.
       if ((error as { code?: string })?.code === 'permission-denied') {
-        return { ok: false as const, code: 'already-started' as const, message: 'A partida ja comecou. Peca para o anfitriao voltar ao lobby e tente de novo.' };
+        return { ok: false as const, code: 'already-started' as const, message: 'A partida já começou. Peça para o anfitrião voltar à sala e tente de novo.' };
       }
       throw error;
     });
