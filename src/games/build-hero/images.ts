@@ -1,10 +1,10 @@
 /**
- * Picture of each character, loaded from the internet when shown (nothing is bundled in the app).
+ * Remote pictures for existing anime and superhero characters.
  * Animes: AniList CDN. Super-heroes: akabab/superhero-api on jsDelivr.
  * Characters without a picture show their initials instead.
  * The images belong to their owners; see docs for the App Store note before relying on them.
  */
-/** Turn off (false) before an App Store submission: then every character shows its initials. */
+/** Turn off (false) before an App Store submission to disable remote pictures; original bundled portraits remain available. */
 export const SHOW_CHARACTER_IMAGES = true;
 
 export const buildCharacterImages: Record<string, string> = {

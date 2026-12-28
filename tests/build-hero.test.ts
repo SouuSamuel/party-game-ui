@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { buildCharacters, buildStats, charactersFor } from '../src/games/build-hero/content';
 import { BUILD_SLOT_COUNT, buildHeroModule, buildDuel, buildDuels, buildTotal, currentChooser, currentTeam, finalRanking, isBuildComplete, isPerfectBuild, teamChooser, teamOf, type BuildSlots, type BuildState, type BuildTeamMove } from '../src/games/build-hero/state';
 import { teamName } from '../src/games/engine/teams';
@@ -196,4 +197,19 @@ test('build-hero: duels say who beat whom', () => {
     equal(duel.winner, duel.pointsA === duel.pointsB ? undefined : duel.a);
   }
   equal(buildDuel({ ...state, builds: { ...state.builds, Bia: state.builds.Ana } }, 'Ana', 'Bia').winner, undefined, 'tie');
+});
+
+test('build-hero: all mythology and animal portraits are bundled and registered', () => {
+  const mapping = readFileSync('src/components/buildHeroPortraits.ts', 'utf8');
+  for (const universe of ['mitologia', 'animais'] as const) {
+    const pool = charactersFor(universe);
+    equal(pool.length, 30, universe);
+    for (const character of pool) {
+      const id = character.id.split(':')[1];
+      const file = 'assets/games/build-hero/' + universe + '/' + id + '.jpg';
+      ok(mapping.includes("'" + character.id + "': require('../../" + file + "')"), 'Missing mapping for ' + character.id);
+      const bytes = readFileSync(file);
+      ok(bytes.length > 1000 && bytes[0] === 0xff && bytes[1] === 0xd8, 'Missing or invalid JPEG: ' + file);
+    }
+  }
 });
