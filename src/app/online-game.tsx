@@ -25,15 +25,17 @@ export default function OnlineGameScreen() {
   const service = useMemo(() => getOnlineRoomService(), []);
   const [uid, setUid] = useState('');
   const [snapshot, setSnapshot] = useState<OnlineRoomSnapshot>();
+  const [connectionError, setConnectionError] = useState('');
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    void getAnonymousIdentity().then((identity) => setUid(identity.uid));
-  }, []);
+    void getAnonymousIdentity().then((identity) => setUid(identity.uid)).catch(() => setConnectionError('Não foi possível conectar à sala.'));
+  }, [retry]);
 
   useEffect(() => {
-    if (!roomId) return undefined;
-    return service.watchRoom(roomId, setSnapshot);
-  }, [roomId, service]);
+    if (!roomId || !uid) return undefined;
+    return service.watchRoom(roomId, (next) => { setSnapshot(next); setConnectionError(''); }, setConnectionError);
+  }, [roomId, service, uid, retry]);
 
   useRoomPresence(service, roomId, uid, snapshot);
 
@@ -56,10 +58,12 @@ export default function OnlineGameScreen() {
     if (status === 'lobby' || status === 'waiting' || status === 'configuring') backToLobby(roomId, playerName);
   }, [playerName, roomId, status]);
 
-  if (!snapshot || !uid) {
+  if (!snapshot || !uid || connectionError) {
     return (
       <GameScreen center>
-        <EmptyState title="Sincronizando partida" description="Buscando a partida da sala." icon="sync-outline" />
+        <EmptyState title={connectionError ? 'Conexão interrompida' : 'Sincronizando partida'} description={connectionError || 'Buscando a partida da sala.'} icon="sync-outline" />
+        <AppButton label="Tentar novamente" variant="secondary" onPress={() => { setConnectionError(''); setRetry(value => value + 1); }} />
+        <AppButton label="Voltar à sala" variant="ghost" onPress={() => backToLobby(roomId, playerName)} />
       </GameScreen>
     );
   }
@@ -75,16 +79,18 @@ export default function OnlineGameScreen() {
 
   if (match && Screen) {
     const me = snapshot.participants.find((participant) => participant.uid === uid);
+    if (!me) return <GameScreen center><EmptyState title="Você não está na sala" description="Volte para entrar novamente com o código." icon="person-outline" /><AppButton label="Voltar" onPress={() => router.replace('/online')} /></GameScreen>;
     return (
       <View style={{ flex: 1 }}>
         <OnlineMatchProvider
-          key={`${roomId}-${match.gameId}`}
+          key={`${roomId}-${match.gameId}-${match.instanceId ?? 'legacy'}`}
           roomId={roomId}
           uid={uid}
           myName={me?.name ?? ''}
           isHost={snapshot.room.hostUid === uid}
           match={match}
           participants={snapshot.participants}
+          connection={snapshot.connection}
           service={service}
         >
           {screen}
@@ -97,7 +103,7 @@ export default function OnlineGameScreen() {
   if (snapshot.room.gameState) {
     return (
       <View style={{ flex: 1 }}>
-        <LegacyOnlineGame />
+        <LegacyOnlineGame key={snapshot.room.gameState.secureId ?? 'legacy'} />
         <PresenceToast participants={snapshot.participants} uid={uid} />
       </View>
     );

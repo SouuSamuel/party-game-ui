@@ -123,6 +123,7 @@ export function LegacyOnlineGame() {
   const isHost = snapshot?.room.hostUid === uid;
   const gameId = normalizeGameId(String(snapshot?.room.gameState?.gameId ?? snapshot?.room.selectedGameId ?? 'nota'));
   const sequence = snapshot?.room.gameState?.sequence ?? 0;
+  const secureId = snapshot?.room.gameState?.secureId;
   const publicState = snapshot?.room.gameState?.publicState;
   const stage = asRecord(publicState).stage;
   usePlayedGame(gameId, Boolean(uid && publicState && !['settings','setup','selectMaster'].includes(String(stage))));
@@ -137,18 +138,21 @@ export function LegacyOnlineGame() {
   }, [roomId, service]);
 
   useEffect(() => {
-    if (!roomId || !uid) return undefined;
-    return service.watchPrivateState(roomId, uid, setPrivateState);
-  }, [roomId, service, uid]);
+    if (!roomId || !uid || !snapshot?.room.gameState) return undefined;
+    setPrivateState(undefined);
+    return service.watchPrivateState(roomId, uid, setPrivateState, secureId);
+  }, [roomId, service, uid, secureId, Boolean(snapshot?.room.gameState)]);
 
   async function send(type: string, payload?: Record<string, unknown>) {
     if (!uid || busy) return;
     setBusy(true);
     setMessage('');
-    const action: OnlineGameAction = { id: createActionId(uid, type), uid, type, payload, expectedSequence: sequence };
-    const result = await service.sendGameAction(roomId, action);
-    if (!result.ok) setMessage(result.message);
-    setBusy(false);
+    const action: OnlineGameAction = { id: createActionId(uid, type), uid, type, payload, expectedSequence: sequence, secureId };
+    try {
+      const result = await service.sendGameAction(roomId, action);
+      if (!result.ok) setMessage(result.message);
+    } catch { setMessage('Sem conexão. Tente novamente.'); }
+    finally { setBusy(false); }
   }
 
   // Timed games count down from `endsAt` on every phone. Only the phone that owns the clock tells
@@ -337,8 +341,9 @@ export function LegacyOnlineGame() {
         {state.stage === 'discussion' ? <><EmptyState title="Discussao" description="Conversem e observem quem parece estar fingindo." />{isHost ? <AppButton label="Ir para votacao" icon="checkbox-outline" disabled={busy} onPress={() => send('START_VOTE')} /> : null}</> : null}
         {state.stage === 'vote' ? (
           <>
-            {state.players.map((player) => <AppButton key={player.uid} label={player.name} icon="person-outline" variant="secondary" disabled={busy || Boolean(state.votesByVoter[uid])} onPress={() => send('CAST_VOTE', { targetUid: player.uid })} />)}
-            {isHost ? <AppButton label="Revelar resultado" icon="eye-outline" disabled={busy} onPress={() => send('REVEAL_RESULT')} /> : null}
+            {secureId ? <Card style={styles.center}><Text style={[styles.body, {color:theme.colors.text}]}>{Object.keys(state.votesByVoter).length} de {state.players.length} votaram</Text><Text style={[styles.caption,{color:theme.colors.mutedStrong}]}>{state.votesByVoter[uid]?'Voto registrado! Aguarde a galera.':'O resultado aparece quando todos votarem.'}</Text></Card> : null}
+            {state.players.filter(player => !secureId || player.uid !== uid).map((player) => <AppButton key={player.uid} label={player.name} icon="person-outline" variant="secondary" disabled={busy || Boolean(state.votesByVoter[uid])} onPress={() => send('CAST_VOTE', { targetUid: player.uid })} />)}
+            {isHost ? <AppButton label={secureId?'Encerrar se houver ausentes':'Revelar resultado'} icon="eye-outline" variant="secondary" disabled={busy || Boolean(secureId && (Object.keys(state.votesByVoter).length<2 || state.players.some(p=>!state.votesByVoter[p.uid] && snapshot?.participants.some(s=>s.uid===p.uid&&s.status==='online'&&Date.now()-s.lastSeenAt<=45000))))} onPress={() => send('REVEAL_RESULT')} /> : null}
           </>
         ) : null}
         {state.stage === 'result' && state.result ? <><MatchCelebration title={state.result.crowdFoundImpostor ? 'A galera acertou!' : 'O impostor escapou!'} /><Card style={styles.center}><Text style={[styles.body, { color: theme.colors.text }]}>Impostor: {state.result.impostorName}</Text><Text style={[styles.caption, { color: theme.colors.mutedStrong }]}>Palavra: {state.result.word}</Text></Card></> : null}

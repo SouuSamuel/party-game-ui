@@ -80,7 +80,7 @@ export function voteLeaders(counts: Record<string, number>) {
   return Object.keys(counts).filter((player) => counts[player] === max);
 }
 
-function closeRound(state: MostLikelyState): MostLikelyState {
+export function closeRound(state: MostLikelyState): MostLikelyState {
   const prompt = currentPrompt(state);
   const counts = countVotes(state.votes, state.players);
   const leaders = voteLeaders(counts);

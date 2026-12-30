@@ -9,6 +9,8 @@ import type { OnlineRoomService } from '../firebase/roomService';
 import type { OnlineParticipant } from '../types';
 import { choiceMutation, isPresent, parseJson, type MatchMutation, type OnlineMatch } from './sync';
 import { spacing, useAppTheme } from '../../styles/theme';
+import type { SharedCommand } from '../secure/shared';
+import { SecureBallotPanel } from './SecureBallotPanel';
 
 type TurnFn = (state: never) => TurnGate | undefined;
 
@@ -23,6 +25,7 @@ export type OnlineMatchValue = {
   canAct: boolean;
   /** `parallel`: the change is valid even if somebody else changed the match meanwhile. */
   mutate: (mutation: MatchMutation, parallel?: boolean) => void;
+  sendSecure: (command: SharedCommand) => Promise<boolean>;
   /** True when that player left the room or has not been seen for a while. */
   isAway: (player: string) => boolean;
   registerTurn: (turn: TurnFn | undefined) => void;
@@ -75,18 +78,19 @@ type ProviderProps = {
   isHost: boolean;
   match: OnlineMatch;
   participants: OnlineParticipant[];
+  connection?: 'connected' | 'reconnecting';
   service: OnlineRoomService;
   children: ReactNode;
 };
 
-export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, participants, service, children }: ProviderProps) {
+export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, participants, connection, service, children }: ProviderProps) {
   const { colors } = useAppTheme();
   const [turnFn, setTurnFn] = useState<TurnFn>();
   const [takeover, setTakeover] = useState<string>();
   const [toast, setToast] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
-  const seqRef = useRef(match.seq);
-  seqRef.current = match.seq;
+  const matchRef = useRef(match);
+  matchRef.current = match;
   const queueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
@@ -109,7 +113,7 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
   const state = useMemo(() => parseJson<unknown>(match.stateJson), [match.stateJson]);
   const gate = useMemo(() => (turnFn && state !== undefined ? turnFn(state as never) : undefined), [state, turnFn]);
   const tookOver = Boolean(takeover && gate?.actors && takeover === (gate.actors ?? []).join('|'));
-  const canAct = tookOver || isActor(gate, myName);
+  const canAct = match.secure ? isHost : tookOver || isActor(gate, myName);
   const hidden = state !== undefined && !tookOver && isHiddenFrom(gate, myName);
   const waitingForHost = state === undefined && !isHost;
   const actorNames = gate?.actors ?? NO_ACTORS;
@@ -123,12 +127,13 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
 
   const mutate = useCallback(
     (mutation: MatchMutation, parallel = false) => {
-      const seen = parallel ? null : seqRef.current;
+      if (connection === 'reconnecting') { setToast('Reconectando à sala. Aguarde a conexão voltar.'); return; }
+      const expected = matchRef.current;
+      const seen = parallel ? null : expected.seq;
       queueRef.current = queueRef.current.then(async () => {
         try {
-          // Waits only for the change to show on this phone, so quick taps don't queue behind the network.
-          const result = await service.mutateMatch(roomId, seen, mutation);
-          if (!result.ok && result.code !== 'stale') setToast(result.message);
+          const result = await service.mutateMatch(roomId, seen, mutation, expected);
+          if (!result.ok) setToast(result.message);
           void result.confirmed?.then((confirmed) => {
             if (!confirmed.ok && confirmed.code !== 'stale') setToast(confirmed.message);
           });
@@ -137,27 +142,36 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
         }
       });
     },
-    [roomId, service]
+    [connection, roomId, service]
   );
 
   const isAway = useCallback((player: string) => !participants.some((participant) => participant.name === player && isPresent(participant, now)), [now, participants]);
+  const sendSecure = useCallback(async (command: SharedCommand) => {
+    if (connection === 'reconnecting') { setToast('Reconectando à sala.'); return false; }
+    try {
+      const result = await service.sendSharedCommand(roomId, command, matchRef.current);
+      if (!result.ok) setToast(result.message);
+      return result.ok;
+    } catch { setToast('Sem conexão. Tente de novo.'); return false; }
+  }, [connection, roomId, service]);
 
   const registerTurn = useCallback((turn: TurnFn | undefined) => setTurnFn(() => turn), []);
   const notifyBlocked = useCallback(() => setToast(actorNames.length > 0 ? `Agora é a vez de ${joinNames(actorNames)}.` : 'Aguarde a sua vez.'), [actorNames]);
 
   const value = useMemo<OnlineMatchValue>(
-    () => ({ roomId, uid, myName, isHost, match, players, canAct, mutate, isAway, registerTurn, notifyBlocked }),
-    [canAct, isAway, isHost, match, mutate, myName, notifyBlocked, players, registerTurn, roomId, uid]
+    () => ({ roomId, uid, myName, isHost, match, players, canAct, mutate, sendSecure, isAway, registerTurn, notifyBlocked }),
+    [canAct, isAway, isHost, match, mutate, sendSecure, myName, notifyBlocked, players, registerTurn, roomId, uid]
   );
 
   return (
     <OnlineMatchContext.Provider value={value}>
       <View style={styles.flex}>
-        <View style={[styles.flex, (hidden || waitingForHost) && styles.gone]}>{children}</View>
+        <View style={[styles.flex, (hidden || waitingForHost || Boolean(match.ballot)) && styles.gone]}>{children}</View>
+        {match.ballot ? <SecureBallotPanel key={match.ballot.key} ballot={match.ballot} uid={uid} isHost={isHost} participants={participants} now={now} send={sendSecure} /> : null}
         {waitingForHost ? (
           <WaitPanel icon="options-outline" title="O anfitrião está escolhendo as opções" text="A partida começa no seu celular assim que ele tocar em Começar." />
         ) : null}
-        {hidden ? (
+        {hidden && !match.ballot ? (
           <WaitPanel
             icon="eye-off-outline"
             title={gate?.waitTitle ?? `Vez de ${joinNames(actorNames)}`}
@@ -165,7 +179,7 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
             action={actorsAway ? { label: `Jogar no lugar de ${joinNames(actorNames)}`, onPress: () => setTakeover(actorNames.join('|')) } : undefined}
           />
         ) : null}
-        {!hidden && !waitingForHost && gate?.actors && !canAct ? (
+        {!hidden && !waitingForHost && !match.ballot && gate?.actors && !canAct ? (
           <View pointerEvents="box-none" style={styles.bannerWrap}>
             <View style={[styles.banner, { backgroundColor: colors.surfaceStrong, borderColor: colors.border }]}>
               <Ionicons name="hourglass-outline" size={16} color={colors.accent} />
@@ -180,10 +194,10 @@ export function OnlineMatchProvider({ roomId, uid, myName, isHost, match, partic
             </View>
           </View>
         ) : null}
-        {toast ? (
+        {toast || connection === 'reconnecting' ? (
           <View pointerEvents="none" style={styles.toastWrap}>
             <View style={[styles.banner, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}>
-              <AppText variant="caption">{toast}</AppText>
+              <AppText variant="caption">{toast ?? 'Reconectando… Sua partida continua salva na sala.'}</AppText>
             </View>
           </View>
         ) : null}

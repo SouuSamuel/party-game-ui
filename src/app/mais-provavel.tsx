@@ -120,7 +120,7 @@ function ConfigStep({ onStart }: { onStart: (config: { rounds: number; mode: Mos
         <AppText variant="subtitle">Modo</AppText>
         <OptionButton
           label="Votação secreta"
-          description="Cada um vota em segredo, na sua vez. Quem votar com a maioria ganha 1 ponto."
+          description={online?.match.secure ? 'Todos votam ao mesmo tempo, em segredo. Quem votar com a maioria ganha 1 ponto.' : 'Cada um vota em segredo, na sua vez. Quem votar com a maioria ganha 1 ponto.'}
           icon="lock-closed-outline"
           selected={mode === 'secret'}
           onPress={() => setMode('secret')}
@@ -191,7 +191,7 @@ function IntroStep({ state, onNext }: { state: MostLikelyState; onNext: () => vo
   }
   return (
     <>
-      <AppText align="center">Leia em voz alta. Depois cada um vota em segredo, na ordem da lista.</AppText>
+      <AppText align="center">{online?.match.secure ? 'Leia em voz alta. Todos votam ao mesmo tempo, sem ver os votos uns dos outros.' : 'Leia em voz alta. Depois cada um vota em segredo, na ordem da lista.'}</AppText>
       <AppButton label="Começar votação" icon="lock-closed-outline" onPress={onNext} />
     </>
   );

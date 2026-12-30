@@ -8,7 +8,7 @@ import { groupSets, rankingSets, type RankingSet } from './content';
  * "Ranking Impossível": each player, in secret, puts 5 items in order.
  * 1 point per item in the right position, +2 for a perfect order.
  */
-export type RankingConfig = { group?: boolean; rounds: number; categories: ChallengeCategoryId[] };
+export type RankingConfig = { group?: boolean; rounds: number; categories: ChallengeCategoryId[]; teams?: string[][] };
 export type RankingPhase = 'intro' | 'handoff' | 'order' | 'reveal' | 'final';
 
 export type RankingRound = {

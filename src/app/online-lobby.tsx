@@ -1,7 +1,7 @@
 import { similarGames } from '../games/discovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Clipboard, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getAnonymousIdentity } from '../config/firebase';
@@ -13,6 +13,7 @@ import type { OnlineGameId, OnlineRoomSnapshot } from '../online/types';
 import { useRoomPresence } from '../hooks/useRoomPresence';
 import { isEngineOnlineGame, isPresent } from '../online/match/sync';
 import { awayReason } from '../online/presence';
+import { roomInvite } from '../online/model/roomRules';
 import { fonts, spacing, typography, useAppTheme } from '../styles/theme';
 
 export default function OnlineLobbyScreen() {
@@ -25,6 +26,8 @@ export default function OnlineLobbyScreen() {
   const [uid, setUid] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [inviteFeedback, setInviteFeedback] = useState('');
+  const [retry, setRetry] = useState(0);
   const service = useMemo(() => getOnlineRoomService(), []);
   const onlineGames = useMemo(() => getOnlineGames(), []);
 
@@ -45,16 +48,21 @@ export default function OnlineLobbyScreen() {
   const canStart = !startError;
 
   useEffect(() => {
-    void getAnonymousIdentity().then((identity) => {
-      setUid(identity.uid);
-      if (roomId && playerName) void service.reconnect(roomId, playerName);
-    });
-  }, [playerName, roomId, service]);
+    let active = true;
+    void getAnonymousIdentity().then(async (identity) => {
+      if (!roomId) return;
+      const result = await service.reconnect(roomId, playerName);
+      if (!active) return;
+      if (!result.ok) setMessage(result.message);
+      else setUid(identity.uid);
+    }).catch(() => { if (active) setMessage('Não foi possível reconectar. Tente novamente.'); });
+    return () => { active = false; };
+  }, [playerName, roomId, service, retry]);
 
   useEffect(() => {
-    if (!roomId) return undefined;
-    return service.watchRoom(roomId, setSnapshot);
-  }, [roomId, service]);
+    if (!roomId || !uid) return undefined;
+    return service.watchRoom(roomId, setSnapshot, setMessage);
+  }, [roomId, service, uid, retry]);
 
   // The lobby stays open under the game, which reports my presence itself: never do it twice.
   const [focused, setFocused] = useState(true);
@@ -75,12 +83,34 @@ export default function OnlineLobbyScreen() {
   const lastStatus = useRef<string | undefined>(undefined);
   const status = snapshot?.room.status;
   useEffect(() => {
-    if (!status) return;
+    if (!status || !uid || snapshot?.connection === 'reconnecting') return;
     if (status === 'playing' && lastStatus.current !== 'playing') { setLastGameId(selectedGameId); openGame(); }
     if (status === 'ended') setMessage('Esta sala foi encerrada.');
     lastStatus.current = status;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  }, [status, uid, snapshot?.connection]);
+
+  async function copyInvite(text: string, feedback: string) {
+    try {
+      if (Platform.OS === 'web') await navigator.clipboard.writeText(text);
+      else Clipboard.setString(text);
+      setInviteFeedback(feedback);
+    } catch {
+      setInviteFeedback('Não consegui copiar. Selecione o código acima para copiar manualmente.');
+    }
+  }
+
+  async function shareInvite() {
+    const invite = roomInvite(snapshot?.room.code ?? code);
+    try {
+      if (Platform.OS === 'web') {
+        if (navigator.share) await navigator.share({ text: invite });
+        else await copyInvite(invite, 'Convite copiado! Envie para a galera.');
+      } else await Share.share({ message: invite });
+    } catch (error) {
+      if ((error as { name?: string })?.name !== 'AbortError') await copyInvite(invite, 'Convite copiado! Envie para a galera.');
+    }
+  }
 
   function openGame() {
     router.push({ pathname: '/online-game', params: { roomId, playerName } });
@@ -136,6 +166,9 @@ export default function OnlineLobbyScreen() {
           <Card style={styles.loadingCard}>
             <SkeletonRows rows={4} label="Conectando à sala" />
           </Card>
+          {message ? <Text style={[styles.error, { color: theme.colors.danger }]}>{message}</Text> : null}
+          <AppButton label="Tentar novamente" variant="secondary" onPress={() => { setMessage(''); setRetry(value => value + 1); }} />
+          <AppButton label="Voltar" variant="ghost" onPress={() => router.replace('/online')} />
         </SafeAreaView>
       </AppScreen>
     );
@@ -148,8 +181,14 @@ export default function OnlineLobbyScreen() {
           <AppHeader title="Sala da Galera" eyebrow={`Código ${code || snapshot.room.code}`} icon="globe-outline" onBack={leaveRoom} description="Passe o código para a galera. Cada pessoa joga no próprio celular com internet." />
 
           <Card style={styles.codeCard}>
-            <Text style={[styles.code, { color: theme.colors.text }]}>{snapshot.room.code}</Text>
+            <Text selectable style={[styles.code, { color: theme.colors.text }]}>{snapshot.room.code}</Text>
             <Chip label={isHost ? 'Você é o anfitrião' : 'Aguardando o anfitrião'} selected={isHost} />
+            <View style={styles.inviteButtons}>
+              <AppButton label="Copiar código" icon="copy-outline" variant="secondary" onPress={() => copyInvite(snapshot.room.code, 'Código copiado!')} />
+              <AppButton label="Compartilhar convite" icon="share-social-outline" onPress={shareInvite} />
+            </View>
+            {inviteFeedback ? <Text accessibilityLiveRegion="polite" style={[styles.caption, { color: theme.colors.mutedStrong }]}>{inviteFeedback}</Text> : null}
+            <Chip label={snapshot.connection === 'reconnecting' ? 'Reconectando…' : 'Sala conectada'} selected={snapshot.connection !== 'reconnecting'} />
           </Card>
 
           <Card style={styles.stack}>
@@ -226,6 +265,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xl },
   stack: { gap: spacing.sm },
   codeCard: { alignItems: 'center', gap: spacing.sm },
+  inviteButtons: { alignSelf: 'stretch', gap: spacing.xs },
   code: { fontSize: 42, fontFamily: fonts.display, letterSpacing: 0 },
   sectionTitle: { ...typography.h3 },
   participantRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

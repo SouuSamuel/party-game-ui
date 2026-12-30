@@ -187,7 +187,7 @@ function Config({ players, onStart }: { players: readonly string[]; onStart: (co
         canPair={pairs.canPair}
         hint="Cada dupla monta a ordem junto, em segredo das outras. Os pontos vão para a dupla."
       />
-      <AppButton label="Começar partida" icon="play-outline" onPress={() => onStart({ rounds, group, categories: group ? [] : categories }, pairs.activeTeams?.map(teamName))} />
+      <AppButton label="Começar partida" icon="play-outline" onPress={() => onStart({ rounds, group, categories: group ? [] : categories, teams: pairs.activeTeams }, pairs.activeTeams?.map(teamName))} />
     </GameScreen>
   );
 }

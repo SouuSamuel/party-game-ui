@@ -14,6 +14,7 @@ export type OnlineParticipant = {
   lastSeenAt: number;
   /** Live connection (Realtime Database), when known. See online/presence.ts. */
   live?: LivePresence;
+  secureCapable?: boolean;
 };
 
 export type OnlineRoom = {
@@ -30,11 +31,14 @@ export type OnlineRoom = {
   gameConfig?: unknown;
   /** Engine games: the whole match (see online/match/sync.ts). */
   match?: unknown;
+  secureProtocol?: 1;
 };
 
 export type OnlineRoomSnapshot = {
   room: OnlineRoom;
   participants: OnlineParticipant[];
+  /** Firestore confirmed the view, or it is currently coming from the local cache. */
+  connection?: 'connected' | 'reconnecting';
   privateState?: unknown;
 };
 
@@ -60,6 +64,7 @@ export type OnlineGameEnvelope<TPublicState = unknown> = {
   sequence: number;
   processedActionIds: string[];
   publicState: TPublicState;
+  secureId?: string;
 };
 
 export type OnlineGameAction<TType extends string = string, TPayload = Record<string, unknown>> = {
@@ -68,6 +73,7 @@ export type OnlineGameAction<TType extends string = string, TPayload = Record<st
   type: TType;
   payload?: TPayload;
   expectedSequence?: number;
+  secureId?: string;
 };
 
 export type OnlineGameApplyResult<TPublicState = unknown, TPrivateState = unknown> =

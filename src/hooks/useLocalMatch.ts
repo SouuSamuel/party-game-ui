@@ -74,6 +74,7 @@ function useSyncedMatch<TState, TAction, TConfig>(online: OnlineMatchValue | nul
   const start = useCallback(
     (nextConfig: TConfig, units: readonly string[] = players) => {
       if (!online?.isHost) return;
+      if (online.match.secure) { void online.sendSecure({ type: 'start', config: nextConfig }); return; }
       online.mutate(startMutation(module, nextConfig, units));
     },
     [module, online, players]
@@ -83,13 +84,14 @@ function useSyncedMatch<TState, TAction, TConfig>(online: OnlineMatchValue | nul
     (action: TAction) => {
       if (!online) return;
       if (!online.canAct) return online.notifyBlocked();
+      if (online.match.secure) { void online.sendSecure({ type: 'action', action: action as { type: string; id?: string } }); return; }
       online.mutate(dispatchMutation(module, action), module.isParallel?.(action));
     },
     [module, online]
   );
 
-  const playAgain = useCallback(() => online?.mutate(playAgainMutation(module)), [module, online]);
-  const reset = useCallback(() => online?.mutate(resetMutation(module)), [module, online]);
+  const playAgain = useCallback(() => online?.match.secure ? void online.sendSecure({ type: 'replay' }) : online?.mutate(playAgainMutation(module)), [module, online]);
+  const reset = useCallback(() => online?.match.secure ? void online.sendSecure({ type: 'reset' }) : online?.mutate(resetMutation(module)), [module, online]);
 
   return { state, config, start, dispatch, playAgain, reset, finished: state !== undefined && module.isFinished(state) };
 }

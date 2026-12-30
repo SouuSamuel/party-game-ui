@@ -1,5 +1,6 @@
 import type { GameModule } from '../../games/engine/types';
 import type { GameId } from '../../games/types';
+import type { BallotView } from '../secure/shared';
 
 /**
  * Online match on the shared game engine.
@@ -12,6 +13,10 @@ export type MatchCommit = { seq: number; uid: string };
 
 export type OnlineMatch = {
   gameId: GameId;
+  /** Identifies a match lifecycle, including a replay or return to configuration. */
+  instanceId?: string;
+  secure?: boolean;
+  ballot?: BallotView;
   /** Grows by one on every change. */
   seq: number;
   /** Game state (JSON) or null while the host is choosing the settings. */
@@ -27,14 +32,23 @@ export type OnlineMatch = {
   recent: MatchCommit[];
 };
 
-export type MatchPatch = Partial<Pick<OnlineMatch, 'stateJson' | 'configJson' | 'unitsJson' | 'usedIds' | 'choices'>>;
+export type MatchPatch = Partial<Pick<OnlineMatch, 'stateJson' | 'configJson' | 'unitsJson' | 'usedIds' | 'choices' | 'instanceId'>>;
 export type MatchMutation = (match: OnlineMatch) => MatchPatch | null;
 
 const RECENT_LIMIT = 12;
 const USED_LIMIT = 400;
 
 export function emptyMatch(gameId: GameId): OnlineMatch {
-  return { gameId, seq: 0, stateJson: null, configJson: null, unitsJson: null, usedIds: [], choices: {}, recent: [] };
+  return { gameId, instanceId: newMatchInstance(), seq: 0, stateJson: null, configJson: null, unitsJson: null, usedIds: [], choices: {}, recent: [] };
+}
+
+// An id for correlation, not a credential or security boundary.
+function newMatchInstance() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function sameMatchInstance(expected: Pick<OnlineMatch, 'gameId' | 'instanceId' | 'seq'>, actual: OnlineMatch) {
+  return expected.gameId === actual.gameId && expected.instanceId === actual.instanceId && actual.seq >= expected.seq;
 }
 
 /**
@@ -57,7 +71,7 @@ export function commitPatch(match: OnlineMatch, uid: string, patch: MatchPatch):
 
 /** True when two copies of the match hold the same game data (every change bumps seq or swaps the game). */
 export function sameMatch(a: OnlineMatch, b: OnlineMatch) {
-  return a.gameId === b.gameId && a.seq === b.seq && a.stateJson === b.stateJson && a.configJson === b.configJson && a.unitsJson === b.unitsJson && JSON.stringify(a.choices) === JSON.stringify(b.choices) && a.usedIds.length === b.usedIds.length;
+  return a.gameId === b.gameId && a.instanceId === b.instanceId && a.seq === b.seq && a.stateJson === b.stateJson && a.configJson === b.configJson && a.unitsJson === b.unitsJson && a.secure === b.secure && JSON.stringify(a.ballot) === JSON.stringify(b.ballot) && JSON.stringify(a.choices) === JSON.stringify(b.choices) && JSON.stringify(a.usedIds) === JSON.stringify(b.usedIds);
 }
 
 export function parseJson<T>(text: string | null | undefined): T | undefined {
@@ -74,6 +88,9 @@ export function normalizeMatch(value: unknown, fallbackGameId: GameId): OnlineMa
   const raw = value as Partial<OnlineMatch>;
   return {
     gameId: raw.gameId ?? fallbackGameId,
+    ...(typeof raw.instanceId === 'string' ? { instanceId: raw.instanceId } : {}),
+    ...(raw.secure === true ? { secure: true } : {}),
+    ...(raw.ballot && typeof raw.ballot === 'object' ? { ballot: raw.ballot } : {}),
     seq: typeof raw.seq === 'number' ? raw.seq : 0,
     stateJson: typeof raw.stateJson === 'string' ? raw.stateJson : null,
     configJson: typeof raw.configJson === 'string' ? raw.configJson : null,
@@ -90,6 +107,7 @@ function withUsed(match: OnlineMatch, ids: readonly string[]) {
 
 export function startMutation<S, A, C>(module: GameModule<S, A, C>, config: C, units: readonly string[]): MatchMutation {
   return (match) => {
+    if (match.stateJson !== null) return null;
     const state = module.createInitialState(config, units, { excludeContentIds: match.usedIds });
     return { stateJson: JSON.stringify(state), configJson: JSON.stringify(config ?? null), unitsJson: JSON.stringify(units) };
   };
@@ -106,6 +124,7 @@ export function dispatchMutation<S, A, C>(module: GameModule<S, A, C>, action: A
 }
 
 export function playAgainMutation<S, A, C>(module: GameModule<S, A, C>): MatchMutation {
+  const instanceId = newMatchInstance();
   return (match) => {
     const state = parseJson<S>(match.stateJson);
     const config = parseJson<C>(match.configJson);
@@ -113,15 +132,16 @@ export function playAgainMutation<S, A, C>(module: GameModule<S, A, C>): MatchMu
     if (state === undefined || config === undefined || !units) return null;
     const usedIds = withUsed(match, module.usedContentIds?.(state) ?? []);
     const next = module.createInitialState(config, units, { excludeContentIds: usedIds });
-    return { stateJson: JSON.stringify(next), usedIds };
+    return { stateJson: JSON.stringify(next), usedIds, instanceId };
   };
 }
 
 export function resetMutation<S, A, C>(module: GameModule<S, A, C>): MatchMutation {
+  const instanceId = newMatchInstance();
   return (match) => {
     const state = parseJson<S>(match.stateJson);
     if (state === undefined) return null;
-    return { stateJson: null, usedIds: withUsed(match, module.usedContentIds?.(state) ?? []) };
+    return { stateJson: null, instanceId, usedIds: withUsed(match, module.usedContentIds?.(state) ?? []) };
   };
 }
 

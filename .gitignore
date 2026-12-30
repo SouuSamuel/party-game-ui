@@ -37,3 +37,6 @@ ios/
 
 # typescript
 *.tsbuildinfo
+
+# Compiled Firebase server
+functions/lib/

@@ -21,6 +21,17 @@ export function generateRoomCode(random = Math.random) {
   return code;
 }
 
+export function roomInvite(code: string) {
+  return `Bora jogar GroupGames! Abra o aplicativo, toque em Online e entre com o código ${normalizeRoomCode(code)}.`;
+}
+
+export function canReconnectRoom(room: OnlineRoom | undefined, participant: OnlineParticipant | undefined): OnlineCommandResult {
+  if (!room) return { ok: false, code: 'not-found', message: 'Sala não encontrada.' };
+  if (room.status === 'ended') return { ok: false, code: 'ended', message: 'Esta sala foi encerrada.' };
+  if (!participant || participant.status === 'left') return { ok: false, code: 'not-participant', message: 'Você saiu desta sala. Entre pelo código novamente.' };
+  return { ok: true };
+}
+
 export function cleanPlayerName(value: string) {
   return value.trim().replace(/\s+/g, ' ').slice(0, 24);
 }

@@ -22,6 +22,7 @@ import {
   parseJson,
   playAgainMutation,
   resetMutation,
+  sameMatchInstance,
   startMutation,
   type MatchMutation,
   type OnlineMatch,
@@ -59,6 +60,17 @@ test('own quick taps commit, a rival tap on an old view is stale', () => {
   ok(!canCommit(match, 0, 'bia'), 'someone else saw an old version');
   equal(applyMutation(match, 'bia', 1, choiceMutation('c', '1')).status, 'stale');
   equal(applyMutation(match, 'bia', 2, choiceMutation('a', '1')).status, 'unchanged');
+});
+
+test('queued parallel actions cannot cross game, replay or reset boundaries', () => {
+  const players = ['Ana', 'Bia', 'Caio'];
+  const original = run(emptyMatch('mais-provavel'), 'host', startMutation(mostLikelyModule, { rounds: 2, mode: 'secret', categories: allCategories }, players));
+  equal(sameMatchInstance(original, run(original, 'ana', choiceMutation('x', '1'))), true);
+  equal(sameMatchInstance(original, emptyMatch('mais-provavel')), false);
+  equal(sameMatchInstance(original, run(original, 'host', playAgainMutation(mostLikelyModule))), false);
+  equal(sameMatchInstance(original, run(original, 'host', resetMutation(mostLikelyModule))), false);
+  equal(sameMatchInstance(original, { ...original, seq: 0 }), false);
+  equal(sameMatchInstance(original, normalizeMatch(JSON.parse(JSON.stringify(original)), 'mais-provavel')!), true);
 });
 
 test('two phones pressing Next on the same view only advance once', () => {

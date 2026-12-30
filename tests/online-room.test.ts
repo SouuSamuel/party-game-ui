@@ -1,7 +1,7 @@
 import test from 'node:test';
 import type { OnlineParticipant, OnlineRoom } from '../src/online/types';
 import { createCompositeUnsubscribe } from '../src/online/listeners';
-import { canJoinRoom, canStartGame, chooseNextHost, cleanPlayerName, generateRoomCode, normalizeRoomCode } from '../src/online/model/roomRules';
+import { canJoinRoom, canReconnectRoom, canStartGame, chooseNextHost, cleanPlayerName, generateRoomCode, normalizeRoomCode, roomInvite } from '../src/online/model/roomRules';
 
 function equal<T>(actual: T, expected: T) {
   if (actual !== expected) throw new Error(`Expected ${String(expected)}, received ${String(actual)}`);
@@ -62,6 +62,20 @@ test('rejects new participant after game started but allows reconnect', () => {
 
 test('rejects joining an ended room', () => {
   equal(failureCode(canJoinRoom(makeRoom({ status: 'ended' }), [participant('u1', 'Ana')], 'u2', 'Bia')), 'ended');
+});
+
+test('reconnecting preserves an existing seat, rejects departed or unknown players and ended rooms', () => {
+  const room = makeRoom({ status: 'playing' });
+  const player = participant('u1', 'Ana');
+  equal(canReconnectRoom(room, { ...player, status: 'offline' }).ok, true);
+  equal(failureCode(canReconnectRoom(room, undefined)), 'not-participant');
+  equal(failureCode(canReconnectRoom(room, { ...player, status: 'left' })), 'not-participant');
+  equal(failureCode(canReconnectRoom(makeRoom({ status: 'ended' }), player)), 'ended');
+  equal(failureCode(canReconnectRoom(undefined, player)), 'not-found');
+});
+
+test('invite shares only the normalized room code and instructions', () => {
+  equal(roomInvite(' ab-c 234 '), 'Bora jogar GroupGames! Abra o aplicativo, toque em Online e entre com o código ABC234.');
 });
 
 test('starts only by host with enough participants', () => {

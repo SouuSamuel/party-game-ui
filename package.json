@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.tests.json && node --test build-tests/**/*.test.js",
     "validate:words": "tsc -p tsconfig.tests.json && node build-tests/scripts/validate-charades-content.js",
-    "doctor": "npx expo-doctor"
+    "doctor": "npx expo-doctor",
+    "build:online-server": "tsc -p functions/tsconfig.json",
+    "test:secure-rules": "firebase emulators:exec --only auth,firestore --project demo-groupgames \"node scripts/test-secure-rules.cjs\""
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
